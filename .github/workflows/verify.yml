@@ -18,8 +18,8 @@ jobs:
   scripts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm test
@@ -27,10 +27,10 @@ jobs:
   plugins:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Changed plugins
@@ -41,9 +41,9 @@ jobs:
           set -euo pipefail
           if [ -z "${BASE:-}" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
              || git diff --name-only "$BASE" HEAD | grep -qx 'languages.json'; then
-            ids="$(ls plugins | while read d; do [ -f "plugins/$d/plugin.json" ] && echo "$d"; done | xargs)"
+            ids="$(for d in plugins/*/; do d="${d%/}"; d="${d#plugins/}"; if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done | xargs)"
           else
-            ids="$(git diff --name-only "$BASE" HEAD -- plugins/ | cut -d/ -f2 | sort -u | while read d; do [ -f "plugins/$d/plugin.json" ] && echo "$d"; done | xargs)"
+            ids="$(git diff --name-only "$BASE" HEAD -- plugins/ | cut -d/ -f2 | sort -u | while read -r d; do if [ -f "plugins/$d/plugin.json" ]; then echo "$d"; fi; done | xargs)"
           fi
           echo "ids=$ids" >> "$GITHUB_OUTPUT"
           echo "checking: ${ids:-none}"

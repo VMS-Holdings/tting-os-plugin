@@ -22,11 +22,11 @@ jobs:
     # The signing key lives only in this protected environment (main branch only, required reviewer).
     environment: release
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - run: git fetch --tags --force
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Install minisign
