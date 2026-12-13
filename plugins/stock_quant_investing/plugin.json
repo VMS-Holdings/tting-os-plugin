@@ -1,0 +1,42 @@
+{
+  "id": "stock_quant_investing",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "other",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": { "bin": "bin/stock_quant_investing", "args": [] },
+  "ui": "ui/index.html",
+  "menu": { "section": "tools", "label": "$t:menu" },
+  "slots": [],
+  "settings": [
+    {
+      "key": "language", "type": "select", "label": "$t:settings.language", "description": "$t:settings.language_desc",
+      "options": ["system", "en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"],
+      "optionLabels": ["$t:settings.lang_system", "$t:lang.en", "$t:lang.ja", "$t:lang.zh_hans", "$t:lang.ko", "$t:lang.es", "$t:lang.fr", "$t:lang.pt_br"],
+      "default": "system"
+    },
+    {
+      "key": "markets", "type": "select", "label": "$t:settings.markets", "description": "$t:settings.markets_desc",
+      "options": ["both", "kr", "us"],
+      "optionLabels": ["$t:settings.markets_both", "$t:settings.markets_kr", "$t:settings.markets_us"],
+      "default": "both"
+    },
+    { "key": "kr_time", "type": "time", "label": "$t:settings.kr_time", "description": "$t:settings.kr_time_desc", "default": "20:10" },
+    { "key": "us_time", "type": "time", "label": "$t:settings.us_time", "description": "$t:settings.us_time_desc", "default": "17:10" },
+    { "key": "universe_size", "type": "number", "label": "$t:settings.universe_size", "description": "$t:settings.universe_size_desc", "default": 100, "min": 3, "max": 200 },
+    { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto", "off"], "optionLabels": ["$t:settings.model_auto", "$t:settings.model_off"], "default": "auto" },
+    { "key": "save_vault", "type": "vault", "label": "$t:settings.save_vault", "description": "$t:settings.save_vault_desc", "default": "default" }
+  ],
+  "mcp": { "name": "stock-quant-investing", "args": ["mcp"] },
+  "requires": { "plugins": [], "mcp": [] },
+  "permissions": {
+    "network": ["m.stock.naver.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "fc.yahoo.com", "*"],
+    "filesystem": ["data", "vault:write"],
+    "run": ["git", "uv"]
+  },
+  "platforms": ["windows-x64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
+}

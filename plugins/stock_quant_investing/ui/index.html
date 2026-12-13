@@ -1,0 +1,636 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<style>
+  * { box-sizing: border-box; min-width: 0; }
+  :root { --up: #15803d; --down: #dc2626; }
+  :root[data-theme="dark"] { --up: #4ade80; --down: #f87171; }
+  :root.east { --up: #dc2626; --down: #2563eb; }
+  :root.east[data-theme="dark"] { --up: #f87171; --down: #60a5fa; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font-sans, ui-sans-serif, system-ui, sans-serif); word-break: keep-all; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 32px 64px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; }
+  h2 { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 32px 0 4px; font-size: 16px; font-weight: 600; }
+  h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .description, .meta, .muted { color: var(--ink2); }
+  .description { margin: 4px 0 0; }
+  .meta { margin: 4px 0 0; font-size: 13px; }
+  .card { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px var(--shadow-color); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input, button, select { height: 36px; border-radius: 8px; font: inherit; }
+  input, select { min-width: 0; padding: 4px 12px; color: var(--ink); background: transparent; border: 1px solid var(--input); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
+  select { padding-right: 8px; }
+  input { flex: 1; }
+  button { flex: none; padding: 0 16px; border: 0; color: var(--bg); background: var(--ink); font-weight: 500; cursor: pointer; white-space: nowrap; }
+  button.outline { color: var(--ink); background: transparent; border: 1px solid var(--line); }
+  button.ghost { color: var(--ink2); background: transparent; padding: 0 8px; }
+  button.sm { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+  button.danger { color: var(--danger); background: transparent; border: 1px solid color-mix(in oklab, var(--danger) 40%, var(--line)); }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  input:focus-visible, button:focus-visible, select:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--hover, var(--panel)); border: 1px solid var(--line); }
+  .seg button { height: 30px; padding: 0 14px; color: var(--ink2); background: transparent; border-radius: 7px; font-size: 13px; }
+  .seg button.on { color: var(--ink); background: var(--panel); box-shadow: 0 1px 2px var(--shadow-color); }
+  .error { margin: 8px 0 0; color: var(--danger); }
+  .banner { margin-top: 16px; padding: 12px 16px; border-radius: 8px; background: var(--warn-soft, var(--panel)); border: 1px solid var(--line); overflow-wrap: anywhere; }
+  code { font: 12px var(--font-mono, ui-monospace, monospace); padding: 1px 4px; border-radius: 4px; background: var(--hover, transparent); }
+  .empty { margin: 8px 0 0; padding: 24px; border: 1px dashed var(--line); border-radius: 14px; color: var(--ink2); text-align: center; }
+  .badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; font-weight: 500; color: var(--ink2); white-space: nowrap; }
+  .badge.accent { color: var(--ink); border-color: color-mix(in oklab, var(--accent) 50%, var(--line)); background: var(--accent-soft, transparent); }
+  .badge.danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 40%, var(--line)); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; margin-top: 16px; }
+  @media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 12px 8px; }
+  .tablecard { padding: 0; overflow: hidden; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 5px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { padding-left: 12px; }
+  th:last-child, td:last-child { padding-right: 12px; }
+  th { color: var(--ink2); font-weight: 500; font-size: 12px; }
+  th.l, td.l { text-align: left; }
+  th.c, td.c { text-align: center; }
+  tbody tr:last-child td { border-bottom: 0; }
+  #table tbody tr { cursor: pointer; }
+  #table tbody tr:hover, #models tbody tr.click:hover { background: var(--hover, transparent); }
+  #table tbody tr.sel { background: var(--accent-soft, var(--hover)); }
+  .name { display: flex; flex-direction: column; line-height: 1.3; max-width: 170px; }
+  .name b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name small { color: var(--ink2); font-size: 11px; }
+  .star { color: var(--warn); margin-right: 4px; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .sig { display: inline-flex; justify-content: center; min-width: 26px; height: 22px; align-items: center; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--ink2); }
+  .sig.p1 { color: var(--up); background: color-mix(in oklab, var(--up) 12%, transparent); }
+  .sig.p2 { color: var(--bg); background: var(--up); }
+  .sig.n1 { color: var(--down); background: color-mix(in oklab, var(--down) 12%, transparent); }
+  .sig.n2 { color: var(--bg); background: var(--down); }
+  .total { display: inline-flex; align-items: center; gap: 6px; }
+  .total .muted { font-size: 12px; }
+  .total .sig { min-width: 32px; }
+  .detail { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  @media (max-width: 980px) { .detail { position: static; max-height: none; } }
+  .dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .price { margin-top: 8px; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .spark { display: block; width: 100%; height: 84px; margin: 12px 0 4px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 13px; }
+  dt { color: var(--ink2); }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .summary { margin: 0 0 8px; }
+  ul.news { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  ul.news li { font-size: 13px; }
+  ul.news a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); cursor: pointer; }
+  ul.news small { display: block; color: var(--ink2); font-size: 11px; }
+  details.card { margin-top: 12px; }
+  details summary { cursor: pointer; font-weight: 500; }
+  .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .form .wide { grid-column: 1 / -1; }
+  .form label { display: grid; gap: 4px; font-size: 12px; color: var(--ink2); }
+  .form input { width: 100%; }
+  @media (max-width: 640px) { .form { grid-template-columns: minmax(0, 1fr); } main { padding: 16px 16px 48px; } }
+  .note { margin: 12px 0 0; color: var(--ink2); font-size: 13px; overflow-wrap: anywhere; }
+  .mcard { padding: 0; overflow: hidden; margin-top: 8px; }
+  #models td .desc { display: block; color: var(--ink2); font-size: 12px; white-space: normal; max-width: 420px; }
+  #models td .err { display: block; color: var(--danger); font-size: 12px; white-space: normal; max-width: 420px; overflow-wrap: anywhere; }
+  #models tr.picks > td { background: var(--hover, transparent); padding: 8px 12px 12px; }
+  #models tr.picks table th, #models tr.picks table td { padding: 4px 8px; }
+  ul.rows { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+  ul.rows li { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: 8px; }
+  ul.rows li .grow { flex: 1; }
+  .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main hidden>
+  <div class="head">
+    <div>
+      <h1 data-t="name"></h1>
+      <p class="description" data-t="description"></p>
+    </div>
+    <div class="row">
+      <div id="markets" class="seg"></div>
+      <button id="run" data-t="ui.run_now"></button>
+    </div>
+  </div>
+  <p id="sub" class="meta"></p>
+  <div id="banner" class="banner" hidden></div>
+  <p id="failed" class="error" hidden></p>
+
+  <p id="no-report" class="empty" hidden></p>
+  <section id="report" class="layout" hidden>
+    <div class="card tablecard">
+      <div class="toolbar">
+        <div id="filters" class="seg"></div>
+        <select id="date"></select>
+      </div>
+      <div class="scroll"><table id="table"><thead></thead><tbody></tbody></table></div>
+      <p id="no-rows" class="empty" data-t="ui.no_rows" hidden></p>
+      <p id="rep-meta" class="meta" style="padding: 0 12px 12px"></p>
+    </div>
+    <aside id="detail" class="card detail"></aside>
+  </section>
+
+  <h2 data-t="ui.models"></h2>
+  <p class="meta" data-t="ui.paper_note"></p>
+  <p id="rotation" class="meta"></p>
+  <div class="card mcard scroll"><table id="models"><thead></thead><tbody></tbody></table></div>
+  <details id="add-model" class="card">
+    <summary data-t="ui.add_model"></summary>
+    <form id="model-form" class="form">
+      <label class="wide"><span data-t="ui.repo"></span><input id="m-repo" type="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/repo.git"></label>
+      <label><span data-t="ui.commit"></span><input id="m-commit" autocomplete="off" spellcheck="false" maxlength="40"></label>
+      <label><span data-t="ui.entry_file"></span><input id="m-entry" autocomplete="off" spellcheck="false" placeholder="predict.py"></label>
+      <label><span data-t="ui.deps"></span><input id="m-deps" autocomplete="off" spellcheck="false"></label>
+      <label><span data-t="ui.description_field"></span><input id="m-desc" autocomplete="off" maxlength="200"></label>
+      <div class="wide row"><button id="m-add" type="submit" data-t="ui.add"></button><span id="m-error" class="error" hidden></span></div>
+    </form>
+    <p class="note" data-t="ui.model_contract"></p>
+  </details>
+
+  <h2 data-t="ui.watchlist"></h2>
+  <form id="watch-form" class="card row">
+    <input id="w-ticker" autocomplete="off" spellcheck="false" style="flex: 0 1 200px">
+    <input id="w-note" autocomplete="off">
+    <button id="w-add" type="submit" data-t="ui.watch_add"></button>
+  </form>
+  <p id="w-error" class="error" hidden></p>
+  <ul id="watch" class="rows"></ul>
+  <p id="no-watch" class="empty" data-t="ui.no_watch" hidden></p>
+</main>
+<script>
+  const SIGNALS = ['technical', 'fundamental', 'quant', 'flows', 'news', 'rs']
+  const UV_INSTALL = 'https://docs.astral.sh/uv/getting-started/installation/'
+  let seq = 0
+  let lang = 'en'
+  let messages = {}
+  let status = null
+  let market = null
+  let date = ''
+  let report = null
+  let filter = 'all'
+  let selected = null
+  let stock = null
+  let paper = null
+  let openModel = null
+  let removeArmed = null
+  let wasRunning = false
+  const waiting = new Map()
+  const $ = (id) => document.getElementById(id)
+
+  function raw(key) {
+    return messages[key] ?? key.split('.').reduce((o, k) => o?.[k], messages)
+  }
+
+  function format(msg, vars) {
+    let out = ''
+    for (let i = 0; i < msg.length; i++) {
+      if (msg[i] !== '{') { out += msg[i]; continue }
+      let depth = 1, j = i + 1
+      while (j < msg.length && depth) { if (msg[j] === '{') depth++; if (msg[j] === '}') depth--; j++ }
+      const body = msg.slice(i + 1, j - 1)
+      const [name, type] = body.split(',', 2).map((s) => s.trim())
+      const value = vars[name]
+      if (type === 'plural') {
+        const options = {}
+        const rest = body.slice(body.indexOf(',', body.indexOf(',') + 1) + 1)
+        const re = /\s*(=?\w+)\s*\{/g
+        let m
+        while ((m = re.exec(rest))) {
+          let d = 1, k = re.lastIndex
+          while (k < rest.length && d) { if (rest[k] === '{') d++; if (rest[k] === '}') d--; k++ }
+          options[m[1]] = rest.slice(re.lastIndex, k - 1)
+          re.lastIndex = k
+        }
+        const n = Number(value) || 0
+        const pick = options['=' + n] ?? options[new Intl.PluralRules(lang).select(n)] ?? options.other ?? ''
+        out += format(pick.replace(/#/g, new Intl.NumberFormat(lang).format(n)), vars)
+      } else {
+        out += value ?? ''
+      }
+      i = j - 1
+    }
+    return out
+  }
+
+  function t(key, vars = {}) {
+    const msg = raw(key)
+    return typeof msg === 'string' ? format(msg, vars) : key
+  }
+
+  function call(method, args = {}) {
+    return new Promise((resolve, reject) => {
+      waiting.set(++seq, { resolve, reject })
+      parent.postMessage({ kind: 'call', seq, method, args }, '*')
+    })
+  }
+
+  function errorText(err) {
+    const key = err?.message ?? String(err)
+    return typeof raw(key) === 'string' ? t(key) : key
+  }
+
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag)
+    for (const [k, v] of Object.entries(props)) {
+      if (v === undefined || v === null || v === false) continue
+      if (k === 'class') node.className = v
+      else if (k === 'text') node.textContent = v
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2), v)
+      else node.setAttribute(k, v)
+    }
+    node.append(...children.filter((c) => c !== null && c !== undefined && c !== false))
+    return node
+  }
+
+  const nf = (v, d = 0) => (v == null || Number.isNaN(Number(v)) ? '-' : new Intl.NumberFormat(lang, { minimumFractionDigits: d, maximumFractionDigits: d }).format(v))
+  const pct = (v, d = 2) => (v == null ? '-' : (v > 0 ? '+' : '') + nf(v, d) + '%')
+  const dir = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : '')
+  const decimals = (cur) => (cur === 'KRW' || cur === 'JPY' ? 0 : 2)
+  function money(v, cur) {
+    if (v == null) return '-'
+    try { return new Intl.NumberFormat(lang, { style: 'currency', currency: cur || 'USD', maximumFractionDigits: decimals(cur) }).format(v) } catch { return nf(v, decimals(cur)) }
+  }
+  function cap(v, cur) {
+    if (v == null) return '-'
+    try { return new Intl.NumberFormat(lang, { style: 'currency', currency: cur || 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(v) } catch { return nf(v) }
+  }
+  function when(iso, withTime = true) {
+    if (!iso) return ''
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return iso
+    return new Intl.DateTimeFormat(lang, withTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(d)
+  }
+  const day = (s) => (s ? when(s + 'T12:00:00', false) : '')
+
+  function sigEl(v, extra = '') {
+    const n = Number(v) || 0
+    const cls = n >= 2 ? 'p2' : n === 1 ? 'p1' : n <= -2 ? 'n2' : n === -1 ? 'n1' : ''
+    return el('span', { class: `sig ${cls} ${extra}`, text: n > 0 ? '+' + n : String(n) })
+  }
+
+  function open(url) {
+    if (/^https?:\/\//.test(url)) parent.postMessage({ kind: 'open', url }, '*')
+  }
+
+  function renderStatic() {
+    document.title = t('name')
+    document.documentElement.classList.toggle('east', ['ko', 'ja', 'zh-Hans'].includes(lang))
+    for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t)
+    $('w-ticker').placeholder = t('ui.ticker_placeholder')
+    $('w-note').placeholder = t('ui.note_placeholder')
+    $('m-deps').placeholder = t('ui.deps_placeholder')
+    $('filters').replaceChildren(...['all', 'bull', 'bear', 'watch'].map((f) =>
+      el('button', { type: 'button', class: f === filter ? 'on' : '', text: t('ui.filter_' + f), onclick: () => { filter = f; renderStatic(); renderTable() } })))
+    if (status) renderStatus()
+    if (report) renderTable()
+    renderDetail()
+    renderModels()
+  }
+
+  function running() {
+    return status?.job ?? null
+  }
+
+  function renderStatus() {
+    const s = status
+    const markets = Object.entries(s.schedule).filter(([, v]) => v.selected).map(([m]) => m)
+    if (!market || !markets.includes(market)) market = markets[0] ?? 'kr'
+    $('markets').replaceChildren(...markets.map((m) =>
+      el('button', { type: 'button', class: m === market ? 'on' : '', text: t('market.' + m), onclick: () => { market = m; date = ''; selected = null; stock = null; renderStatus(); loadReport() } })))
+    $('markets').hidden = markets.length < 2
+    const job = running()
+    const runBtn = $('run')
+    runBtn.disabled = !!job
+    runBtn.textContent = job ? t('ui.running', { market: t('market.' + job.market), stage: t('stage.' + job.stage, { done: job.done, total: job.total }) }) : t('ui.run_now')
+    const dates = s.reports.filter((r) => r.market === market).map((r) => r.date)
+    $('date').replaceChildren(...dates.map((d) => el('option', { value: d, text: day(d), selected: d === (date || dates[0]) ? '' : null })))
+    const next = s.schedule[market]?.next
+    $('sub').textContent = next && !job ? t('ui.next_run', { market: t('market.' + market), time: when(next) }) : ''
+    const last = s.last?.[market]
+    $('failed').hidden = !(last && !last.ok)
+    if (last && !last.ok) $('failed').textContent = t('ui.last_failed', { market: t('market.' + market), error: errorText({ message: last.error }) })
+    const banner = $('banner')
+    banner.replaceChildren()
+    if (s.tools && (!s.tools.git || !s.tools.uv)) {
+      const [before, after] = t('ui.no_tools', { command: '\u0000' }).split('\u0000')
+      banner.append(before, el('code', { text: UV_INSTALL }), after ?? '')
+    }
+    banner.hidden = !banner.childNodes.length
+    renderWatch()
+    renderModels()
+  }
+
+  function rows() {
+    const watch = new Set((status?.watchlist ?? []).map((w) => w.ticker))
+    let items = report?.items ?? []
+    if (filter === 'bull') items = items.filter((r) => r.composite >= 2).sort((a, b) => b.composite - a.composite)
+    if (filter === 'bear') items = items.filter((r) => r.composite <= -2).sort((a, b) => a.composite - b.composite)
+    if (filter === 'watch') items = items.filter((r) => watch.has(r.ticker))
+    return { items, watch }
+  }
+
+  function renderTable() {
+    const has = !!report && report.market === market
+    $('report').hidden = !has
+    $('no-report').hidden = has || !status
+    if (!has) {
+      $('no-report').textContent = t('ui.no_report', { market: t('market.' + market), count: status?.universe_size ?? 100 })
+      return
+    }
+    const head = el('tr', {},
+      el('th', { text: '#' }), el('th', { class: 'l', text: t('report.stock') }), el('th', { text: t('report.price') }), el('th', { text: t('report.change') }),
+      ...SIGNALS.map((k) => el('th', { class: 'c', title: t('signal.' + k), text: t('short.' + k) })),
+      el('th', { class: 'l', text: t('report.total') }))
+    $('table').tHead.replaceChildren(head)
+    const { items, watch } = rows()
+    $('table').tBodies[0].replaceChildren(...items.map((r) => el('tr', { class: r.ticker === selected ? 'sel' : '', onclick: () => select(r.ticker) },
+      el('td', { class: 'muted', text: String(r.rank) }),
+      el('td', { class: 'l' }, el('div', { class: 'name' }, el('b', { title: r.name }, watch.has(r.ticker) ? el('span', { class: 'star', text: '★' }) : null, r.name), el('small', { text: r.ticker }))),
+      el('td', { text: money(r.price, r.currency) }),
+      el('td', { class: dir(r.change_pct), text: pct(r.change_pct) }),
+      ...SIGNALS.map((k) => el('td', { class: 'c' }, sigEl(r.signals?.[k]))),
+      el('td', { class: 'l' }, el('span', { class: 'total' }, sigEl(r.composite), el('span', { class: 'muted', text: t('label.' + (r.label || 'neutral')) }))))))
+    $('no-rows').hidden = items.length > 0
+    const ix = report.index ?? {}
+    const parts = [
+      t('report.index', { symbol: ix.symbol ?? '', close: nf(ix.close, 2), d20: pct(ix.ret_20d), d60: pct(ix.ret_60d), data_date: day(report.data_date) }),
+      report.errors?.length ? t('ui.errors', { count: report.errors.length }) : '',
+      report.vault_file ? t('ui.saved_to', { path: report.vault_file }) : '',
+    ].filter(Boolean)
+    $('rep-meta').textContent = parts.join(' · ')
+  }
+
+  async function select(ticker) {
+    selected = ticker
+    renderTable()
+    try {
+      const r = await call('stock', { ticker })
+      if (selected !== ticker) return
+      stock = r
+    } catch (err) {
+      stock = { error: errorText(err) }
+    }
+    renderDetail()
+  }
+
+  function spark(closes, up) {
+    const W = 340, H = 84, pad = 4
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+    svg.setAttribute('preserveAspectRatio', 'none')
+    svg.setAttribute('class', 'spark')
+    if (closes.length < 2) return svg
+    const lo = Math.min(...closes), hi = Math.max(...closes)
+    const x = (i) => (i / (closes.length - 1)) * W
+    const y = (v) => pad + (hi === lo ? 0.5 : 1 - (v - lo) / (hi - lo)) * (H - pad * 2)
+    const line = closes.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('')
+    const color = `var(${up ? '--up' : '--down'})`
+    const area = document.createElementNS(svg.namespaceURI, 'path')
+    area.setAttribute('d', `${line}L${W},${H}L0,${H}Z`)
+    area.setAttribute('fill', `color-mix(in oklab, ${color} 12%, transparent)`)
+    const path = document.createElementNS(svg.namespaceURI, 'path')
+    path.setAttribute('d', line)
+    path.setAttribute('fill', 'none')
+    path.setAttribute('stroke', color)
+    path.setAttribute('stroke-width', '1.6')
+    path.setAttribute('vector-effect', 'non-scaling-stroke')
+    svg.append(area, path)
+    return svg
+  }
+
+  const pair = (k, v) => [el('dt', { text: k }), el('dd', {}, v)]
+
+  function renderDetail() {
+    const box = $('detail')
+    if (!stock) { box.replaceChildren(el('p', { class: 'muted', text: t('ui.select_stock') })); return }
+    if (stock.error) { box.replaceChildren(el('p', { class: 'error', text: stock.error })); return }
+    const s = stock.stock
+    const cur = s.currency
+    const watching = (status?.watchlist ?? []).some((w) => w.ticker === s.ticker)
+    const te = s.technical ?? {}, f = s.fundamental ?? {}, fl = s.flows ?? {}, rs = s.rs ?? {}
+    const closes = s.closes ?? []
+    const section = (key, ...body) => [el('h3', {}, t('signal.' + key), sigEl(s.signals?.[key])), ...body]
+    const kr = stock.meta?.market === 'kr'
+    const quantModels = Object.entries(s.quant?.models ?? {})
+    box.replaceChildren(
+      el('div', { class: 'dhead' },
+        el('div', {}, el('h1', { text: s.name }), el('p', { class: 'meta', text: `${s.ticker} · ${s.exchange ?? ''} · ${day(stock.meta?.date)}` })),
+        el('button', { class: watching ? 'outline sm' : 'sm', text: watching ? '★ ' + t('ui.unwatch') : t('ui.watch'), onclick: () => toggleWatch(s, watching) })),
+      el('div', { class: 'price' }, money(s.price, cur), ' ', el('span', { class: dir(s.change_pct), style: 'font-size: 14px', text: pct(s.change_pct) })),
+      el('p', { class: 'meta' }, `${t('ui.market_cap')} ${cap(s.market_cap, cur)} · `, el('span', { class: 'total' }, sigEl(s.composite), t('label.' + (s.label || 'neutral')))),
+      spark(closes, closes.length > 1 && closes[closes.length - 1] >= closes[0]),
+      ...section('technical', el('dl', {},
+        ...pair(t('ui.rsi'), nf(te.rsi14, 1)), ...pair(t('ui.macd'), nf(te.macd_hist, 2)),
+        ...pair(t('ui.sma'), `${nf(te.sma20, decimals(cur))} / ${nf(te.sma60, decimals(cur))} / ${nf(te.sma120, decimals(cur))}`),
+        ...pair(t('ui.pos_52w'), te.pos_52w == null ? '-' : nf(te.pos_52w) + '%'),
+        ...pair(t('ui.returns'), `${pct(te.ret_5d, 1)} / ${pct(te.ret_20d, 1)} / ${pct(te.ret_60d, 1)}`),
+        ...pair(t('ui.vol_ratio'), te.vol_ratio_20 == null ? '-' : nf(te.vol_ratio_20, 2) + '×'))),
+      ...section('fundamental', el('dl', {},
+        ...pair(t('ui.per'), nf(f.per, 2)), ...pair(t('ui.pbr'), nf(f.pbr, 2)), ...pair(t('ui.roe'), f.roe == null ? '-' : nf(f.roe, 1) + '%'),
+        ...pair(t('ui.dividend'), f.dividend_yield == null ? '-' : nf(f.dividend_yield, 2) + '%'),
+        ...(f.sector ? pair(t('ui.sector'), f.sector) : []))),
+      ...section('quant', quantModels.length
+        ? el('dl', {}, ...quantModels.flatMap(([id, v]) => pair(id, t('ui.percentile', { score: nf(v.score, 3), pct: nf(v.pct) }))))
+        : el('p', { class: 'muted', text: t('ui.quant_none') })),
+      ...section('flows', kr
+        ? el('dl', {}, el('dt', { class: 'wide', text: t('ui.flows_days', { days: fl.days ?? 0 }) }), el('dd'),
+          ...pair(t('ui.foreign'), el('span', { class: dir(fl.foreign_net), text: nf(fl.foreign_net) })),
+          ...pair(t('ui.organ'), el('span', { class: dir(fl.organ_net), text: nf(fl.organ_net) })),
+          ...pair(t('ui.individual'), el('span', { class: dir(fl.individual_net), text: nf(fl.individual_net) })),
+          ...pair(t('ui.foreign_hold'), fl.foreign_hold_ratio == null ? '-' : nf(fl.foreign_hold_ratio, 2) + '%'))
+        : el('dl', {},
+          ...pair(t('ui.short_interest'), fl.short_pct_float == null ? '-' : nf(fl.short_pct_float, 2) + '%'),
+          ...pair(t('ui.inst_hold'), fl.inst_pct == null ? '-' : nf(fl.inst_pct, 1) + '%'))),
+      ...section('rs', el('dl', {},
+        ...pair(t('ui.vs_index_20'), el('span', { class: dir(rs.vs_index_20d), text: pct(rs.vs_index_20d) })),
+        ...pair(t('ui.vs_index_60'), el('span', { class: dir(rs.vs_index_60d), text: pct(rs.vs_index_60d) })),
+        ...pair(t('ui.rs_rank'), nf(rs.pct_rank)))),
+      ...section('news',
+        s.news_summary ? el('p', { class: 'summary', text: s.news_summary }) : null,
+        (s.news ?? []).length
+          ? el('ul', { class: 'news' }, ...s.news.map((n) => el('li', {},
+            el('a', { onclick: () => open(n.url), text: n.title_tr || n.title }),
+            el('small', { text: [n.title_tr ? n.title : '', n.publisher, when(n.time)].filter(Boolean).join(' · ') }))))
+          : el('p', { class: 'muted', text: t('ui.news_none') })),
+    )
+  }
+
+  async function toggleWatch(s, watching) {
+    try {
+      if (watching) await call('watch_remove', { ticker: s.ticker })
+      else await call('watch_add', { ticker: s.ticker, market: stock?.meta?.market })
+    } finally {
+      await refresh()
+    }
+  }
+
+  function renderWatch() {
+    const list = status?.watchlist ?? []
+    $('no-watch').hidden = list.length > 0
+    $('watch').replaceChildren(...list.map((w) => el('li', {},
+      el('span', { class: 'badge', text: t('market.' + w.market) }),
+      el('div', { class: 'grow ellipsis' }, el('b', { text: w.name }), ' ', el('span', { class: 'muted', text: w.ticker }), w.note ? el('span', { class: 'muted', text: ' · ' + w.note }) : null),
+      el('button', { class: 'ghost', text: t('ui.remove'), onclick: async () => { await call('watch_remove', { ticker: w.ticker }); refresh() } }))))
+  }
+
+  function statusBadge(st) {
+    const cls = st === 'active' ? 'badge accent' : 'badge'
+    return el('span', { class: cls, text: t('status.' + st) })
+  }
+
+  function renderModels() {
+    if (!status) return
+    const rot = status.rotation ?? {}
+    $('rotation').textContent = rot.next
+      ? t('ui.rotation', { days: rot.every_days, drop: rot.drop_bottom, date: day(rot.next) })
+      : t('ui.rotation_first', { days: rot.every_days ?? 14, drop: rot.drop_bottom ?? 2 })
+    $('models').tHead.replaceChildren(el('tr', {},
+      el('th', { class: 'l', text: t('ui.col_model') }), el('th', { class: 'l', text: t('ui.col_status') }),
+      el('th', { text: t('ui.col_ret') }), el('th', { text: t('ui.col_open') }), el('th')))
+    const body = []
+    for (const m of status.quant ?? []) {
+      const github = m.kind === 'github'
+      const desc = github ? [m.description, `${(m.repo ?? '').replace(/^https:\/\//, '')} @ ${(m.commit ?? '').slice(0, 7)}`].filter(Boolean).join(' · ') : t('builtin.' + m.id)
+      const armed = removeArmed?.id === m.id
+      body.push(el('tr', { class: 'click', style: 'cursor: pointer', onclick: (e) => { if (e.target.closest('button')) return; openModel = openModel === m.id ? null : m.id; loadPaper() } },
+        el('td', { class: 'l' }, el('b', { text: m.id }), ' ', el('span', { class: 'badge', text: t(github ? 'ui.kind_github' : 'ui.kind_builtin') }),
+          el('span', { class: 'desc', text: desc }), m.error ? el('span', { class: 'err', text: t('ui.model_error', { error: m.error }) }) : null),
+        el('td', { class: 'l' }, statusBadge(m.status)),
+        el('td', { class: dir(m.ret_2w), text: pct(m.ret_2w) }),
+        el('td', { text: String(m.open ?? 0) }),
+        el('td', {}, el('div', { class: 'row', style: 'justify-content: flex-end' },
+          el('button', { class: 'outline sm', text: t(m.enabled ? 'ui.turn_off' : 'ui.turn_on'), onclick: async () => { await call('quant_toggle', { id: m.id, enabled: !m.enabled }); refresh() } }),
+          github ? el('button', { class: 'danger sm', text: t(armed ? 'ui.remove_confirm' : 'ui.remove'), onclick: () => removeModel(m.id) }) : null))))
+      if (openModel === m.id) body.push(el('tr', { class: 'picks' }, el('td', { colspan: '5' }, portfolioView(m.id))))
+    }
+    $('models').tBodies[0].replaceChildren(...body)
+  }
+
+  function portfolioView(id) {
+    const model = paper?.models?.find((m) => m.id === id)
+    const p = model?.portfolios?.find((x) => x.market === market) ?? model?.portfolios?.[0]
+    if (!p) return el('p', { class: 'muted', text: t('ui.no_portfolio') })
+    return el('div', {},
+      el('h3', {}, t('ui.portfolio', { date: `${t('market.' + p.market)} ${day(p.date)}` }), el('span', { class: dir(p.last_ret), text: pct(p.last_ret) })),
+      el('table', {}, el('thead', {}, el('tr', {}, el('th', { class: 'l', text: t('report.stock') }), el('th', { text: t('ui.entry') }), el('th', { text: t('ui.now') }), el('th', { text: t('ui.ret') }))),
+        el('tbody', {}, ...p.picks.map((k) => el('tr', {},
+          el('td', { class: 'l' }, `${k.name ?? k.ticker} `, el('span', { class: 'muted', text: k.ticker })),
+          el('td', { text: money(k.entry, k.currency) }), el('td', { text: money(k.now, k.currency) }),
+          el('td', { class: dir(k.ret), text: pct(k.ret) }))))))
+  }
+
+  function removeModel(id) {
+    if (removeArmed?.id === id) {
+      clearTimeout(removeArmed.timer)
+      removeArmed = null
+      call('quant_remove', { id }).finally(refresh)
+      return
+    }
+    if (removeArmed) clearTimeout(removeArmed.timer)
+    removeArmed = { id, timer: setTimeout(() => { removeArmed = null; renderModels() }, 3000) }
+    renderModels()
+  }
+
+  async function loadPaper() {
+    try { paper = await call('paper') } catch { paper = null }
+    renderModels()
+  }
+
+  async function loadReport() {
+    try {
+      report = await call('report', { market, date: date || undefined })
+    } catch {
+      report = null
+    }
+    if (selected && !report?.items?.some((r) => r.ticker === selected)) { selected = null; stock = null }
+    if (!selected && report?.items?.length) {
+      const top = [...report.items].sort((a, b) => b.composite - a.composite)[0]
+      await select(top.ticker)
+    }
+    renderTable()
+    renderDetail()
+  }
+
+  async function refresh() {
+    try {
+      status = await call('status')
+    } catch {
+      return
+    }
+    renderStatus()
+    const isRunning = !!running()
+    if (wasRunning && !isRunning) { await loadReport(); await loadPaper() }
+    wasRunning = isRunning
+  }
+
+  window.addEventListener('message', async (e) => {
+    const m = e.data || {}
+    if (m.kind === 'init') {
+      lang = m.lang || 'en'
+      messages = m.locale_messages || {}
+      document.documentElement.lang = lang
+      document.documentElement.dir = m.dir || 'ltr'
+      document.documentElement.dataset.theme = m.theme || 'light'
+      if (m.tokens_css) {
+        const style = $('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
+        style.textContent = m.tokens_css
+        document.head.prepend(style)
+      }
+      renderStatic()
+      await refresh()
+      document.querySelector('main').hidden = false
+      await loadReport()
+      loadPaper()
+    }
+    if (m.kind === 'result' && waiting.has(m.seq)) {
+      const w = waiting.get(m.seq)
+      waiting.delete(m.seq)
+      m.ok ? w.resolve(m.value) : w.reject(new Error(m.error?.message ?? m.error))
+    }
+    if (m.kind === 'tick') refresh()
+  })
+
+  $('run').addEventListener('click', async () => { await call('run_now', { market }); wasRunning = true; refresh() })
+  $('date').addEventListener('change', () => { date = $('date').value; loadReport() })
+  $('watch-form').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    $('w-error').hidden = true
+    try {
+      await call('watch_add', { ticker: $('w-ticker').value, note: $('w-note').value })
+      $('w-ticker').value = ''
+      $('w-note').value = ''
+    } catch (err) {
+      $('w-error').textContent = errorText(err)
+      $('w-error').hidden = false
+    }
+    refresh()
+    renderTable()
+  })
+  $('model-form').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const button = $('m-add')
+    button.disabled = true
+    $('m-error').hidden = true
+    try {
+      await call('quant_add', { repo: $('m-repo').value, commit: $('m-commit').value, entry: $('m-entry').value || 'predict.py', deps: $('m-deps').value, description: $('m-desc').value })
+      for (const id of ['m-repo', 'm-commit', 'm-entry', 'm-deps', 'm-desc']) $(id).value = ''
+    } catch (err) {
+      $('m-error').textContent = errorText(err)
+      $('m-error').hidden = false
+    } finally {
+      button.disabled = false
+      refresh()
+    }
+  })
+  setInterval(() => { if (running()) refresh() }, 2000)
+
+  parent.postMessage({ kind: 'ready' }, '*')
+</script>
+</body>
+</html>
