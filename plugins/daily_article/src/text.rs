@@ -106,32 +106,6 @@ pub fn wrap(text: &str, max: f64, size: f64, lang: &str, max_lines: usize) -> Ve
     lines
 }
 
-/// Narration split into subtitle chunks of at most two lines each.
-pub fn subtitle_chunks(narration: &str, lang: &str, max: f64, size: f64) -> Vec<String> {
-    let mut sentences: Vec<String> = Vec::new();
-    let mut cur = String::new();
-    let chars: Vec<char> = narration.trim().chars().collect();
-    for (i, &c) in chars.iter().enumerate() {
-        cur.push(c);
-        let end = matches!(c, '。' | '！' | '？')
-            || (matches!(c, '.' | '!' | '?') && chars.get(i + 1).is_none_or(|n| n.is_whitespace()));
-        if end {
-            sentences.push(std::mem::take(&mut cur).trim().to_string());
-        }
-    }
-    if !cur.trim().is_empty() {
-        sentences.push(cur.trim().to_string());
-    }
-    let mut out = Vec::new();
-    for s in sentences.into_iter().filter(|s| !s.is_empty()) {
-        let lines = wrap(&s, max, size, lang, usize::MAX);
-        for pair in lines.chunks(2) {
-            out.push(pair.join(if breaks_anywhere(lang) { "" } else { " " }));
-        }
-    }
-    out
-}
-
 pub fn slug(title: &str) -> String {
     let mut out = String::new();
     for c in title.chars() {
@@ -213,12 +187,6 @@ mod tests {
         );
         assert_eq!(lines.len(), 2);
         assert!(lines[1].ends_with('…'));
-    }
-
-    #[test]
-    fn splits_subtitles_by_sentence() {
-        let chunks = subtitle_chunks("First point. Second point! 三つ目。", "en", 900.0, 50.0);
-        assert_eq!(chunks, ["First point.", "Second point!", "三つ目。"]);
     }
 
     #[test]

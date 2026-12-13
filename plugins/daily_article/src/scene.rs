@@ -1,14 +1,14 @@
 //! One scene of a short as SVG, either with CSS animations (screen) or frozen at a time (video frames).
 //! Both come from the same timeline, so the video matches what the player shows.
 use crate::store::{DiagramItem, Scene};
-use crate::text::{esc, subtitle_chunks, width, wrap};
+use crate::text::{esc, width, wrap};
 use std::f64::consts::PI;
 use std::fmt::Write;
 
 const W: f64 = 1080.0;
 const MARGIN: f64 = 80.0;
 const INNER: f64 = W - 2.0 * MARGIN;
-const BOTTOM: f64 = 1430.0;
+const BOTTOM: f64 = 1740.0;
 const BG: &str = "#151110";
 const PANEL: &str = "#201e1c";
 const INK: &str = "#eae8e6";
@@ -24,12 +24,12 @@ const ENTER_MS: u64 = 600;
 const STYLE: &str = "<style>.fx{animation-fill-mode:both;animation-timing-function:cubic-bezier(.33,1,.68,1)}\
 .fade{animation-name:fade}.pop{animation-name:pop;transform-box:fill-box;transform-origin:center}\
 .grow,.bar{animation-name:grow;transform-box:fill-box;transform-origin:left center}.bar{animation-timing-function:linear}\
-.draw{animation-name:draw}.show{opacity:0;animation-name:show;animation-fill-mode:none;animation-timing-function:linear}\
+.draw{animation-name:draw}\
 @keyframes fade{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}\
 @keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}\
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}\
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}\
-@keyframes show{from,to{opacity:1}}</style>";
+</style>";
 
 #[derive(Clone, Copy, Debug)]
 pub enum Mode {
@@ -54,7 +54,6 @@ enum Fx {
     Pop,
     Grow,
     Bar,
-    Show,
 }
 
 fn ease(p: f64) -> f64 {
@@ -94,7 +93,6 @@ impl Canvas<'_> {
                 Fx::Pop => "pop",
                 Fx::Grow => "grow",
                 Fx::Bar => "bar",
-                Fx::Show => "show",
             };
             let _ = write!(
                 self.out,
@@ -102,9 +100,6 @@ impl Canvas<'_> {
             );
             return;
         }
-        let Mode::At(t) = self.mode else {
-            unreachable!()
-        };
         let (ox, oy) = origin;
         let _ = match fx {
             Fx::Fade => {
@@ -131,11 +126,6 @@ impl Canvas<'_> {
                     r#"<g transform="translate({ox:.1} 0) scale({p:.4} 1) translate({:.1} 0)">"#,
                     -ox
                 )
-            }
-            Fx::Show => {
-                let on = t >= start && t < start + dur;
-                self.out
-                    .write_str(if on { "<g>" } else { r#"<g display="none">"# })
             }
         };
     }
@@ -316,7 +306,7 @@ fn title_card(c: &mut Canvas, scene: &Scene, site: &str) {
 
 fn list(c: &mut Canvas, items: &[DiagramItem], top: f64, beat: &Beat) {
     let n = items.len().max(1);
-    let row = ((BOTTOM - top) / n as f64).min(230.0);
+    let row = ((BOTTOM - top) / n as f64).min(260.0);
     let top = settle(top, row * n as f64);
     for (i, item) in items.iter().enumerate() {
         let y = top + i as f64 * row;
@@ -353,7 +343,7 @@ fn list(c: &mut Canvas, items: &[DiagramItem], top: f64, beat: &Beat) {
 fn flow(c: &mut Canvas, items: &[DiagramItem], top: f64, beat: &Beat) {
     let n = items.len().max(1) as f64;
     let gap = 70.0;
-    let h = ((BOTTOM - top - (n - 1.0) * gap) / n).min(180.0);
+    let h = ((BOTTOM - top - (n - 1.0) * gap) / n).min(200.0);
     let top = settle(top, n * h + (n - 1.0) * gap);
     for (i, item) in items.iter().enumerate() {
         let y = top + i as f64 * (h + gap);
@@ -412,7 +402,7 @@ fn compare(c: &mut Canvas, scene: &Scene, top: f64, beat: &Beat) {
         n.max(1) as f64
     };
     let rows = count("left").max(count("right"));
-    let h = ((BOTTOM - top - 140.0 - (rows - 1.0) * 24.0) / rows).min(220.0);
+    let h = ((BOTTOM - top - 140.0 - (rows - 1.0) * 24.0) / rows).min(240.0);
     let top = settle(top, 140.0 + rows * h + (rows - 1.0) * 24.0);
     let sides = [
         ("left", &scene.diagram.left, MARGIN),
@@ -554,7 +544,7 @@ fn stat(c: &mut Canvas, items: &[DiagramItem], top: f64, beat: &Beat) {
 fn timeline(c: &mut Canvas, items: &[DiagramItem], top: f64, beat: &Beat) {
     let x = 170.0;
     let n = items.len().max(1) as f64;
-    let step = ((BOTTOM - top - 40.0) / n).min(240.0);
+    let step = ((BOTTOM - top - 40.0) / n).min(270.0);
     let top = settle(top, step * (n - 1.0) + 180.0);
     let end = top + step * (n - 1.0) + 40.0;
     c.draw(
@@ -600,7 +590,7 @@ fn cycle(c: &mut Canvas, items: &[DiagramItem], top: f64, beat: &Beat) {
     let n = items.len().clamp(1, 5);
     let cx = 540.0;
     let cy = top + (BOTTOM - top) / 2.0;
-    let radius = ((BOTTOM - top) / 2.0 - 130.0).clamp(200.0, 320.0);
+    let radius = ((BOTTOM - top) / 2.0 - 130.0).clamp(200.0, 360.0);
     let node = 120.0;
     let angle = |i: usize| -PI / 2.0 + i as f64 * 2.0 * PI / n as f64;
     for (i, item) in items.iter().take(n).enumerate() {
@@ -688,48 +678,6 @@ fn progress_bar(c: &mut Canvas, ctx: &Ctx) {
     }
 }
 
-pub fn subtitle_timing(narration: &str, lang: &str, duration_ms: u64) -> Vec<(String, u64, u64)> {
-    let chunks = subtitle_chunks(narration, lang, 900.0, 50.0);
-    let total: usize = chunks.iter().map(|c| c.chars().count().max(1)).sum();
-    let mut at = 0u64;
-    let mut out = Vec::new();
-    for chunk in chunks {
-        let len =
-            (duration_ms as f64 * chunk.chars().count().max(1) as f64 / total.max(1) as f64) as u64;
-        out.push((chunk, at, len));
-        at += len;
-    }
-    if let Some(last) = out.last_mut() {
-        last.2 = duration_ms.saturating_sub(last.1);
-    }
-    out
-}
-
-fn subtitles(c: &mut Canvas, narration: &str, duration_ms: u64) {
-    for (text, start, dur) in subtitle_timing(narration, c.lang, duration_ms) {
-        if let Mode::At(t) = c.mode
-            && (t < start || t >= start + dur)
-        {
-            continue;
-        }
-        let lines = c.wrap(&text, 900.0, 50.0, 2);
-        let h = 50.0 + lines.len() as f64 * 66.0;
-        let y = 1640.0 - h / 2.0;
-        c.open(Fx::Show, start, dur, (540.0, y));
-        let _ = write!(
-            c.out,
-            r##"<rect x="60" y="{y:.1}" width="960" height="{h:.1}" rx="24" fill="#000000" fill-opacity="0.55"/>"##
-        );
-        c.lines(
-            (540.0, y + 25.0 + 50.0),
-            Font(50.0, 700, "#ffffff", "middle"),
-            &lines,
-            66.0,
-        );
-        c.close();
-    }
-}
-
 pub fn render(scene: &Scene, ctx: &Ctx, mode: Mode) -> String {
     let mut c = Canvas {
         mode,
@@ -759,7 +707,6 @@ pub fn render(scene: &Scene, ctx: &Ctx, mode: Mode) -> String {
             _ => list(&mut c, &items, top, &beat),
         }
     }
-    subtitles(&mut c, &scene.narration, ctx.duration_ms);
     let _ = write!(
         c.out,
         r#"<text x="540" y="1862" font-family="{}" font-size="32" font-weight="500" fill="{INK2}" text-anchor="middle">{}</text>"#,
@@ -845,17 +792,12 @@ mod tests {
         let end = render(&scene("list"), &ctx, Mode::At(7999));
         assert!(start.contains(r#"opacity="0.000""#));
         assert!(!end.contains(r#"opacity="0.000""#));
-        assert!(start.contains("First sentence here.") && !start.contains("Second sentence"));
-        assert!(end.contains("Second sentence follows!") && !end.contains("First sentence here."));
+        assert!(!end.contains("First sentence here.") && !end.contains("Second sentence"));
         assert!(render(&scene("list"), &ctx, Mode::Animated).contains("animation-delay"));
     }
 
     #[test]
-    fn subtitle_timing_covers_the_scene() {
-        let t = subtitle_timing("One. Two two two two.", "en", 1000);
-        assert_eq!(t.len(), 2);
-        assert_eq!(t[0].1, 0);
-        assert_eq!(t[1].1 + t[1].2, 1000);
+    fn reads_percentages() {
         assert_eq!(percent("42%"), Some(0.42));
         assert_eq!(percent("3x"), None);
     }
