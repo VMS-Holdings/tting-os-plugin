@@ -1,0 +1,24 @@
+{
+  "name": "Hello",
+  "description": "The smallest tting-os plugin: a greeting command, a screen and an MCP tool.",
+  "menu": "Hello",
+  "settings": {
+    "greeting": "Greeting",
+    "greeting_desc": "Leave empty to use the greeting of your language.",
+    "loud": "Shout",
+    "loud_desc": "Write the greeting in capital letters."
+  },
+  "greet": {
+    "default_greeting": "Hello",
+    "everyone": "everyone",
+    "text": "{greeting}, {name}!"
+  },
+  "notice": {
+    "greeted": "Hello says: {text}"
+  },
+  "ui": {
+    "title": "Hello",
+    "name": "Name",
+    "send": "Say hello"
+  }
+}

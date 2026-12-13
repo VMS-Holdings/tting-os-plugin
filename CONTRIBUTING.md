@@ -1,7 +1,8 @@
 # Contributing a plugin
 
-1. Copy `templates/plugin` to `plugins/<id>` and set `id`, `server.bin` and `platforms` in `plugin.json`.
-   The folder name must equal `id` (`^[a-z][a-z0-9_]{1,40}$`).
+1. Copy `plugins/hello` to `plugins/<id>` and set `id`, `server.bin` and `platforms` in `plugin.json`.
+   The folder name must equal `id` (`^[a-z][a-z0-9_]{1,40}$`). `hello` is written in Rust: rename the package in
+   `Cargo.toml` and the file name in `build.mjs`, or replace both with your own language's build.
 2. Every text a person reads is a `$t:<key>` reference: `name`, `description`, `menu.label`, each setting's `label`,
    `description` and `optionLabels`. Put the text in `locales/<lang>.json` for all seven languages.
    Messages use ICU MessageFormat, for example `{count, plural, one {# file} other {# files}}`.

@@ -21,7 +21,7 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 ```text
 languages.json            required languages (same list as the tting-os app)
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
-templates/plugin/         copy this to start a plugin
+plugins/hello/            the minimal example (Rust); copy it to start a plugin
 registry/public-key.txt   minisign public key of registry.json
 scripts/                  checks, i18n gate, packaging, publishing, registry (Node 22, no dependencies)
 .github/workflows/        verify · release · registry · secret-scan
@@ -42,7 +42,7 @@ Releases are never marked Latest. Bump `version` in `plugin.json` to release a p
 npm test                         # script tests
 npm run check                    # manifest checks and i18n gate for every plugin
 npm run gate -- <id>             # i18n gate for one plugin
-npm run package -- <id> --platform any
+npm run package -- hello --platform macos-arm64   # plugins with build.mjs need their toolchain (hello: Rust)
 npm run registry:dry-run         # needs gh signed in; writes dist/registry/registry.json without publishing
 ```
 

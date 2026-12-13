@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Decides what the release workflow builds: plugins that pass the i18n gate, have a version with no tag yet,
 // one matrix entry per target platform. Writes GitHub Actions outputs when GITHUB_OUTPUT is set.
-// Usage: node scripts/plan-release.mjs <gate.json>
+// --every-version also plans versions that already have a tag (build check on pull requests).
+// Usage: node scripts/plan-release.mjs <gate.json> [--every-version]
 import { appendFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { ROOT, readJson, isMain } from './lib.mjs'
+import { ROOT, readJson, parseArgs, isMain } from './lib.mjs'
 
 const RUNNER = {
   'windows-x64': 'windows-latest',
@@ -27,8 +28,9 @@ export function plan(gateResult, tagExists, pluginsDir = join(ROOT, 'plugins')) 
 }
 
 if (isMain(import.meta.url)) {
-  const result = JSON.parse(readFileSync(process.argv[2], 'utf8'))
-  const tagExists = (tag) => spawnSync('git', ['ls-remote', '--exit-code', '--tags', 'origin', `refs/tags/${tag}`], { cwd: ROOT }).status === 0
+  const args = parseArgs(process.argv.slice(2))
+  const result = JSON.parse(readFileSync(args._[0], 'utf8'))
+  const tagExists = args['every-version'] ? () => false : (tag) => spawnSync('git', ['ls-remote', '--exit-code', '--tags', 'origin', `refs/tags/${tag}`], { cwd: ROOT }).status === 0
   const matrix = plan(result, tagExists)
   for (const f of result.failed) console.log(`::warning::${f.id} is left out of this release: it fails the i18n gate (${f.reasons.length} problems)`)
   for (const e of matrix.include) console.log(`[plan] ${e.id} ${e.version} ${e.platform}`)

@@ -1,0 +1,24 @@
+{
+  "name": "ハロー",
+  "description": "いちばん小さな tting-os プラグインです。あいさつのコマンド、画面、MCP ツールがあります。",
+  "menu": "ハロー",
+  "settings": {
+    "greeting": "あいさつ",
+    "greeting_desc": "空欄のままにすると、表示言語のあいさつを使います。",
+    "loud": "大きな声で",
+    "loud_desc": "あいさつのローマ字を大文字にします。"
+  },
+  "greet": {
+    "default_greeting": "こんにちは",
+    "everyone": "みなさん",
+    "text": "{name}、{greeting}！"
+  },
+  "notice": {
+    "greeted": "ハロー：{text}"
+  },
+  "ui": {
+    "title": "ハロー",
+    "name": "名前",
+    "send": "あいさつする"
+  }
+}

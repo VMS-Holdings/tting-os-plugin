@@ -26,7 +26,7 @@ test('icu: argument names, plural selectors and quoting', () => {
   assert.throws(() => parseMessage('broken {name'), /unclosed|expected/)
 })
 
-test('gate: the template plugin passes in all seven languages', () => {
+test('gate: a complete plugin passes in all seven languages', () => {
   const r = gate(['good'], { pluginsDir: PLUGINS, root: FIX })
   assert.deepEqual(r.failed, [])
   assert.deepEqual(r.passed, ['good'])
@@ -48,7 +48,7 @@ test('gate: html literal detection ignores scripts, styles and markup', () => {
   assert.deepEqual(htmlLiterals('<p>Hello</p>'), ['Hello'])
 })
 
-test('verify: the template manifest is valid and bad manifests are reported', () => {
+test('verify: a complete manifest is valid and bad manifests are reported', () => {
   assert.deepEqual(verifyPlugin(join(PLUGINS, 'good'), 'good'), [])
   assert.ok(verifyPlugin(join(PLUGINS, 'good'), 'other').some((e) => /folder name/.test(e)))
 })

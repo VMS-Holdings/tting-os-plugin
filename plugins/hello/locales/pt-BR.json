@@ -1,0 +1,24 @@
+{
+  "name": "Olá",
+  "description": "O menor plugin do tting-os: um comando de saudação, uma tela e uma ferramenta MCP.",
+  "menu": "Olá",
+  "settings": {
+    "greeting": "Saudação",
+    "greeting_desc": "Deixe em branco para usar a saudação do seu idioma.",
+    "loud": "Gritar",
+    "loud_desc": "Escreve a saudação em letras maiúsculas."
+  },
+  "greet": {
+    "default_greeting": "Olá",
+    "everyone": "pessoal",
+    "text": "{greeting}, {name}!"
+  },
+  "notice": {
+    "greeted": "Olá diz: {text}"
+  },
+  "ui": {
+    "title": "Olá",
+    "name": "Nome",
+    "send": "Dizer olá"
+  }
+}

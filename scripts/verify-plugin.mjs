@@ -4,7 +4,7 @@
 import { existsSync, statSync } from 'node:fs'
 import { join, isAbsolute, normalize } from 'node:path'
 import {
-  ROOT, PLATFORMS, SUPPORTED_MANIFEST_VERSIONS, SETTING_TYPES, ID_RE, SETTING_KEY_RE, SEMVER_RE,
+  ROOT, PLATFORMS, SUPPORTED_MANIFEST_VERSIONS, SETTING_TYPES, CATEGORIES, ID_RE, SETTING_KEY_RE, SEMVER_RE,
   readJson, pluginIds, walk, parseArgs, isMain,
 } from './lib.mjs'
 
@@ -26,6 +26,7 @@ export function verifyPlugin(dir, id) {
   if (!SUPPORTED_MANIFEST_VERSIONS.includes(m.manifestVersion)) errors.push(`manifestVersion must be one of ${SUPPORTED_MANIFEST_VERSIONS.join(', ')}`)
   if (!SEMVER_RE.test(m.minAppVersion ?? '')) errors.push('minAppVersion must be x.y.z')
   if (typeof m.publisher !== 'string' || !m.publisher.trim()) errors.push('publisher is required')
+  if (m.category !== undefined && !CATEGORIES.includes(m.category)) errors.push(`category must be one of ${CATEGORIES.join(', ')}`)
   if (!m.server || !safeRelative(m.server.bin)) errors.push('server.bin must be a relative path inside the plugin')
   if (m.server && m.server.args !== undefined && !Array.isArray(m.server.args)) errors.push('server.args must be an array')
   if (m.ui !== null && m.ui !== undefined && !safeRelative(m.ui)) errors.push('ui must be null or a relative path')

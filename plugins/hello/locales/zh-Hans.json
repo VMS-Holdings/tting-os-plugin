@@ -1,0 +1,24 @@
+{
+  "name": "你好",
+  "description": "最小的 tting-os 插件：一个问候命令、一个页面和一个 MCP 工具。",
+  "menu": "你好",
+  "settings": {
+    "greeting": "问候语",
+    "greeting_desc": "留空则使用当前语言的问候语。",
+    "loud": "大声",
+    "loud_desc": "把问候语中的拉丁字母改为大写。"
+  },
+  "greet": {
+    "default_greeting": "你好",
+    "everyone": "大家",
+    "text": "{greeting}，{name}！"
+  },
+  "notice": {
+    "greeted": "你好：{text}"
+  },
+  "ui": {
+    "title": "你好",
+    "name": "名字",
+    "send": "打招呼"
+  }
+}
