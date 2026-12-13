@@ -1,0 +1,22 @@
+[package]
+name = "daily_article"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
+feed-rs = "3.1.0"
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+resvg = { version = "0.51.0", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
+scraper = "0.29.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+url = "2.5.9"
