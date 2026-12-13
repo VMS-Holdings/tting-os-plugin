@@ -1,0 +1,15 @@
+{
+  "name": "tting-os-plugin",
+  "private": true,
+  "type": "module",
+  "description": "Plugins for tting-os, released as signed GitHub releases",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"scripts/test/*.test.mjs\"",
+    "verify": "node scripts/verify-plugin.mjs --all",
+    "gate": "node scripts/i18n-gate.mjs",
+    "check": "node scripts/verify-plugin.mjs --all && node scripts/i18n-gate.mjs --all",
+    "package": "node scripts/package.mjs",
+    "registry:dry-run": "node scripts/build-registry.mjs --dry-run"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "Exemple",
+  "description": "Un point de départ pour un plugin tting-os.",
+  "menu": "Exemple",
+  "settings": {
+    "greeting": "Message d’accueil",
+    "greeting_desc": "Texte affiché au démarrage du plugin.",
+    "api_key": "Clé d’API",
+    "api_key_desc": "Enregistrée dans le trousseau du système, jamais dans un fichier."
+  },
+  "notice": {
+    "done": "{total, plural, one {# élément} many {# d’éléments} other {# éléments}}"
+  }
+}

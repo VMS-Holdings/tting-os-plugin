@@ -1,0 +1,38 @@
+name: registry
+
+# Rebuilds registry.json from the published releases and the i18n gate, signs it with minisign and
+# publishes registry-v<n> when it changed. tting-os installs plugins only from a registry signed with the
+# key in registry/public-key.txt. Runs after every release, daily, and by hand.
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 2 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: registry
+  cancel-in-progress: false
+
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    # The signing key lives only in this protected environment (main branch only, required reviewer).
+    environment: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git fetch --tags --force
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install minisign
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends minisign
+      - name: Build, sign and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REGISTRY_MINISIGN_KEY: ${{ secrets.REGISTRY_MINISIGN_KEY }}
+        run: node scripts/build-registry.mjs

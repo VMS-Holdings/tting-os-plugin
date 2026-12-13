@@ -1,0 +1,2 @@
+#!/usr/bin/env node
+// Replace with the plugin server. It speaks line-delimited JSON-RPC 2.0 on stdin/stdout (design doc 04 §5).

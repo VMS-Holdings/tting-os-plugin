@@ -1,0 +1,16 @@
+node_modules/
+dist/
+artifacts/
+gate.json
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.key
+*.minisign.key
+secrets.*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,50 @@
+{
+  "id": "html_literal",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "publisher": "tting official",
+  "server": {
+    "bin": "bin/html_literal",
+    "args": []
+  },
+  "ui": "ui/index.html",
+  "menu": {
+    "section": "tools",
+    "label": "$t:menu"
+  },
+  "slots": [],
+  "settings": [
+    {
+      "key": "greeting",
+      "type": "text",
+      "label": "$t:settings.greeting",
+      "description": "$t:settings.greeting_desc",
+      "default": ""
+    },
+    {
+      "key": "api_key",
+      "type": "secret",
+      "label": "$t:settings.api_key",
+      "description": "$t:settings.api_key_desc",
+      "required": false
+    }
+  ],
+  "mcp": null,
+  "requires": {
+    "plugins": [],
+    "mcp": []
+  },
+  "permissions": {
+    "network": [],
+    "filesystem": [
+      "data"
+    ],
+    "run": []
+  },
+  "platforms": [
+    "any"
+  ]
+}

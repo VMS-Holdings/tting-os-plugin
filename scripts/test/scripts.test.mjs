@@ -1,0 +1,96 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { parseMessage, signature } from '../icu.mjs'
+import { gate, htmlLiterals } from '../i18n-gate.mjs'
+import { verifyPlugin } from '../verify-plugin.mjs'
+import { buildRegistry, comparable } from '../build-registry.mjs'
+import { plan } from '../plan-release.mjs'
+import { groupAssets } from '../publish.mjs'
+import { packagePlugin } from '../package.mjs'
+import { languages, readJson } from '../lib.mjs'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const FIX = join(HERE, 'fixtures')
+const PLUGINS = join(FIX, 'plugins')
+
+test('icu: argument names, plural selectors and quoting', () => {
+  const { args } = parseMessage("{count, plural, one {# file in {folder}} other {# files}} '{not}' it''s")
+  assert.deepEqual([...args.keys()].sort(), ['count', 'folder'])
+  assert.deepEqual(args.get('count').selectors[0], ['one', 'other'])
+  assert.equal(signature('Hello {name}, {n, number}'), 'n:number,name')
+  assert.throws(() => parseMessage('{count, plural, one {x}}'), /other/)
+  assert.throws(() => parseMessage('broken {name'), /unclosed|expected/)
+})
+
+test('gate: the template plugin passes in all seven languages', () => {
+  const r = gate(['good'], { pluginsDir: PLUGINS, root: FIX })
+  assert.deepEqual(r.failed, [])
+  assert.deepEqual(r.passed, ['good'])
+  assert.equal(r.languages.length, 7)
+})
+
+test('gate: a missing language, placeholder drift, manifest literal and static HTML text fail', () => {
+  const r = gate(['missing_ko', 'bad_placeholder', 'literal_manifest', 'html_literal'], { pluginsDir: PLUGINS, root: FIX })
+  assert.deepEqual(r.passed, [])
+  const why = Object.fromEntries(r.failed.map((f) => [f.id, f.reasons.join('\n')]))
+  assert.match(why.missing_ko, /missing locales\/ko\.json/)
+  assert.match(why.bad_placeholder, /fr: "notice\.done" placeholders differ/)
+  assert.match(why.literal_manifest, /plugin\.json description must be "\$t:<key>"/)
+  assert.match(why.html_literal, /ui\/index\.html: static text/)
+})
+
+test('gate: html literal detection ignores scripts, styles and markup', () => {
+  assert.deepEqual(htmlLiterals('<div data-i18n="a"></div><script>const x = "Hello"</script><style>.a{}</style>'), [])
+  assert.deepEqual(htmlLiterals('<p>Hello</p>'), ['Hello'])
+})
+
+test('verify: the template manifest is valid and bad manifests are reported', () => {
+  assert.deepEqual(verifyPlugin(join(PLUGINS, 'good'), 'good'), [])
+  assert.ok(verifyPlugin(join(PLUGINS, 'good'), 'other').some((e) => /folder name/.test(e)))
+})
+
+test('plan: only passing plugins with an untagged version are built, once per platform', () => {
+  const m = plan({ passed: ['good'], failed: [{ id: 'missing_ko', reasons: [] }] }, () => false, PLUGINS)
+  assert.deepEqual(m.include.map((e) => [e.id, e.platform]), [['good', 'any']])
+  assert.deepEqual(plan({ passed: ['good'], failed: [] }, () => true, PLUGINS).include, [])
+})
+
+test('publish: assets are grouped by plugin version', () => {
+  const g = groupAssets(['good-any/good-0.1.0-any.tar.gz', 'good-any/good-0.1.0-any.tar.gz.sha256', 'x/readme.txt'])
+  assert.deepEqual(g, [{ id: 'good', version: '0.1.0', files: ['good-any/good-0.1.0-any.tar.gz', 'good-any/good-0.1.0-any.tar.gz.sha256'] }])
+})
+
+test('registry: lists passing plugins, delists failing or removed ones', () => {
+  const langs = languages(FIX)
+  const asset = (id) => ({ name: `${id}-0.1.0-any.tar.gz`, url: `https://github.com/o/r/releases/download/${id}-v0.1.0/${id}-0.1.0-any.tar.gz`, size: 10, sha256: 'a'.repeat(64) })
+  const releases = [
+    { tag: 'good-v0.1.0', assets: [asset('good')] },
+    { tag: 'missing_ko-v0.1.0', assets: [asset('missing_ko')] },
+    { tag: 'gone-v0.1.0', assets: [asset('gone')] },
+    { tag: 'registry-v3', assets: [] },
+  ]
+  const gateResult = gate(['good', 'missing_ko'], { pluginsDir: PLUGINS, root: FIX })
+  const reg = buildRegistry({
+    repo: 'o/r', serial: 4, now: '2026-12-13T00:00:00Z', releases, gateResult, pluginsDir: PLUGINS, langs,
+    manifestAt: (id) => readJson(join(PLUGINS, existsSync(join(PLUGINS, id)) ? id : 'good', 'plugin.json')),
+  })
+  assert.deepEqual(reg.plugins.map((p) => p.id), ['good'])
+  assert.equal(reg.plugins[0].name.ko, '예제')
+  assert.equal(reg.plugins[0].versions[0].assets.any.sha256, 'a'.repeat(64))
+  assert.deepEqual(reg.delisted, [{ id: 'gone', reason: 'removed' }, { id: 'missing_ko', reason: 'i18n' }])
+  assert.equal(comparable(reg), comparable({ ...reg, serial: 9, generated_at: 'later' }))
+})
+
+test('package: builds a tar.gz with a matching sha256 file', () => {
+  const out = mkdtempSync(join(tmpdir(), 'pkg-'))
+  try {
+    const r = packagePlugin('good', 'any', { out, pluginsDir: PLUGINS })
+    assert.ok(existsSync(r.file))
+    assert.equal(readFileSync(`${r.file}.sha256`, 'utf8').split(/\s+/)[0], r.sha256)
+    assert.throws(() => packagePlugin('good', 'windows-x64', { out, pluginsDir: PLUGINS }), /does not target/)
+  } finally { rmSync(out, { recursive: true, force: true }) }
+})

@@ -1,0 +1,14 @@
+{
+  "name": "サンプル",
+  "description": "tting-os プラグインのひな形です。",
+  "menu": "サンプル",
+  "settings": {
+    "greeting": "あいさつ",
+    "greeting_desc": "プラグイン起動時に表示するテキストです。",
+    "api_key": "API キー",
+    "api_key_desc": "ファイルではなく、システムのキーチェーンに保存されます。"
+  },
+  "notice": {
+    "done": "{count, plural, other {# 件を処理しました}}"
+  }
+}

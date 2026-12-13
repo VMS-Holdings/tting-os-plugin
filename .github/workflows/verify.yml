@@ -1,0 +1,55 @@
+name: verify
+
+# Pull requests: script tests, manifest checks and the i18n gate for every changed plugin.
+# Make "verify / plugins" a required check so a plugin without all seven languages cannot merge.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  plugins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Changed plugins
+        id: changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BASE:-}" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null \
+             || git diff --name-only "$BASE" HEAD | grep -qx 'languages.json'; then
+            ids="$(ls plugins | while read d; do [ -f "plugins/$d/plugin.json" ] && echo "$d"; done | xargs)"
+          else
+            ids="$(git diff --name-only "$BASE" HEAD -- plugins/ | cut -d/ -f2 | sort -u | while read d; do [ -f "plugins/$d/plugin.json" ] && echo "$d"; done | xargs)"
+          fi
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "checking: ${ids:-none}"
+      - name: Manifest checks
+        if: steps.changed.outputs.ids != ''
+        run: node scripts/verify-plugin.mjs ${{ steps.changed.outputs.ids }}
+      - name: i18n gate (en · ja · zh-Hans · ko · es · fr · pt-BR)
+        if: steps.changed.outputs.ids != ''
+        run: node scripts/i18n-gate.mjs ${{ steps.changed.outputs.ids }}

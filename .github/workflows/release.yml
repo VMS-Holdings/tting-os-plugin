@@ -1,0 +1,93 @@
+name: release
+
+# When plugins change on main: run the i18n gate on every plugin, build only the plugins that pass and
+# have a version without a tag, then rebuild the signed registry. Plugins that fail the gate are left out
+# of the build matrix (no tag, no release) and reported in one "i18n-gate" issue.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/**"
+      - "languages.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      any: ${{ steps.plan.outputs.any }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Manifest checks
+        run: node scripts/verify-plugin.mjs --all
+      - name: i18n gate (all plugins)
+        run: node scripts/i18n-gate.mjs --all --json > gate.json
+      - id: plan
+        run: node scripts/plan-release.mjs gate.json
+      - name: Report plugins left out
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/report-gate-issue.mjs gate.json
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Package ${{ matrix.id }} ${{ matrix.version }} (${{ matrix.platform }})
+        run: node scripts/package.mjs ${{ matrix.id }} --platform ${{ matrix.platform }} --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.id }}-${{ matrix.platform }}
+          path: dist/${{ matrix.id }}/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish releases (never marked Latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish.mjs artifacts
+
+  registry:
+    needs: [plan, publish]
+    if: always() && needs.plan.result == 'success' && needs.publish.result != 'failure'
+    uses: ./.github/workflows/registry.yml
+    permissions:
+      contents: write
+    secrets: inherit

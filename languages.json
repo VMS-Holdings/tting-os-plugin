@@ -1,0 +1,4 @@
+{
+  "base": "en",
+  "required": ["en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"]
+}

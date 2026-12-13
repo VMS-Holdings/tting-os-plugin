@@ -1,0 +1,14 @@
+{
+  "name": "예제",
+  "description": "tting-os 플러그인을 시작하는 틀입니다.",
+  "menu": "예제",
+  "settings": {
+    "greeting": "인사말",
+    "greeting_desc": "플러그인이 시작할 때 보이는 글입니다.",
+    "api_key": "API 키",
+    "api_key_desc": "파일이 아니라 시스템 키 저장소에 보관됩니다."
+  },
+  "notice": {
+    "done": "{count, plural, other {#개를 처리했어요}}"
+  }
+}

@@ -1,0 +1,4 @@
+# minisign public key for registry.json — not generated yet.
+# A maintainer creates the key pair once (see SECURITY.md "Registry signing key"), stores the secret key
+# only in the GitHub "release" environment secret REGISTRY_MINISIGN_KEY, and replaces these lines with the
+# two-line public key. tting-os embeds the same public key (design doc 04 §4-3).
