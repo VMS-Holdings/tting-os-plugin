@@ -1,0 +1,33 @@
+{
+  "id": "daily_article",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "productivity",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": { "bin": "bin/daily_article", "args": [] },
+  "ui": "ui/index.html",
+  "menu": { "section": "tools", "label": "$t:menu" },
+  "slots": [],
+  "settings": [
+    {
+      "key": "language", "type": "select", "label": "$t:settings.language", "description": "$t:settings.language_desc",
+      "options": ["system", "en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"],
+      "optionLabels": ["$t:settings.lang_system", "$t:lang.en", "$t:lang.ja", "$t:lang.zh_hans", "$t:lang.ko", "$t:lang.es", "$t:lang.fr", "$t:lang.pt_br"],
+      "default": "system"
+    },
+    { "key": "daily_time", "type": "time", "label": "$t:settings.daily_time", "description": "$t:settings.daily_time_desc", "default": "07:30" },
+    { "key": "max_shorts", "type": "number", "label": "$t:settings.max_shorts", "description": "$t:settings.max_shorts_desc", "default": 10, "min": 1, "max": 20 },
+    { "key": "retention_days", "type": "number", "label": "$t:settings.retention_days", "description": "$t:settings.retention_days_desc", "default": 90, "min": 7, "max": 365 },
+    { "key": "save_vault", "type": "vault", "label": "$t:settings.save_vault", "description": "$t:settings.save_vault_desc", "default": "default" },
+    { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto"], "default": "auto" },
+    { "key": "voice", "type": "toggle", "label": "$t:settings.voice", "description": "$t:settings.voice_desc", "default": true }
+  ],
+  "mcp": { "name": "daily-article", "args": ["mcp"] },
+  "requires": { "plugins": [], "mcp": [] },
+  "permissions": { "network": ["*"], "filesystem": ["data", "vault:write"], "run": ["edge-tts", "ffmpeg"] },
+  "platforms": ["windows-x64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
+}

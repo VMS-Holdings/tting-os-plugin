@@ -12,8 +12,8 @@ const RUNNER = {
   'windows-x64': 'windows-latest',
   'macos-arm64': 'macos-15',
   'macos-x64': 'macos-15-intel',
-  'linux-x64': 'ubuntu-latest',
-  'linux-arm64': 'ubuntu-24.04-arm',
+  'linux-x64': 'ubuntu-22.04',
+  'linux-arm64': 'ubuntu-22.04-arm',
   any: 'ubuntu-latest',
 }
 
