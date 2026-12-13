@@ -1,0 +1,23 @@
+{
+  "id": "hello",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "developer",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": { "bin": "bin/hello", "args": [] },
+  "ui": "ui/index.html",
+  "menu": { "section": "tools", "label": "$t:menu" },
+  "slots": [],
+  "settings": [
+    { "key": "greeting", "type": "text", "label": "$t:settings.greeting", "description": "$t:settings.greeting_desc", "default": "", "maxLength": 40 },
+    { "key": "loud", "type": "toggle", "label": "$t:settings.loud", "description": "$t:settings.loud_desc", "default": false }
+  ],
+  "mcp": { "name": "hello", "args": ["mcp"] },
+  "requires": { "plugins": [], "mcp": [] },
+  "permissions": { "network": [], "filesystem": ["data"], "run": [] },
+  "platforms": ["windows-x64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
+}

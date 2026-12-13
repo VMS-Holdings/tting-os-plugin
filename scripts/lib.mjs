@@ -7,7 +7,8 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 export const PLATFORMS = ['windows-x64', 'macos-arm64', 'macos-x64', 'linux-x64', 'linux-arm64', 'any']
 export const SUPPORTED_MANIFEST_VERSIONS = [1]
-export const SETTING_TYPES = ['select', 'toggle', 'text', 'time', 'number', 'vault', 'model', 'secret']
+export const SETTING_TYPES = ['select', 'toggle', 'text', 'time', 'number', 'model', 'secret']
+export const CATEGORIES = ['productivity', 'communication', 'developer', 'other']
 export const ID_RE = /^[a-z][a-z0-9_]{1,40}$/
 export const SETTING_KEY_RE = /^[a-z][a-z0-9_]{0,40}$/
 export const SEMVER_RE = /^\d+\.\d+\.\d+$/

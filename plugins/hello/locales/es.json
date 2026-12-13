@@ -1,0 +1,24 @@
+{
+  "name": "Hola",
+  "description": "El plugin de tting-os más pequeño: un comando de saludo, una pantalla y una herramienta MCP.",
+  "menu": "Hola",
+  "settings": {
+    "greeting": "Saludo",
+    "greeting_desc": "Déjalo vacío para usar el saludo de tu idioma.",
+    "loud": "Gritar",
+    "loud_desc": "Escribe el saludo en mayúsculas."
+  },
+  "greet": {
+    "default_greeting": "Hola",
+    "everyone": "a todos",
+    "text": "¡{greeting}, {name}!"
+  },
+  "notice": {
+    "greeted": "Hola dice: {text}"
+  },
+  "ui": {
+    "title": "Hola",
+    "name": "Nombre",
+    "send": "Saludar"
+  }
+}

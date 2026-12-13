@@ -1,7 +1,7 @@
 name: verify
 
-# Pull requests: script tests, manifest checks and the i18n gate for every changed plugin.
-# Make "verify / plugins" a required check so a plugin without all seven languages cannot merge.
+# Pull requests: script tests, manifest checks, the i18n gate and a build on every target platform for each
+# changed plugin. Merging to main releases at once, so make "verify / plugins" and "verify / build" required checks.
 on:
   pull_request:
   push:
@@ -26,6 +26,9 @@ jobs:
 
   plugins:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      any: ${{ steps.plan.outputs.any }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -49,7 +52,43 @@ jobs:
           echo "checking: ${ids:-none}"
       - name: Manifest checks
         if: steps.changed.outputs.ids != ''
-        run: node scripts/verify-plugin.mjs ${{ steps.changed.outputs.ids }}
+        env:
+          IDS: ${{ steps.changed.outputs.ids }}
+        run: |
+          read -ra ids <<< "$IDS"
+          node scripts/verify-plugin.mjs "${ids[@]}"
       - name: i18n gate (en · ja · zh-Hans · ko · es · fr · pt-BR)
         if: steps.changed.outputs.ids != ''
-        run: node scripts/i18n-gate.mjs ${{ steps.changed.outputs.ids }}
+        env:
+          IDS: ${{ steps.changed.outputs.ids }}
+        run: |
+          read -ra ids <<< "$IDS"
+          node scripts/i18n-gate.mjs "${ids[@]}"
+      - name: Build plan (every target platform)
+        id: plan
+        if: steps.changed.outputs.ids != ''
+        env:
+          IDS: ${{ steps.changed.outputs.ids }}
+        run: |
+          read -ra ids <<< "$IDS"
+          node scripts/i18n-gate.mjs "${ids[@]}" --json > gate.json
+          node scripts/plan-release.mjs gate.json --every-version
+
+  build:
+    needs: plugins
+    if: needs.plugins.outputs.any == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plugins.outputs.matrix) }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Rust toolchain
+        if: hashFiles(format('plugins/{0}/Cargo.toml', matrix.id)) != ''
+        shell: bash
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+      - name: Package ${{ matrix.id }} (${{ matrix.platform }})
+        run: node scripts/package.mjs ${{ matrix.id }} --platform ${{ matrix.platform }} --out dist

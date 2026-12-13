@@ -1,0 +1,24 @@
+{
+  "name": "헬로",
+  "description": "가장 작은 tting-os 플러그인입니다. 인사 명령, 화면, MCP 도구가 하나씩 있습니다.",
+  "menu": "헬로",
+  "settings": {
+    "greeting": "인사말",
+    "greeting_desc": "비워 두면 화면 언어의 인사말을 씁니다.",
+    "loud": "크게",
+    "loud_desc": "인사말의 영문자를 대문자로 씁니다."
+  },
+  "greet": {
+    "default_greeting": "안녕하세요",
+    "everyone": "여러분",
+    "text": "{name}, {greeting}!"
+  },
+  "notice": {
+    "greeted": "헬로: {text}"
+  },
+  "ui": {
+    "title": "헬로",
+    "name": "이름",
+    "send": "인사하기"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Bonjour",
+  "description": "Le plus petit plugin tting-os : une commande de salutation, un écran et un outil MCP.",
+  "menu": "Bonjour",
+  "settings": {
+    "greeting": "Salutation",
+    "greeting_desc": "Laissez vide pour utiliser la salutation de votre langue.",
+    "loud": "Crier",
+    "loud_desc": "Écrit la salutation en majuscules."
+  },
+  "greet": {
+    "default_greeting": "Bonjour",
+    "everyone": "tout le monde",
+    "text": "{greeting}, {name} !"
+  },
+  "notice": {
+    "greeted": "Bonjour dit : {text}"
+  },
+  "ui": {
+    "title": "Bonjour",
+    "name": "Nom",
+    "send": "Dire bonjour"
+  }
+}

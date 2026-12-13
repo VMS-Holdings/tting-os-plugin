@@ -59,6 +59,7 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
     plugins.push({
       id,
       channel: m.channel ?? 'stable',
+      category: m.category ?? 'other',
       publisher: m.publisher,
       name: localized(dir, m.name, langs),
       description: localized(dir, m.description, langs),
