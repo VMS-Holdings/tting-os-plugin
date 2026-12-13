@@ -17,8 +17,10 @@
     "greeted": "Hello says: {text}"
   },
   "ui": {
-    "title": "Hello",
+    "section": "Say hello",
     "name": "Name",
-    "send": "Say hello"
+    "send": "Send",
+    "results": "Sent greetings",
+    "empty": "No greetings yet. Enter a name and say hello."
   }
 }

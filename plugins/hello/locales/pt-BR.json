@@ -17,8 +17,10 @@
     "greeted": "Olá diz: {text}"
   },
   "ui": {
-    "title": "Olá",
+    "section": "Dizer olá",
     "name": "Nome",
-    "send": "Dizer olá"
+    "send": "Enviar",
+    "results": "Saudações enviadas",
+    "empty": "Nenhuma saudação ainda. Digite um nome e diga olá."
   }
 }
