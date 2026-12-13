@@ -51,4 +51,4 @@ npm run registry:dry-run         # needs gh signed in; writes dist/registry/regi
 No credential belongs in this repository or in any plugin. Plugin secrets are declared as `"type": "secret"` settings;
 tting-os stores the value in the OS credential store and hands it to the plugin at run time. See [SECURITY.md](./SECURITY.md).
 
-The design of the plugin system is in the tting-os repository: [docs/design/04-plugins.md](https://github.com/VMS-Holdings/tting-os/blob/main/docs/design/04-plugins.md).
+The design of the plugin system is maintained in the VMS-Holdings internal workspace.

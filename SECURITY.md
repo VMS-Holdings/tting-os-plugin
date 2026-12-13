@@ -14,19 +14,16 @@ Do not open a public issue.
 
 ## Registry signing key
 
-The registry is signed with [minisign](https://jedisct1.github.io/minisign/). One maintainer creates the key once:
+The registry is signed with [minisign](https://jedisct1.github.io/minisign/) (Ed25519, legacy-compatible format). The key pair
+was created once with:
 
 ```bash
-minisign -G -W -p registry.pub -s registry.key   # -W: no password, the key is protected by the GitHub environment
+minisign -G -E -W -p .keys/registry.pub -s .keys/registry.key   # -E: Ed25519, -W: no password
 ```
 
-1. In repository settings, create the environment `release` with "Deployment branches: main" and a required reviewer.
-2. Add the environment secret `REGISTRY_MINISIGN_KEY` with the full contents of `registry.key`. Then delete `registry.key`
-   from the computer; keep a copy only in the team's password manager.
-3. Replace the contents of `registry/public-key.txt` with `registry.pub` and add the same key to tting-os
-   (`apps/src/modules/plugins/src/keys.rs`).
-
-Until the secret exists, the registry workflow builds `registry.json` but publishes nothing, and tting-os shows no plugins.
+- The secret key is the `release` environment secret `REGISTRY_MINISIGN_KEY` (deployment branches: `main`).
+- The maintainer keeps a local copy in `.keys/`, which is git-ignored. Never commit it.
+- `registry/public-key.txt` holds the public key; tting-os embeds the same key (`apps/src/modules/plugins/src/keys.rs`).
 
 Rotating the key: add the new public key to tting-os next to the old one, release the app, switch the secret, then remove
 the old public key in a later app release.

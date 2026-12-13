@@ -14,3 +14,6 @@ secrets.*
 Thumbs.db
 .idea/
 .vscode/
+
+# 레지스트리 서명 키 (로컬 보관, 커밋 금지). 비밀키는 GitHub release 환경 secret REGISTRY_MINISIGN_KEY 에도 있다
+.keys/
