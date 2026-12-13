@@ -17,8 +17,10 @@
     "greeted": "Hola dice: {text}"
   },
   "ui": {
-    "title": "Hola",
+    "section": "Saludar",
     "name": "Nombre",
-    "send": "Saludar"
+    "send": "Enviar",
+    "results": "Saludos enviados",
+    "empty": "Aún no hay saludos. Escribe un nombre y saluda."
   }
 }

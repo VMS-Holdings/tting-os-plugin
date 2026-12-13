@@ -17,8 +17,10 @@
     "greeted": "Bonjour dit : {text}"
   },
   "ui": {
-    "title": "Bonjour",
+    "section": "Dire bonjour",
     "name": "Nom",
-    "send": "Dire bonjour"
+    "send": "Envoyer",
+    "results": "Salutations envoyées",
+    "empty": "Aucune salutation pour l’instant. Saisissez un nom et dites bonjour."
   }
 }

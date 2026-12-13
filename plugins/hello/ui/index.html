@@ -2,23 +2,65 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title></title>
 <style>
-  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, sans-serif; }
-  form { display: flex; flex-wrap: wrap; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
-  input { flex: 1; min-width: 120px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
-  button { background: var(--accent); color: var(--bg); border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
-  output { flex-basis: 100%; min-height: 1.5em; color: var(--ink2); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.5 var(--font-sans, ui-sans-serif, system-ui, sans-serif); word-break: keep-all;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 32px 48px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; }
+  h2 { display: flex; align-items: center; min-height: 32px; margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+  .description { margin: 4px 0 0; color: var(--ink2); }
+  section { margin-top: 32px; }
+  .card { padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px var(--shadow-color); }
+  label { display: block; margin-bottom: 8px; font-weight: 500; }
+  .row { display: flex; gap: 8px; }
+  input, button { height: 36px; border-radius: 8px; font: inherit; }
+  input {
+    flex: 1; min-width: 0; padding: 4px 12px; color: var(--ink); background: transparent;
+    border: 1px solid var(--input); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  }
+  :root[data-theme="dark"] input { background: color-mix(in oklab, var(--input) 30%, transparent); }
+  button { padding: 0 16px; border: 0; color: var(--bg); background: var(--ink); font-weight: 500; cursor: pointer; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  input:focus-visible, button:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+  ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; }
+  li time { flex: none; color: var(--ink2); font: 12px var(--font-mono, ui-monospace, monospace); }
+  li.error { border-color: color-mix(in oklab, var(--danger) 40%, var(--line)); background: var(--danger-soft); }
+  .empty { margin: 0; padding: 24px; border: 1px dashed var(--line); border-radius: 14px; color: var(--ink2); text-align: center; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<form id="form">
-  <input id="name" autocomplete="off">
-  <button id="send" type="submit"></button>
-  <output id="out"></output>
-</form>
+<main hidden>
+  <header>
+    <h1 data-t="name"></h1>
+    <p class="description" data-t="description"></p>
+  </header>
+  <section>
+    <h2 data-t="ui.section"></h2>
+    <form id="form" class="card">
+      <label for="name" data-t="ui.name"></label>
+      <div class="row">
+        <input id="name" autocomplete="off">
+        <button id="send" type="submit" data-t="ui.send"></button>
+      </div>
+    </form>
+  </section>
+  <section>
+    <h2 data-t="ui.results"></h2>
+    <p id="empty" class="empty" data-t="ui.empty"></p>
+    <ul id="results"></ul>
+  </section>
+</main>
 <script>
   let seq = 0
+  let lang = 'en'
   let messages = {}
   const waiting = new Map()
   const t = (key) => messages[key] ?? key.split('.').reduce((o, k) => o?.[k], messages) ?? key
@@ -32,39 +74,61 @@
   }
 
   function render() {
-    document.title = t('ui.title')
-    $('name').placeholder = t('ui.name')
-    $('send').textContent = t('ui.send')
+    document.title = t('name')
+    for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t)
+    $('empty').hidden = $('results').children.length > 0
+  }
+
+  function addResult(text, error) {
+    const li = document.createElement('li')
+    li.className = error ? 'error' : ''
+    const span = document.createElement('span')
+    span.textContent = text
+    const time = document.createElement('time')
+    const now = new Date()
+    time.dateTime = now.toISOString()
+    time.textContent = new Intl.DateTimeFormat(lang, { timeStyle: 'short' }).format(now)
+    li.append(span, time)
+    $('results').prepend(li)
+    while ($('results').children.length > 5) $('results').lastChild.remove()
+    render()
   }
 
   window.addEventListener('message', (e) => {
     const m = e.data || {}
     if (m.kind === 'init') {
+      lang = m.lang || 'en'
       messages = m.locale_messages || {}
-      document.documentElement.lang = m.lang || 'en'
+      document.documentElement.lang = lang
       document.documentElement.dir = m.dir || 'ltr'
+      document.documentElement.dataset.theme = m.theme || 'light'
       if (m.tokens_css) {
-        const style = document.createElement('style')
+        const style = $('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
         style.textContent = m.tokens_css
-        document.head.appendChild(style)
+        document.head.prepend(style)
       }
       render()
+      document.querySelector('main').hidden = false
     }
     if (m.kind === 'result' && waiting.has(m.seq)) {
       const w = waiting.get(m.seq)
       waiting.delete(m.seq)
-      m.ok ? w.resolve(m.value) : w.reject(new Error(m.error))
+      m.ok ? w.resolve(m.value) : w.reject(new Error(m.error?.message ?? m.error))
     }
   })
 
   $('form').addEventListener('submit', async (e) => {
     e.preventDefault()
+    $('send').disabled = true
     try {
-      $('out').textContent = (await call('greet', { name: $('name').value })).text
+      addResult((await call('greet', { name: $('name').value })).text, false)
+      $('name').value = ''
     } catch (err) {
-      $('out').textContent = err.message
+      addResult(err.message, true)
+    } finally {
+      $('send').disabled = false
+      $('name').focus()
     }
-    parent.postMessage({ kind: 'size', height: document.body.scrollHeight }, '*')
   })
 
   parent.postMessage({ kind: 'ready' }, '*')
