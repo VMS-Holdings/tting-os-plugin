@@ -187,7 +187,7 @@
   "error": {
     "no_report": "아직 리포트가 없습니다.",
     "bad_ticker": "005930 이나 AAPL 같은 종목 코드를 넣어 주세요.",
-    "bad_repo": "https:// 로 시작하는 저장소 주소를 넣어 주세요.",
+    "bad_repo": "https://github.com/ 로 시작하는 GitHub 저장소 주소를 넣어 주세요.",
     "bad_commit": "40자 커밋 sha 를 모두 넣어 주세요.",
     "bad_entry": "predict.py 처럼 저장소 안 파일 경로를 넣어 주세요.",
     "not_pinned": "패키지마다 numpy==2.1.3 처럼 == 로 버전을 고정해 주세요.",

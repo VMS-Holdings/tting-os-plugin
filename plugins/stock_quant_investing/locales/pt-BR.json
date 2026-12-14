@@ -187,7 +187,7 @@
   "error": {
     "no_report": "Ainda não há relatório para isto.",
     "bad_ticker": "Digite um ticker como 005930 ou AAPL.",
-    "bad_repo": "Digite um endereço de repositório que comece com https://.",
+    "bad_repo": "Digite um endereço de repositório do GitHub que comece com https://github.com/.",
     "bad_commit": "Digite o sha completo do commit, com 40 caracteres.",
     "bad_entry": "Digite um caminho de arquivo dentro do repositório, como predict.py.",
     "not_pinned": "Fixe a versão de cada pacote com ==, como numpy==2.1.3.",

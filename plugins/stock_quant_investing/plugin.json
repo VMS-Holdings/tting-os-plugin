@@ -1,6 +1,6 @@
 {
   "id": "stock_quant_investing",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.0",
   "name": "$t:name",
@@ -34,7 +34,10 @@
   "mcp": { "name": "stock-quant-investing", "args": ["mcp"] },
   "requires": { "plugins": [], "mcp": [] },
   "permissions": {
-    "network": ["m.stock.naver.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "fc.yahoo.com", "*"],
+    "network": [
+      "m.stock.naver.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "fc.yahoo.com",
+      "github.com", "release-assets.githubusercontent.com", "pypi.org", "files.pythonhosted.org"
+    ],
     "filesystem": ["data", "vault:write"],
     "run": ["git", "uv"]
   },
