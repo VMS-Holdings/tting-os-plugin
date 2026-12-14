@@ -14,7 +14,14 @@
    write `bin/` into `<dir>`. Without it, the plugin's own `bin/` is bundled and `platforms` should be `["any"]`.
 6. Declare what the plugin touches in `permissions` (`network` hosts, `filesystem`, `run` executables) and other plugins
    or MCP servers it needs in `requires`. Never add OAuth client secrets: third-party MCP connections are made by tting-os.
-7. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
+7. Keep the plugin's data in its own SQLite file, whose path is in `TTING_OS_PLUGIN_DB` (also `host.db_path`).
+   Put schema changes in `migrations/NNNN_<name>.sql` (numbered 1, 2, 3 …, add-only): the app applies them to that
+   file only, in one transaction, and records the number in `PRAGMA user_version`. App data comes only through `host.*`.
+   The plugin runs in an OS sandbox: it can read its bundle, read and write its data folder (`TTING_OS_PLUGIN_DATA`,
+   temporary files go in its `tmp/`) and the vaults its `filesystem` permission names, and reach the network only when
+   `permissions.network` is not empty. It cannot start programs itself; `host.run` runs the `permissions.run` ones
+   outside the sandbox.
+8. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
 
-Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/` and license files.
+Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.
 Key files and `.env` files are rejected.

@@ -1,5 +1,6 @@
 //! hello: the smallest tting-os plugin. No argument: line-delimited JSON-RPC with the host on stdin/stdout.
 //! `mcp`: standalone stdio MCP server that reads only `<data>/settings.json`.
+//! Both count greetings in the plugin's own SQLite file (`TTING_OS_PLUGIN_DB`); the app runs `migrations/` on it.
 use serde_json::{Value, json};
 use std::env;
 use std::fs;
@@ -55,6 +56,23 @@ fn greet_text(config: &Value, messages: &Messages, name: &str) -> String {
     } else {
         text
     }
+}
+
+/// Records one greeting and returns how many were sent. `None` when the app gives no storage file.
+fn record_greeting(name: &str) -> Option<i64> {
+    let db = rusqlite::Connection::open(env::var("TTING_OS_PLUGIN_DB").ok()?).ok()?;
+    db.busy_timeout(std::time::Duration::from_secs(5)).ok()?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_millis() as i64;
+    db.execute(
+        "INSERT INTO greetings (name, at) VALUES (?1, ?2)",
+        rusqlite::params![name.trim(), now],
+    )
+    .ok()?;
+    db.query_row("SELECT count(*) FROM greetings", [], |r| r.get(0))
+        .ok()
 }
 
 fn plugin_dir() -> PathBuf {
@@ -135,9 +153,10 @@ impl Plugin {
             "call" if params["method"] == "greet" => {
                 let name = params["args"]["name"].as_str().unwrap_or_default();
                 let text = greet_text(&self.config, &self.messages(), name);
+                let count = record_greeting(name);
                 self.notify(out, "notice.greeted", json!({ "text": text }))
                     .map_err(io_error)?;
-                Ok(json!({ "text": text }))
+                Ok(json!({ "text": text, "count": count }))
             }
             "config_changed" => {
                 self.config = params["config"].clone();
@@ -238,9 +257,10 @@ fn mcp_handle(msg: &Value) -> Option<Value> {
                 .as_str()
                 .unwrap_or_default();
             let text = greet_text(&settings["config"], &messages, name);
+            let count = record_greeting(name);
             Ok(json!({ "content": [
                 { "type": "text", "text": text },
-                { "type": "text", "text": json!({ "text": text }).to_string() },
+                { "type": "text", "text": json!({ "text": text, "count": count }).to_string() },
             ] }))
         }
         "tools/call" => Ok(json!({
@@ -304,6 +324,22 @@ mod tests {
             ),
             "HI, ANA!"
         );
+    }
+
+    #[test]
+    fn counts_greetings_in_its_own_storage() {
+        let dir = std::env::temp_dir().join(format!("hello-db-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("hello.sqlite");
+        rusqlite::Connection::open(&file)
+            .unwrap()
+            .execute_batch(include_str!("../migrations/0001_greetings.sql"))
+            .unwrap();
+        // SAFETY: the only test that reads this variable.
+        unsafe { env::set_var("TTING_OS_PLUGIN_DB", &file) };
+        assert_eq!(record_greeting("Ana"), Some(1));
+        assert_eq!(record_greeting("Bo"), Some(2));
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

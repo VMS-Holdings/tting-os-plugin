@@ -1,0 +1,5 @@
+CREATE TABLE greetings (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  at INTEGER NOT NULL
+) STRICT;

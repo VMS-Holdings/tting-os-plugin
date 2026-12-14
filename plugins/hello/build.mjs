@@ -24,8 +24,20 @@ if (!target || !values.out) {
   process.exit(2)
 }
 
+// The bundled SQLite is C: musl targets build it with musl-gcc (Debian/Ubuntu package musl-tools) for the runner's own
+// architecture. GitHub runners get the package here because workflow files need a token with the workflow scope.
+const musl = target.endsWith('-musl')
+if (musl && spawnSync('musl-gcc', ['--version']).status !== 0) {
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    spawnSync('sudo', ['apt-get', 'install', '-y', '--no-install-recommends', 'musl-tools'], { stdio: 'inherit' })
+  } else {
+    console.error('musl-gcc is missing: install musl-tools')
+    process.exit(1)
+  }
+}
+const cc = musl ? { [`CC_${target.replaceAll('-', '_')}`]: 'musl-gcc' } : {}
 const run = (cmd, args) =>
-  spawnSync(cmd, args, { cwd: here, stdio: 'inherit', env: { ...process.env, CARGO_TARGET_DIR: targetDir } }).status
+  spawnSync(cmd, args, { cwd: here, stdio: 'inherit', env: { ...process.env, ...cc, CARGO_TARGET_DIR: targetDir } }).status
 
 run('rustup', ['target', 'add', target])
 if (run('cargo', ['build', '--release', '--locked', '--target', target]) !== 0) process.exit(1)

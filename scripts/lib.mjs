@@ -13,7 +13,7 @@ export const ID_RE = /^[a-z][a-z0-9_]{1,40}$/
 export const SETTING_KEY_RE = /^[a-z][a-z0-9_]{0,40}$/
 export const SEMVER_RE = /^\d+\.\d+\.\d+$/
 /** Files and folders a plugin bundle may contain. */
-export const BUNDLE_ALLOW = ['plugin.json', 'bin', 'ui', 'skills', 'locales', 'scripts', 'LICENSE', 'LICENSE.md', 'NOTICE']
+export const BUNDLE_ALLOW = ['plugin.json', 'bin', 'ui', 'skills', 'locales', 'scripts', 'migrations', 'LICENSE', 'LICENSE.md', 'NOTICE']
 
 export function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8'))
