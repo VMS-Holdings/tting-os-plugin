@@ -21,7 +21,14 @@
    temporary files go in its `tmp/`) and the vaults its `filesystem` permission names, and reach the network only when
    `permissions.network` is not empty. It cannot start programs itself; `host.run` runs the `permissions.run` ones
    outside the sandbox.
-8. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
+8. A plugin can draw a view in a slot of the app screen with `contributes.views`
+   (`{ "slot": "tasks.view", "id", "label": "$t:…", "icon", "entry": "ui/…", "order", "replaces"? }`; `entry` lives in the
+   UI folder). App data it reads or changes is declared in `permissions.app` (`tasks:read`, `tasks:write`, `runs:read`,
+   `chat:read`, `notes:read`, `notes:write`, `memory:read`, and the person-only actions `app.finish`, `app.delete`,
+   `runs.start`, `outputs.release`), with an optional `permissions.reasons` entry per scope. The server calls the app
+   with `host.call { method, args }`, the view with a `host` message; person-only actions pass only from the view.
+   `plugins/folders` is a complete example.
+9. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
 
 Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.
 Key files and `.env` files are rejected.

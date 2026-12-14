@@ -1,0 +1,92 @@
+{
+  "name": "Pastas",
+  "description": "Guarde as tarefas em pastas numa área de trabalho: tipos de pasta, emoji, um arquivo e o status num relance.",
+  "view": {
+    "folder": "Pastas"
+  },
+  "folder_kind": {
+    "project": "Projeto",
+    "epic": "Épico",
+    "story": "História de usuário",
+    "sprint": "Sprint",
+    "milestone": "Marco",
+    "folder": "Pasta"
+  },
+  "ui": {
+    "desktop": "Tarefas",
+    "archive": "Arquivo",
+    "archive_hint": "Solte uma tarefa aqui para concluí-la.",
+    "archive_empty": "Nada arquivado ainda.",
+    "empty": "Esta pasta está vazia. Arraste tarefas para cá ou clique com o botão direito para criar uma pasta.",
+    "back": "Voltar",
+    "path": "Local",
+    "untitled": "Tarefa sem título",
+    "review": "{count, plural, one {# aguardando revisão} other {# aguardando revisão} many {# aguardando revisão}}"
+  },
+  "menu": {
+    "open": "Abrir",
+    "new_folder": "Nova pasta",
+    "rename": "Renomear",
+    "emoji": "Mudar emoji",
+    "kind": "Mudar tipo",
+    "info": "Informações",
+    "archive": "Arquivar",
+    "finish": "Concluir e arquivar",
+    "cancel": "Cancelar e arquivar",
+    "restore": "Restaurar",
+    "delete": "Excluir permanentemente",
+    "to_desktop": "Mover para o topo"
+  },
+  "dialog": {
+    "new_folder": "Nova pasta",
+    "rename": "Renomear pasta",
+    "kind": "Tipo de pasta",
+    "name": "Nome",
+    "new_kind": "Novo tipo…",
+    "kind_name": "Nome do tipo (por exemplo, bugs de login)",
+    "create": "Criar",
+    "save": "Salvar",
+    "cancel": "Cancelar"
+  },
+  "emoji": {
+    "title": "Escolha um emoji",
+    "search": "Buscar emoji…",
+    "loading": "Carregando…",
+    "none": "Nenhum emoji encontrado.",
+    "reset": "Usar o emoji do tipo"
+  },
+  "info": {
+    "kind": "Tipo",
+    "project": "Projeto",
+    "none": "Nenhum",
+    "tasks": "{count, plural, one {# tarefa, com subpastas} other {# tarefas, com subpastas} many {# tarefas, com subpastas}}",
+    "created": "Criada em",
+    "close": "Fechar"
+  },
+  "status": {
+    "backlog": "Backlog",
+    "todo": "A fazer",
+    "in_progress": "Em andamento",
+    "in_review": "Em revisão",
+    "done": "Concluída",
+    "canceled": "Cancelada"
+  },
+  "confirm": {
+    "archive_title": "Arquivar esta pasta?",
+    "archive_body": "{count, plural, one {# tarefa aberta lá dentro será cancelada.} other {# tarefas abertas lá dentro serão canceladas.} many {# tarefas abertas lá dentro serão canceladas.}}"
+  },
+  "error": {
+    "duplicate": "Já existe uma pasta com este nome aqui.",
+    "name": "Digite um nome de até 120 caracteres.",
+    "kind": "Esse tipo de pasta não pode ser usado aqui.",
+    "into_self": "Uma pasta não pode ir para dentro de si mesma.",
+    "project_top": "Pastas de projeto ficam no topo.",
+    "project_in_settings": "Renomeie ou remova projetos nas Configurações.",
+    "parent": "Essa pasta está arquivada ou não existe mais.",
+    "not_found": "Essa pasta não existe mais.",
+    "cell": "Esse lugar está fora da área de trabalho.",
+    "emoji": "Escolha um emoji.",
+    "generic": "Algo deu errado: {message}"
+  },
+  "credits": "Emoji: Noto Emoji (Apache 2.0) · Seletor: frimousse (MIT) · Dados: Emojibase (MIT)"
+}

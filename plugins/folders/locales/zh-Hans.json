@@ -1,0 +1,92 @@
+{
+  "name": "文件夹",
+  "description": "把任务放进桌面上的文件夹:文件夹类型、表情、归档和一目了然的状态。",
+  "view": {
+    "folder": "文件夹"
+  },
+  "folder_kind": {
+    "project": "项目",
+    "epic": "史诗",
+    "story": "用户故事",
+    "sprint": "冲刺",
+    "milestone": "里程碑",
+    "folder": "文件夹"
+  },
+  "ui": {
+    "desktop": "任务",
+    "archive": "归档",
+    "archive_hint": "把任务拖到这里即完成。",
+    "archive_empty": "归档中还没有内容。",
+    "empty": "此文件夹为空。拖入任务,或右键新建文件夹。",
+    "back": "返回",
+    "path": "位置",
+    "untitled": "无标题任务",
+    "review": "{count, plural, other {# 个待审核}}"
+  },
+  "menu": {
+    "open": "打开",
+    "new_folder": "新建文件夹",
+    "rename": "重命名",
+    "emoji": "更换表情",
+    "kind": "更改类型",
+    "info": "信息",
+    "archive": "归档",
+    "finish": "完成并归档",
+    "cancel": "取消并归档",
+    "restore": "还原",
+    "delete": "永久删除",
+    "to_desktop": "移到最上层"
+  },
+  "dialog": {
+    "new_folder": "新建文件夹",
+    "rename": "重命名文件夹",
+    "kind": "文件夹类型",
+    "name": "名称",
+    "new_kind": "新类型…",
+    "kind_name": "类型名称(例如:认证缺陷)",
+    "create": "创建",
+    "save": "保存",
+    "cancel": "取消"
+  },
+  "emoji": {
+    "title": "选择表情",
+    "search": "搜索表情…",
+    "loading": "加载中…",
+    "none": "没有找到表情。",
+    "reset": "使用类型的表情"
+  },
+  "info": {
+    "kind": "类型",
+    "project": "项目",
+    "none": "无",
+    "tasks": "{count, plural, other {# 个任务(含子文件夹)}}",
+    "created": "创建于",
+    "close": "关闭"
+  },
+  "status": {
+    "backlog": "待办池",
+    "todo": "待办",
+    "in_progress": "进行中",
+    "in_review": "审核中",
+    "done": "已完成",
+    "canceled": "已取消"
+  },
+  "confirm": {
+    "archive_title": "要归档此文件夹吗?",
+    "archive_body": "{count, plural, other {其中 # 个未完成的任务将被取消。}}"
+  },
+  "error": {
+    "duplicate": "这里已有同名文件夹。",
+    "name": "请输入不超过 120 个字符的名称。",
+    "kind": "此处不能使用该类型。",
+    "into_self": "文件夹不能移入自身。",
+    "project_top": "项目文件夹只能放在最上层。",
+    "project_in_settings": "请在设置中重命名或删除项目。",
+    "parent": "该文件夹已归档或不存在。",
+    "not_found": "该文件夹已不存在。",
+    "cell": "该位置在桌面之外。",
+    "emoji": "请选择表情。",
+    "generic": "出现问题:{message}"
+  },
+  "credits": "表情:Noto Emoji(Apache 2.0)· 选择器:frimousse(MIT)· 数据:Emojibase(MIT)"
+}

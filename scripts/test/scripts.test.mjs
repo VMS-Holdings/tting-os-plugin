@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { parseMessage, signature } from '../icu.mjs'
 import { gate, htmlLiterals } from '../i18n-gate.mjs'
@@ -51,6 +51,29 @@ test('gate: html literal detection ignores scripts, styles and markup', () => {
 test('verify: a complete manifest is valid and bad manifests are reported', () => {
   assert.deepEqual(verifyPlugin(join(PLUGINS, 'good'), 'good'), [])
   assert.ok(verifyPlugin(join(PLUGINS, 'good'), 'other').some((e) => /folder name/.test(e)))
+})
+
+test('verify: views and app permissions follow the tting-os manifest', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'views-'))
+  try {
+    cpSync(join(PLUGINS, 'good'), join(dir, 'good'), { recursive: true })
+    const file = join(dir, 'good', 'plugin.json')
+    const base = readJson(file)
+    const write = (patch) => writeFileSync(file, JSON.stringify({ ...base, ...patch }))
+    write({ contributes: { views: [{ slot: 'tasks.view', id: 'folder', label: '$t:name', entry: 'ui/index.html' }] }, permissions: { ...base.permissions, app: ['tasks:read', 'app.finish'] } })
+    assert.deepEqual(verifyPlugin(join(dir, 'good'), 'good'), [])
+    write({ contributes: { views: [{ slot: 'tasks.view', id: 'Bad', label: '$t:name', entry: '../x.html', replaces: 'list' }] }, permissions: { ...base.permissions, app: ['settings:write'] } })
+    const errors = verifyPlugin(join(dir, 'good'), 'good').join('\n')
+    assert.match(errors, /permissions\.app: unknown "settings:write"/)
+    assert.match(errors, /\.id is invalid/)
+    assert.match(errors, /\.entry must be/)
+    assert.match(errors, /\.replaces must be/)
+    write({ contributes: { views: [{ slot: 'tasks.view', id: 'folder', label: 'Folders', entry: 'ui/index.html' }] } })
+    const r = gate(['good'], { pluginsDir: dir, root: FIX })
+    assert.match(r.failed[0]?.reasons.join('\n') ?? '', /contributes\.views\[0\]\.label/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('plan: only passing plugins with an untagged version are built, once per platform', () => {
