@@ -187,7 +187,7 @@
   "error": {
     "no_report": "There is no report for this yet.",
     "bad_ticker": "Enter a ticker such as 005930 or AAPL.",
-    "bad_repo": "Enter a repository address that starts with https://.",
+    "bad_repo": "Enter a GitHub repository address that starts with https://github.com/.",
     "bad_commit": "Enter the full 40-character commit sha.",
     "bad_entry": "Enter a file path inside the repository, such as predict.py.",
     "not_pinned": "Pin each package with ==, such as numpy==2.1.3.",

@@ -315,6 +315,12 @@ pub fn valid_sha(c: &str) -> bool {
     c.len() == 40 && c.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+/// Models come from GitHub only (`permissions.network` lists github.com), or a local `file://` repository.
+pub fn valid_repo(r: &str) -> bool {
+    (r.starts_with("https://github.com/") || r.starts_with("file://"))
+        && !r.contains(char::is_whitespace)
+}
+
 fn valid_rel(p: &str) -> bool {
     let p = Path::new(p);
     !p.as_os_str().is_empty()
@@ -580,8 +586,8 @@ impl Quant<'_> {
         let repo = m
             .repo
             .as_deref()
-            .filter(|r| r.starts_with("https://") || r.starts_with("file://"))
-            .ok_or("repo must start with https:// or file://")?;
+            .filter(|r| valid_repo(r))
+            .ok_or("repo must start with https://github.com/ or file://")?;
         let mdir = self.dir().join("models").join(&m.id);
         fs::create_dir_all(&mdir).map_err(|e| e.to_string())?;
         let src = mdir.join("src");
@@ -912,6 +918,11 @@ mod tests {
         assert!(check_pinned("numpy==2.*").is_err());
         assert!(valid_sha(&"a".repeat(40)));
         assert!(!valid_sha("main"));
+        assert!(valid_repo("https://github.com/owner/repo.git"));
+        assert!(valid_repo("file:///tmp/repo"));
+        assert!(!valid_repo("https://gitlab.com/owner/repo.git"));
+        assert!(!valid_repo("https://github.com.evil.example/x"));
+        assert!(!valid_repo("https://github.com/a b"));
     }
 
     #[test]

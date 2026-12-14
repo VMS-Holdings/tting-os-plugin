@@ -187,7 +187,7 @@
   "error": {
     "no_report": "まだレポートがありません。",
     "bad_ticker": "005930 や AAPL のような銘柄コードを入力してください。",
-    "bad_repo": "https:// で始まるリポジトリのアドレスを入力してください。",
+    "bad_repo": "https://github.com/ で始まる GitHub リポジトリのアドレスを入力してください。",
     "bad_commit": "40文字のコミット sha をすべて入力してください。",
     "bad_entry": "predict.py のように、リポジトリ内のファイルパスを入力してください。",
     "not_pinned": "numpy==2.1.3 のように、各パッケージを == で固定してください。",
