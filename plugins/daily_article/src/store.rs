@@ -1,9 +1,10 @@
 use chrono::{DateTime, SecondsFormat, Utc};
+use rusqlite::{Connection, TransactionBehavior, params};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 const SEEN_MAX: usize = 5000;
 
@@ -133,61 +134,246 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     fs::rename(&tmp, path).map_err(|e| e.to_string())
 }
 
+/// Schema changes, numbered like `migrations/NNNN_*.sql`. The app applies them before it starts the plugin;
+/// the plugin applies any still missing so it also runs on its own (tests, older hosts).
+const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
+const LEGACY_SUFFIX: &str = "migrated";
+
+/// The plugin's own SQLite file: `TTING_OS_PLUGIN_DB` (or `host.db_path`), else `<data>/daily_article.sqlite`.
+pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
+    given
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var("TTING_OS_PLUGIN_DB")
+                .ok()
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from)
+        })
+        .unwrap_or_else(|| data.join("daily_article.sqlite"))
+}
+
+fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
+    let found: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    if found >= MIGRATIONS.len() as i64 {
+        return Ok(());
+    }
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let found: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    for (n, sql) in MIGRATIONS.iter().enumerate().skip(found as usize) {
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", n as i64 + 1)?;
+    }
+    tx.commit()
+}
+
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+/// Renames a JSON file the plugin used before SQLite to `<name>.migrated`.
+fn retire(path: &Path) {
+    let mut to = path.as_os_str().to_owned();
+    to.push(format!(".{LEGACY_SUFFIX}"));
+    let _ = fs::rename(path, to);
+}
+
+fn legacy<T: DeserializeOwned>(path: &Path) -> Option<T> {
+    serde_json::from_str(&fs::read_to_string(path).ok()?).ok()
+}
+
 pub struct Store {
     pub root: PathBuf,
+    pub db: PathBuf,
 }
 
 impl Store {
-    pub fn new(root: &Path) -> Self {
+    pub fn new(root: &Path, db: &Path) -> Self {
         Store {
             root: root.to_path_buf(),
+            db: db.to_path_buf(),
         }
     }
 
-    fn read<T: DeserializeOwned + Default>(&self, name: &str) -> T {
-        fs::read_to_string(self.root.join(name))
+    fn conn(&self) -> Result<Connection, String> {
+        if let Some(dir) = self.db.parent() {
+            fs::create_dir_all(dir).map_err(err)?;
+        }
+        let mut conn = Connection::open(&self.db).map_err(err)?;
+        conn.busy_timeout(Duration::from_secs(5)).map_err(err)?;
+        migrate(&mut conn).map_err(err)?;
+        Ok(conn)
+    }
+
+    fn get<T: DeserializeOwned + Default>(&self, key: &str) -> T {
+        self.conn()
             .ok()
+            .and_then(|c| {
+                c.query_row("SELECT value FROM kv WHERE key = ?1", [key], |r| {
+                    r.get::<_, String>(0)
+                })
+                .ok()
+            })
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default()
     }
 
-    fn write<T: Serialize>(&self, name: &str, value: &T) -> Result<(), String> {
-        write_atomic(
-            &self.root.join(name),
-            serde_json::to_string_pretty(value)
-                .map_err(|e| e.to_string())?
-                .as_bytes(),
-        )
+    fn put<T: Serialize>(&self, key: &str, value: &T) -> Result<(), String> {
+        let text = serde_json::to_string(value).map_err(err)?;
+        self.conn()?
+            .execute(
+                "INSERT INTO kv (key, value) VALUES (?1, ?2) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                params![key, text],
+            )
+            .map(|_| ())
+            .map_err(err)
+    }
+
+    /// Moves the JSON files of 0.1.x (`sources.json`, `seen.json`, `state.json`, `settings.json`,
+    /// `items/<id>/item.json`) into SQLite once, then renames each to `<name>.migrated`.
+    /// Returns how many items were imported.
+    pub fn import_legacy(&self) -> Result<usize, String> {
+        let files =
+            ["sources.json", "seen.json", "state.json", "settings.json"].map(|n| self.root.join(n));
+        let item_files: Vec<PathBuf> = fs::read_dir(self.root.join("items"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|d| d.path().join("item.json"))
+            .filter(|p| p.is_file())
+            .collect();
+        if !files.iter().any(|p| p.is_file()) && item_files.is_empty() {
+            return Ok(0);
+        }
+        let mut conn = self.conn()?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(err)?;
+        let done: bool = tx
+            .query_row("SELECT 1 FROM kv WHERE key = 'legacy_imported'", [], |_| {
+                Ok(())
+            })
+            .is_ok();
+        let mut imported = 0;
+        if !done {
+            if let Some(sources) = legacy::<Vec<Source>>(&files[0]) {
+                for (pos, s) in sources.iter().enumerate() {
+                    tx.execute(
+                        "INSERT OR IGNORE INTO sources (id, pos, data) VALUES (?1, ?2, ?3)",
+                        params![s.id, pos as i64, serde_json::to_string(s).map_err(err)?],
+                    )
+                    .map_err(err)?;
+                }
+            }
+            for id in legacy::<Vec<String>>(&files[1]).unwrap_or_default() {
+                tx.execute("INSERT OR IGNORE INTO seen (id) VALUES (?1)", [id])
+                    .map_err(err)?;
+            }
+            for (key, file) in [("state", &files[2]), ("settings", &files[3])] {
+                if let Some(v) = legacy::<serde_json::Value>(file) {
+                    tx.execute(
+                        "INSERT OR IGNORE INTO kv (key, value) VALUES (?1, ?2)",
+                        params![key, v.to_string()],
+                    )
+                    .map_err(err)?;
+                }
+            }
+            for file in &item_files {
+                if let Some(item) = legacy::<Item>(file).filter(|i| valid_id(&i.id)) {
+                    imported += insert_item(&tx, &item, true)?;
+                }
+            }
+            tx.execute(
+                "INSERT INTO kv (key, value) VALUES ('legacy_imported', ?1)",
+                [now()],
+            )
+            .map_err(err)?;
+        }
+        tx.commit().map_err(err)?;
+        files
+            .iter()
+            .chain(&item_files)
+            .filter(|p| p.is_file())
+            .for_each(|p| retire(p));
+        Ok(imported)
     }
 
     pub fn sources(&self) -> Vec<Source> {
-        self.read("sources.json")
+        let Ok(conn) = self.conn() else {
+            return vec![];
+        };
+        let Ok(mut stmt) = conn.prepare("SELECT data FROM sources ORDER BY pos, id") else {
+            return vec![];
+        };
+        stmt.query_map([], |r| r.get::<_, String>(0))
+            .map(|rows| {
+                rows.flatten()
+                    .filter_map(|s| serde_json::from_str(&s).ok())
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     pub fn save_sources(&self, sources: &[Source]) -> Result<(), String> {
-        self.write("sources.json", &sources)
+        let mut conn = self.conn()?;
+        let tx = conn.transaction().map_err(err)?;
+        tx.execute("DELETE FROM sources", []).map_err(err)?;
+        for (pos, s) in sources.iter().enumerate() {
+            tx.execute(
+                "INSERT OR REPLACE INTO sources (id, pos, data) VALUES (?1, ?2, ?3)",
+                params![s.id, pos as i64, serde_json::to_string(s).map_err(err)?],
+            )
+            .map_err(err)?;
+        }
+        tx.commit().map_err(err)
     }
 
     pub fn seen(&self) -> Vec<String> {
-        self.read("seen.json")
+        let Ok(conn) = self.conn() else {
+            return vec![];
+        };
+        let Ok(mut stmt) = conn.prepare("SELECT id FROM seen ORDER BY seq") else {
+            return vec![];
+        };
+        stmt.query_map([], |r| r.get(0))
+            .map(|rows| rows.flatten().collect())
+            .unwrap_or_default()
     }
 
     pub fn mark_seen(&self, ids: impl IntoIterator<Item = String>) -> Result<(), String> {
-        let mut seen = self.seen();
-        let known: BTreeSet<String> = seen.iter().cloned().collect();
-        seen.extend(ids.into_iter().filter(|id| !known.contains(id)));
-        let skip = seen.len().saturating_sub(SEEN_MAX);
-        self.write("seen.json", &seen[skip..].to_vec())
+        let mut conn = self.conn()?;
+        let tx = conn.transaction().map_err(err)?;
+        for id in ids {
+            tx.execute("INSERT OR IGNORE INTO seen (id) VALUES (?1)", [id])
+                .map_err(err)?;
+        }
+        tx.execute(
+            "DELETE FROM seen WHERE seq NOT IN (SELECT seq FROM seen ORDER BY seq DESC LIMIT ?1)",
+            [SEEN_MAX as i64],
+        )
+        .map_err(err)?;
+        tx.commit().map_err(err)
     }
 
     pub fn state(&self) -> State {
-        self.read("state.json")
+        self.get("state")
     }
 
     pub fn save_state(&self, state: &State) -> Result<(), String> {
-        self.write("state.json", state)
+        self.put("state", state)
     }
 
+    /// Snapshot of `{ config, lang, vaults }` for the MCP server, which runs without the app.
+    pub fn save_settings(&self, settings: &serde_json::Value) -> Result<(), String> {
+        self.put("settings", settings)
+    }
+
+    #[cfg(test)]
+    pub fn settings(&self) -> serde_json::Value {
+        self.get("settings")
+    }
+
+    /// Folder for the item's binary files (source text, scene audio, frames). The item itself is in SQLite.
     pub fn item_dir(&self, id: &str) -> PathBuf {
         self.root.join("items").join(id)
     }
@@ -196,38 +382,50 @@ impl Store {
         if !valid_id(id) {
             return None;
         }
-        let text = fs::read_to_string(self.item_dir(id).join("item.json")).ok()?;
+        let text: String = self
+            .conn()
+            .ok()?
+            .query_row("SELECT data FROM items WHERE id = ?1", [id], |r| r.get(0))
+            .ok()?;
         serde_json::from_str(&text).ok()
     }
 
     pub fn save_item(&self, item: &Item) -> Result<(), String> {
-        let bytes = serde_json::to_vec_pretty(item).map_err(|e| e.to_string())?;
-        write_atomic(&self.item_dir(&item.id).join("item.json"), &bytes)
+        if !valid_id(&item.id) {
+            return Err("invalid id".into());
+        }
+        fs::create_dir_all(self.item_dir(&item.id)).map_err(err)?;
+        insert_item(&self.conn()?, item, false).map(|_| ())
     }
 
     pub fn items(&self) -> Vec<Item> {
-        let Ok(dirs) = fs::read_dir(self.root.join("items")) else {
+        let Ok(conn) = self.conn() else {
             return vec![];
         };
-        let mut items: Vec<Item> = dirs
-            .flatten()
-            .filter_map(|d| self.item(&d.file_name().to_string_lossy()))
-            .collect();
-        items.sort_by(|a, b| {
-            b.fetched_at
-                .cmp(&a.fetched_at)
-                .then(b.published_at.cmp(&a.published_at))
-        });
-        items
+        let Ok(mut stmt) =
+            conn.prepare("SELECT data FROM items ORDER BY fetched_at DESC, published_at DESC")
+        else {
+            return vec![];
+        };
+        stmt.query_map([], |r| r.get::<_, String>(0))
+            .map(|rows| {
+                rows.flatten()
+                    .filter_map(|s| serde_json::from_str(&s).ok())
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     pub fn delete_item(&self, id: &str) -> Result<(), String> {
         if !valid_id(id) {
             return Err("invalid id".into());
         }
+        self.conn()?
+            .execute("DELETE FROM items WHERE id = ?1", [id])
+            .map_err(err)?;
         let dir = self.item_dir(id);
         if dir.exists() {
-            fs::remove_dir_all(dir).map_err(|e| e.to_string())
+            fs::remove_dir_all(dir).map_err(err)
         } else {
             Ok(())
         }
@@ -246,6 +444,29 @@ impl Store {
         }
         removed
     }
+}
+
+/// Writes one item row; `keep` leaves an existing row alone. Returns 1 when a row was written.
+fn insert_item(conn: &Connection, item: &Item, keep: bool) -> Result<usize, String> {
+    let verb = if keep {
+        "INSERT OR IGNORE"
+    } else {
+        "INSERT OR REPLACE"
+    };
+    conn.execute(
+        &format!(
+            "{verb} INTO items (id, status, fetched_at, published_at, saved_at, data) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"
+        ),
+        params![
+            item.id,
+            item.status,
+            item.fetched_at,
+            item.published_at,
+            item.saved_at,
+            serde_json::to_string(item).map_err(err)?
+        ],
+    )
+    .map_err(err)
 }
 
 pub fn expires_in_days(item: &Item, retention_days: i64, now: DateTime<Utc>) -> Option<i64> {
@@ -290,9 +511,13 @@ mod tests {
         assert!(!valid_id("../etc/passwd0000"));
     }
 
+    fn store_at(dir: &Path) -> Store {
+        Store::new(dir, &dir.join("daily_article.sqlite"))
+    }
+
     #[test]
     fn purge_keeps_saved_and_recent_items() {
-        let store = Store::new(&temp());
+        let store = store_at(&temp());
         let now = parse_time("2026-12-14T00:00:00Z").unwrap();
         store
             .save_item(&item("aaaaaaaaaaaaaaaa", "2026-08-01T00:00:00Z", false))
@@ -319,7 +544,7 @@ mod tests {
 
     #[test]
     fn seen_list_keeps_the_newest() {
-        let store = Store::new(&temp());
+        let store = store_at(&temp());
         store
             .mark_seen((0..SEEN_MAX + 10).map(|i| format!("{i}")))
             .unwrap();
@@ -330,5 +555,64 @@ mod tests {
         assert_eq!(seen.len(), SEEN_MAX);
         assert_eq!(seen.last().unwrap(), "new");
         let _ = fs::remove_dir_all(&store.root);
+    }
+
+    #[test]
+    fn json_files_move_into_sqlite_once() {
+        let dir = temp();
+        let write = |rel: &str, v: serde_json::Value| {
+            let p = dir.join(rel);
+            fs::create_dir_all(p.parent().unwrap()).unwrap();
+            fs::write(p, v.to_string()).unwrap();
+        };
+        write(
+            "sources.json",
+            serde_json::json!([
+                { "id": "b", "url": "https://b.dev", "kind": "blog", "feed_url": null, "title": "B", "added_at": "2026-12-01T00:00:00Z", "checked_at": null, "error": null },
+                { "id": "a", "url": "https://a.dev", "kind": "page", "feed_url": null, "title": "A", "added_at": "2026-12-02T00:00:00Z", "checked_at": null, "error": null }
+            ]),
+        );
+        write("seen.json", serde_json::json!(["x", "y"]));
+        write(
+            "state.json",
+            serde_json::json!({ "last_run_date": "2026-12-13" }),
+        );
+        write("settings.json", serde_json::json!({ "lang": "ko" }));
+        let saved = item("aaaaaaaaaaaaaaaa", "2026-12-10T00:00:00Z", true);
+        write(
+            "items/aaaaaaaaaaaaaaaa/item.json",
+            serde_json::to_value(&saved).unwrap(),
+        );
+        fs::write(dir.join("items/aaaaaaaaaaaaaaaa/scene-0.mp3"), b"mp3").unwrap();
+
+        let store = store_at(&dir);
+        assert_eq!(store.import_legacy().unwrap(), 1);
+        let ids: Vec<String> = store.sources().into_iter().map(|s| s.id).collect();
+        assert_eq!(ids, ["b", "a"]);
+        assert_eq!(store.seen(), ["x", "y"]);
+        assert_eq!(store.state().last_run_date.as_deref(), Some("2026-12-13"));
+        assert_eq!(store.settings()["lang"], "ko");
+        let got = store.item("aaaaaaaaaaaaaaaa").unwrap();
+        assert_eq!(got.saved_at, saved.saved_at);
+        for f in [
+            "sources.json",
+            "seen.json",
+            "state.json",
+            "settings.json",
+            "items/aaaaaaaaaaaaaaaa/item.json",
+        ] {
+            assert!(!dir.join(f).exists(), "{f} left behind");
+            assert!(
+                dir.join(format!("{f}.migrated")).is_file(),
+                "{f}.migrated missing"
+            );
+        }
+        assert!(dir.join("items/aaaaaaaaaaaaaaaa/scene-0.mp3").is_file());
+
+        // A second run, or a stray file reappearing, imports nothing again.
+        write("seen.json", serde_json::json!(["z"]));
+        assert_eq!(store.import_legacy().unwrap(), 0);
+        assert_eq!(store.seen(), ["x", "y"]);
+        let _ = fs::remove_dir_all(&dir);
     }
 }

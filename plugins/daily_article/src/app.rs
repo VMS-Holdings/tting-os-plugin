@@ -47,6 +47,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 struct Env {
     dir: PathBuf,
     data: PathBuf,
+    db: PathBuf,
     lang: String,
     config: Value,
     vaults: Map<String, Value>,
@@ -134,7 +135,8 @@ impl App {
     }
 
     fn store(&self) -> Store {
-        Store::new(&self.env().data)
+        let env = self.env();
+        Store::new(&env.data, &env.db)
     }
 
     fn cfg(&self, key: &str) -> Value {
@@ -185,9 +187,8 @@ impl App {
 
     fn snapshot(&self) {
         let env = self.env();
-        let text =
-            json!({ "config": env.config, "lang": env.lang, "vaults": env.vaults }).to_string();
-        let _ = write_atomic(&env.data.join("settings.json"), text.as_bytes());
+        let settings = json!({ "config": env.config, "lang": env.lang, "vaults": env.vaults });
+        let _ = Store::new(&env.data, &env.db).save_settings(&settings);
     }
 
     fn update(&self, id: &str, f: impl FnOnce(&mut Item)) -> Result<Item, String> {
@@ -235,6 +236,7 @@ impl App {
                     .as_str()
                     .ok_or((-32602, "host.data_dir is required".to_string()))?,
             );
+            env.db = crate::store::db_path(&env.data, h["db_path"].as_str());
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
@@ -249,6 +251,11 @@ impl App {
                 .to_string();
         }
         fs::create_dir_all(self.env().data).map_err(|e| (-32603, e.to_string()))?;
+        match self.store().import_legacy() {
+            Ok(0) => {}
+            Ok(n) => eprintln!("moved {n} items from JSON files to SQLite"),
+            Err(e) => return Err((-32603, format!("storage: {e}"))),
+        }
         self.snapshot();
         for item in self
             .store()
