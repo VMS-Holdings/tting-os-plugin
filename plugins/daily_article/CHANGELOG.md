@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Sources, seen posts, state and articles are kept in the plugin's own SQLite file (`migrations/0001_init.sql`).
+  On first start the JSON files of 0.1.x move into it and are renamed to `<name>.migrated`.
+  Source text, scene audio and video stay as files in `items/<id>/`.
+
 ## 0.1.1
 
 - No subtitles on the shorts. The diagrams use the space instead.

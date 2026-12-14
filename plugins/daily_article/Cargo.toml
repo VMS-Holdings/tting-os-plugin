@@ -1,6 +1,6 @@
 [package]
 name = "daily_article"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 publish = false
 
@@ -13,6 +13,7 @@ strip = true
 chrono = { version = "0.4.46", default-features = false, features = ["clock", "std"] }
 feed-rs = "3.1.0"
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 resvg = { version = "0.51.0", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 scraper = "0.29.0"
 serde = { version = "1.0.230", features = ["derive"] }

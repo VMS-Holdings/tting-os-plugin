@@ -1,4 +1,4 @@
-use crate::store::{Store, parse_time};
+use crate::store::{Store, db_path, parse_time};
 use chrono::Utc;
 use serde_json::{Value, json};
 use std::env;
@@ -8,9 +8,8 @@ use std::path::PathBuf;
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 fn store() -> Store {
-    Store::new(&PathBuf::from(
-        env::var("TTING_OS_PLUGIN_DATA").unwrap_or_default(),
-    ))
+    let data = PathBuf::from(env::var("TTING_OS_PLUGIN_DATA").unwrap_or_default());
+    Store::new(&data, &db_path(&data, None))
 }
 
 fn tools() -> Value {
@@ -117,6 +116,9 @@ fn handle(msg: &Value) -> Option<Value> {
 }
 
 pub fn run() {
+    if let Err(e) = store().import_legacy() {
+        eprintln!("storage: {e}");
+    }
     let mut out = io::stdout().lock();
     for line in io::stdin().lock().lines() {
         let Ok(line) = line else { break };

@@ -11,9 +11,8 @@ use std::path::PathBuf;
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 fn store() -> Store {
-    Store::new(&PathBuf::from(
-        env::var("TTING_OS_PLUGIN_DATA").unwrap_or_default(),
-    ))
+    let data = PathBuf::from(env::var("TTING_OS_PLUGIN_DATA").unwrap_or_default());
+    Store::new(&data, &store::db_path(&data, None))
 }
 
 fn tools() -> Value {
@@ -173,7 +172,7 @@ fn call(name: &str, args: &Value) -> Value {
         "stock_paper" => {
             let q = Quant {
                 host: None,
-                dir: store.quant_dir(),
+                store: store.clone(),
                 windows: false,
             };
             let (reg, paper) = (q.registry(), q.paper());
@@ -193,6 +192,9 @@ fn call(name: &str, args: &Value) -> Value {
 }
 
 pub fn run() {
+    if let Err(e) = store().import_legacy() {
+        eprintln!("storage: {e}");
+    }
     let mut out = io::stdout();
     for line in io::stdin().lock().lines() {
         let Ok(line) = line else { break };
