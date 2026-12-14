@@ -9,9 +9,17 @@ import {
 } from './lib.mjs'
 
 const FORBIDDEN_FILE = /(^|\/)(\.env(\..*)?|id_rsa|id_ed25519|.*\.(pem|key|p12|pfx|jks|keystore|mobileprovision|minisign\.key))$/i
+// tting-os apps/src/modules/plugins/src/access.rs and manifest.rs
+const APP_PERMISSIONS = ['tasks:read', 'tasks:write', 'runs:read', 'chat:read', 'notes:read', 'notes:write', 'memory:read', 'app.finish', 'app.delete', 'runs.start', 'outputs.release']
+const VIEW_SLOTS = ['tasks.view']
+const VIEW_ID_RE = /^[a-z][a-z0-9_]{0,40}$/
+const VIEW_KEY_RE = /^[a-z][a-z0-9_]{1,40}\.[a-z][a-z0-9_]{0,40}$/
 const MAX_PLUGIN_BYTES = 500 * 1024 * 1024
 
 const safeRelative = (p) => typeof p === 'string' && p.length > 0 && !isAbsolute(p) && !normalize(p).split(/[\\/]/).includes('..')
+
+/** The static UI folder: the folder of `ui`, or `ui/` when the plugin has only views. */
+const uiRoot = (m) => (m.ui ? m.ui.split('/').slice(0, -1).map((x) => `${x}/`).join('') : 'ui/')
 
 export function verifyPlugin(dir, id) {
   const errors = []
@@ -59,6 +67,18 @@ export function verifyPlugin(dir, id) {
   for (const r of m.requires?.mcp ?? []) if (typeof r.provider !== 'string') errors.push('requires.mcp: provider is required')
   if (m.permissions?.network && !Array.isArray(m.permissions.network)) errors.push('permissions.network must be an array of hosts')
   if (m.permissions?.run && !Array.isArray(m.permissions.run)) errors.push('permissions.run must be an array')
+  for (const a of m.permissions?.app ?? []) if (!APP_PERMISSIONS.includes(a)) errors.push(`permissions.app: unknown "${a}"`)
+  for (const scope of Object.keys(m.permissions?.reasons ?? {})) if (!(m.permissions?.app ?? []).includes(scope)) errors.push(`permissions.reasons: "${scope}" is not in permissions.app`)
+
+  const viewIds = new Set()
+  for (const [i, v] of (m.contributes?.views ?? []).entries()) {
+    const at = `contributes.views[${i}]`
+    if (!VIEW_SLOTS.includes(v.slot)) errors.push(`${at}.slot must be one of ${VIEW_SLOTS.join(', ')}`)
+    if (!VIEW_ID_RE.test(v.id ?? '') || viewIds.has(v.id)) errors.push(`${at}.id is invalid or duplicated`)
+    viewIds.add(v.id)
+    if (!safeRelative(v.entry) || !v.entry.startsWith(uiRoot(m))) errors.push(`${at}.entry must be a file under ${uiRoot(m) || 'ui/'}`)
+    if (v.replaces !== undefined && v.replaces !== null && !VIEW_KEY_RE.test(v.replaces)) errors.push(`${at}.replaces must be "<plugin>.<view>"`)
+  }
 
   let total = 0
   for (const f of walk(dir)) {

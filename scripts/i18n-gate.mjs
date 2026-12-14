@@ -20,6 +20,8 @@ export function displayFields(manifest) {
     push(`settings[${i}].description`, s.description)
     for (const [j, l] of (s.optionLabels ?? []).entries()) push(`settings[${i}].optionLabels[${j}]`, l)
   }
+  for (const [i, v] of (manifest.contributes?.views ?? []).entries()) push(`contributes.views[${i}].label`, v.label)
+  for (const [scope, reason] of Object.entries(manifest.permissions?.reasons ?? {})) push(`permissions.reasons.${scope}`, reason)
   return out
 }
 
