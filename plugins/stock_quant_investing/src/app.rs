@@ -112,6 +112,7 @@ fn markets_of(sel: &str) -> Vec<String> {
 struct Env {
     dir: PathBuf,
     data: PathBuf,
+    db: PathBuf,
     lang: String,
     config: Value,
     vaults: Map<String, Value>,
@@ -154,14 +155,15 @@ impl App {
     }
 
     fn store(&self) -> Store {
-        Store::new(&self.env().data)
+        let env = self.env();
+        Store::new(&env.data, &env.db)
     }
 
     fn quant(&self) -> Quant<'_> {
         let env = self.env();
         Quant {
             host: Some(&self.host),
-            dir: self.store().quant_dir(),
+            store: self.store(),
             windows: env.platform.starts_with("windows"),
         }
     }
@@ -229,6 +231,7 @@ impl App {
                     .as_str()
                     .ok_or((-32602, "host.data_dir is required".to_string()))?,
             );
+            env.db = store::db_path(&env.data, h["db_path"].as_str());
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
@@ -242,6 +245,11 @@ impl App {
                 .to_string();
         }
         fs::create_dir_all(self.env().data).map_err(|e| internal(e.to_string()))?;
+        match self.store().import_legacy() {
+            Ok(0) => {}
+            Ok(n) => eprintln!("moved {n} reports from JSON files to SQLite"),
+            Err(e) => return Err(internal(format!("storage: {e}"))),
+        }
         Ok(json!({ "methods": METHODS, "tick": true, "page": false }))
     }
 
@@ -300,7 +308,7 @@ impl App {
                     Ok(json!({ "removed": id }))
                 })?;
                 if quant::valid_id(&id) {
-                    let _ = fs::remove_dir_all(self.quant().dir.join("models").join(&id));
+                    let _ = fs::remove_dir_all(self.store().quant_dir().join("models").join(&id));
                 }
                 Ok(r)
             }

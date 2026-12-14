@@ -1,8 +1,8 @@
-//! Quant models and paper trading. Registry and ledger live in <data>/quant/.
+//! Quant models and paper trading. Registry and ledger live in the plugin's SQLite file; external models in <data>/quant/models/.
 //! Built-in models run in this process; GitHub models are fetched at a pinned commit and run with uv (no sandbox).
 use crate::host::{Host, Run};
 use crate::signals::{self, closes, percentiles};
-use crate::store::{read_json, write_atomic};
+use crate::store::{Store, read_json, write_atomic};
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -434,34 +434,41 @@ pub fn builtin_score(id: &str, c: &[f64]) -> Option<f64> {
 
 pub struct Quant<'a> {
     pub host: Option<&'a Host>,
-    pub dir: PathBuf,
+    pub store: Store,
     pub windows: bool,
 }
 
 impl Quant<'_> {
+    /// External model sources, venvs and work folders (files). Registry and ledger are in SQLite.
+    fn dir(&self) -> PathBuf {
+        self.store.quant_dir()
+    }
+
     pub fn registry(&self) -> Registry {
-        read_json(&self.dir.join("registry.json"))
+        self.store
+            .get("quant_registry")
             .and_then(|v| serde_json::from_value(v).ok())
             .unwrap_or_default()
     }
 
     pub fn save_registry(&self, reg: &Registry) -> Result<(), String> {
-        write_atomic(
-            &self.dir.join("registry.json"),
-            &serde_json::to_vec_pretty(reg).map_err(|e| e.to_string())?,
+        self.store.put(
+            "quant_registry",
+            &serde_json::to_value(reg).map_err(|e| e.to_string())?,
         )
     }
 
     pub fn paper(&self) -> Paper {
-        read_json(&self.dir.join("paper.json"))
+        self.store
+            .get("quant_paper")
             .and_then(|v| serde_json::from_value(v).ok())
             .unwrap_or_default()
     }
 
     fn save_paper(&self, p: &Paper) -> Result<(), String> {
-        write_atomic(
-            &self.dir.join("paper.json"),
-            &serde_json::to_vec_pretty(p).map_err(|e| e.to_string())?,
+        self.store.put(
+            "quant_paper",
+            &serde_json::to_value(p).map_err(|e| e.to_string())?,
         )
     }
 
@@ -575,7 +582,7 @@ impl Quant<'_> {
             .as_deref()
             .filter(|r| r.starts_with("https://") || r.starts_with("file://"))
             .ok_or("repo must start with https:// or file://")?;
-        let mdir = self.dir.join("models").join(&m.id);
+        let mdir = self.dir().join("models").join(&m.id);
         fs::create_dir_all(&mdir).map_err(|e| e.to_string())?;
         let src = mdir.join("src");
         if self.head(&src).as_deref() != Some(commit) {
@@ -633,7 +640,7 @@ impl Quant<'_> {
         date: &str,
     ) -> Result<HashMap<String, f64>, String> {
         let (root, python) = self.prepare(m)?;
-        let work = self.dir.join("models").join(&m.id).join("work");
+        let work = self.dir().join("models").join(&m.id).join("work");
         let _ = fs::remove_dir_all(&work);
         fs::create_dir_all(&work).map_err(|e| e.to_string())?;
         let (inp, out) = (work.join("universe.csv"), work.join("signals.json"));
@@ -718,7 +725,7 @@ impl Quant<'_> {
         date: &str,
         stocks: &[Value],
     ) -> Result<(HashMap<String, Value>, Vec<Value>), String> {
-        fs::create_dir_all(&self.dir).map_err(|e| e.to_string())?;
+        fs::create_dir_all(self.dir()).map_err(|e| e.to_string())?;
         let reg = self.registry();
         let mut paper = self.paper();
         paper.ensure_active(&reg, date);

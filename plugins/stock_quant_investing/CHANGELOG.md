@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Reports, watchlist, schedule state and the quant registry and ledger are kept in the plugin's own SQLite file
+  (`migrations/0001_init.sql`). On first start the JSON files of 0.1.x move into it and are renamed to `<name>.migrated`.
+  External model sources and venvs stay in `quant/models/`.
+
 ## 0.1.0
 
 - First version: daily reports on the largest stocks in Korea (Naver Securities) and the US (Yahoo Finance) with six signals

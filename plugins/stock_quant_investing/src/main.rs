@@ -1,5 +1,5 @@
 //! stock_quant_investing: daily KR/US market-cap leaders report with six signals and quant-model paper trading.
-//! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin data folder.
+//! No argument: host JSON-RPC on stdin/stdout. `mcp`: standalone stdio MCP server over the plugin's SQLite file.
 mod app;
 mod collect;
 mod host;
