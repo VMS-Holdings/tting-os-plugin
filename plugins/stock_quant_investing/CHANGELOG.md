@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- `permissions.network` lists only the hosts the plugin reaches instead of `*`: Naver Securities and Yahoo Finance for
+  reports, github.com for model sources, release-assets.githubusercontent.com for the Python that uv downloads when
+  none is installed, and pypi.org · files.pythonhosted.org for model packages.
+- Models can be added only from `https://github.com/` repositories (or a local `file://` one).
+
 ## 0.2.0
 
 - Reports, watchlist, schedule state and the quant registry and ledger are kept in the plugin's own SQLite file

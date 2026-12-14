@@ -187,7 +187,7 @@
   "error": {
     "no_report": "这里还没有报告。",
     "bad_ticker": "请输入股票代码，例如 005930 或 AAPL。",
-    "bad_repo": "请输入以 https:// 开头的仓库地址。",
+    "bad_repo": "请输入以 https://github.com/ 开头的 GitHub 仓库地址。",
     "bad_commit": "请输入完整的 40 位提交 sha。",
     "bad_entry": "请输入仓库内的文件路径，例如 predict.py。",
     "not_pinned": "请用 == 固定每个包的版本，例如 numpy==2.1.3。",

@@ -328,9 +328,7 @@ impl App {
     fn quant_add(&self, args: &Value) -> Rpc {
         let s = |k: &str| args[k].as_str().unwrap_or_default().trim().to_string();
         let repo = s("repo");
-        if !(repo.starts_with("https://") || repo.starts_with("file://"))
-            || repo.contains(char::is_whitespace)
-        {
+        if !quant::valid_repo(&repo) {
             return Err(user("error.bad_repo"));
         }
         let commit = s("commit").to_ascii_lowercase();
