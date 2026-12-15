@@ -57,10 +57,29 @@ export function App({ init }: { init: Init }) {
     void reload()
   }, [reload])
 
+  const placeRef = React.useRef<Place>(null)
+  const addFiles = React.useCallback(
+    async (files: bridge.DroppedFile[]) => {
+      const to = placeRef.current
+      const project = (to && tree?.folders.find((f) => f.id === to)?.project) ?? null
+      try {
+        for (const f of files) {
+          const task = await bridge.host<Task>('app.capture', { workspace, kind: 'task', title: f.name, body: f.path, ...(project ? { project } : {}) })
+          if (to) await bridge.call('task_place', { task_id: task.id, folder_id: to, project })
+        }
+        bridge.toast(t('ui.files_added', { count: files.length }), 'ok')
+      } catch (e) {
+        fail(e)
+      }
+      await reload()
+    },
+    [tree, workspace, t, fail, reload],
+  )
+
   React.useEffect(() => {
-    const h = { context: setCtx, event: () => void reload(), tick: () => void reload() }
+    const h = { context: setCtx, event: () => void reload(), tick: () => void reload(), files: (items: bridge.DroppedFile[]) => void addFiles(items) }
     handlers.current = h
-  }, [reload])
+  }, [reload, addFiles])
 
   const run = React.useCallback(
     async (job: () => Promise<unknown>) => {
@@ -78,6 +97,12 @@ export function App({ init }: { init: Init }) {
   if (!tree) return <p className="state">{t('emoji.loading')}</p>
   const m = new Model(tree, tasks)
   const place: Place = at === ARCHIVE ? null : at && m.live(at) ? at : null
+  placeRef.current = place
+  const onFileDrop = (e: React.DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    bridge.importFiles(Array.from(e.dataTransfer.files), e.clientX, e.clientY).then((r) => addFiles(r.items), fail)
+  }
 
   const moveInto = (d: Drag, to: Place) =>
     run(async () => {
@@ -155,7 +180,7 @@ export function App({ init }: { init: Init }) {
   }
 
   return (
-    <div className="app" data-theme-root>
+    <div className="app" data-theme-root onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()} onDrop={onFileDrop}>
       <Crumbs m={m} at={at} t={t} onGo={setAt} onDrop={moveInto} />
       {at === ARCHIVE ? (
         <ArchiveView m={m} t={t} run={run} />
@@ -181,7 +206,9 @@ export function App({ init }: { init: Init }) {
 }
 
 /** Set by `App`; the bridge calls through it so handlers always see the latest state. */
-export const handlers: { current: { context: (c: Context) => void; event: () => void; tick: () => void } | null } = { current: null }
+export const handlers: {
+  current: { context: (c: Context) => void; event: () => void; tick: () => void; files: (items: bridge.DroppedFile[]) => void } | null
+} = { current: null }
 
 const readDrag = (e: React.DragEvent): Drag | null => {
   try {
@@ -216,12 +243,12 @@ function useDropTarget(onDrop: (d: Drag) => void) {
   }
 }
 
-const dragProps = (d: Drag, label: string) => ({
+const dragProps = (d: Drag, label: string, ref?: string) => ({
   draggable: true,
   onDragStart: (e: React.DragEvent) => {
     e.dataTransfer.setData(DRAG_TYPE, JSON.stringify(d))
     e.dataTransfer.effectAllowed = 'move'
-    bridge.dragStart(label)
+    bridge.dragStart(label, ref)
   },
   onDragEnd: () => bridge.dragEnd(),
 })
@@ -403,7 +430,7 @@ function TaskIcon({ task, t, cell, onMenu }: { task: Task; t: T; cell?: { x: num
       onDoubleClick={() => bridge.openTask(task.ref)}
       onKeyDown={(e) => e.key === 'Enter' && bridge.openTask(task.ref)}
       onContextMenu={(e) => (e.stopPropagation(), onMenu(e))}
-      {...dragProps({ type: 'task', id: task.id }, title)}
+      {...dragProps({ type: 'task', id: task.id }, title, task.ref)}
     >
       <span className="glyph doc">
         <span className={`dot s-${task.status ?? 'todo'}`} aria-hidden />

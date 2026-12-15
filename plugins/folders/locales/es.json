@@ -21,7 +21,8 @@
     "back": "Atrás",
     "path": "Ubicación",
     "untitled": "Tarea sin título",
-    "review": "{count, plural, one {# esperando revisión} other {# esperando revisión} many {# esperando revisión}}"
+    "review": "{count, plural, one {# esperando revisión} other {# esperando revisión} many {# esperando revisión}}",
+    "files_added": "{count, plural, one {Se creó # tarea a partir de un archivo} other {Se crearon # tareas a partir de archivos} many {Se crearon # tareas a partir de archivos}}"
   },
   "menu": {
     "open": "Abrir",

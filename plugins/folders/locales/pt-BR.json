@@ -21,7 +21,8 @@
     "back": "Voltar",
     "path": "Local",
     "untitled": "Tarefa sem título",
-    "review": "{count, plural, one {# aguardando revisão} other {# aguardando revisão} many {# aguardando revisão}}"
+    "review": "{count, plural, one {# aguardando revisão} other {# aguardando revisão} many {# aguardando revisão}}",
+    "files_added": "{count, plural, one {# tarefa criada a partir de um arquivo} other {# tarefas criadas a partir de arquivos} many {# tarefas criadas a partir de arquivos}}"
   },
   "menu": {
     "open": "Abrir",

@@ -21,7 +21,8 @@
     "back": "戻る",
     "path": "場所",
     "untitled": "無題のタスク",
-    "review": "{count, plural, other {レビュー待ち #件}}"
+    "review": "{count, plural, other {レビュー待ち #件}}",
+    "files_added": "{count, plural, other {ファイルからタスクを # 件作りました}}"
   },
   "menu": {
     "open": "開く",

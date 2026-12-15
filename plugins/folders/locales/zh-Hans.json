@@ -21,7 +21,8 @@
     "back": "返回",
     "path": "位置",
     "untitled": "无标题任务",
-    "review": "{count, plural, other {# 个待审核}}"
+    "review": "{count, plural, other {# 个待审核}}",
+    "files_added": "{count, plural, other {已用文件创建 # 个任务}}"
   },
   "menu": {
     "open": "打开",
