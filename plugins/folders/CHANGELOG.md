@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Talks to the tting-os shell over a MessagePort the shell hands over after `ready`, so WebKit cannot misattribute the view's messages. Older tting-os versions keep working over window messages.
+
 ## 0.1.1
 
 - Drop files from Finder on the view: each file becomes a task in the open folder, with its path (in the plugin data folder) as the body. Needs tting-os with file drops for plugin views.

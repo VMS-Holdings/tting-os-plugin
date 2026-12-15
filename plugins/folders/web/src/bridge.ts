@@ -28,7 +28,53 @@ export type MenuItem = { id: string; label: string; danger?: boolean; disabled?:
 type Waiter = { resolve: (v: unknown) => void; reject: (e: Error) => void }
 const waiting = new Map<number, Waiter>()
 let seq = 0
-const post = (msg: Record<string, unknown>) => parent.postMessage(msg, '*')
+type Msg = Record<string, unknown>
+// WebKit can report a strict-mode tail-call postMessage as coming from the shell itself, so after `ready` the
+// shell hands over a MessagePort and both sides talk over it. Shells without ports still get window messages.
+let port: MessagePort | null = null
+let started = false
+let heard = false
+let receive: (m: Msg) => void = () => {}
+
+function toParent(msg: Msg): void {
+  parent.postMessage(msg, '*')
+}
+
+function post(msg: Msg): void {
+  if (port) port.postMessage(msg)
+  else toParent(msg)
+}
+
+window.addEventListener('message', (e) => {
+  if (e.source !== parent) return
+  const m = (e.data ?? {}) as Msg
+  if (m.kind === 'connect' && e.ports[0]) {
+    port?.close()
+    port = e.ports[0]
+    port.onmessage = (ev) => receive((ev.data ?? {}) as Msg)
+    if (started) port.postMessage({ kind: 'ready' })
+    return
+  }
+  if (port) return
+  if (m.kind === 'init') heard = true
+  receive(m)
+})
+
+function start(): void {
+  started = true
+  if (port) {
+    port.postMessage({ kind: 'ready' })
+    return
+  }
+  const nonce = Math.random().toString(36).slice(2)
+  let left = 40
+  const ask = () => {
+    if (port || heard || left-- <= 0) return
+    toParent({ kind: 'ready', port: true, nonce })
+    setTimeout(ask, 250)
+  }
+  ask()
+}
 
 function ask<T>(msg: Record<string, unknown>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -63,9 +109,7 @@ type Handlers = {
 export const importFiles = (files: File[], x: number, y: number) => ask<{ items: DroppedFile[] }>({ kind: 'import_files', files, x, y })
 
 export function connect(h: Handlers): void {
-  window.addEventListener('message', (e) => {
-    if (e.source !== parent) return
-    const m = (e.data ?? {}) as Record<string, unknown>
+  receive = (m) => {
     const w = typeof m.seq === 'number' ? waiting.get(m.seq) : undefined
     switch (m.kind) {
       case 'init':
@@ -101,6 +145,6 @@ export function connect(h: Handlers): void {
         if (w) (waiting.delete(m.seq as number), w.resolve(!!m.ok))
         break
     }
-  })
-  post({ kind: 'ready' })
+  }
+  start()
 }
