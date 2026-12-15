@@ -10,6 +10,8 @@
    (`many` is recommended and reported as a warning).
 3. Brand names that stay the same in every language go in `locales/_untranslated.json` as a list of keys.
 4. A UI (`ui/`) renders all text from the locale files it receives in the `init` message. Static HTML text fails the gate.
+   A plugin with `ui` and `menu` gets one item in the `Extensions` group of the app sidebar, labelled `menu.label`.
+   `menu.section` must be a string (`"tools"`), but it does not choose where the item goes.
 5. If the plugin compiles, add `build.mjs`. It is called as `node build.mjs --platform <platform> --out <dir>` and must
    write `bin/` into `<dir>`. Without it, the plugin's own `bin/` is bundled and `platforms` should be `["any"]`.
 6. Declare what the plugin touches in `permissions` (`network` hosts, `filesystem`, `run` executables) and other plugins
@@ -21,13 +23,33 @@
    temporary files go in its `tmp/`) and the vaults its `filesystem` permission names, and reach the network only when
    `permissions.network` is not empty. It cannot start programs itself; `host.run` runs the `permissions.run` ones
    outside the sandbox.
-8. A plugin can draw a view in a slot of the app screen with `contributes.views`
-   (`{ "slot": "tasks.view", "id", "label": "$t:…", "icon", "entry": "ui/…", "order", "replaces"? }`; `entry` lives in the
-   UI folder). App data it reads or changes is declared in `permissions.app` (`tasks:read`, `tasks:write`, `runs:read`,
-   `chat:read`, `notes:read`, `notes:write`, `memory:read`, and the person-only actions `app.finish`, `app.delete`,
-   `runs.start`, `outputs.release`), with an optional `permissions.reasons` entry per scope. The server calls the app
-   with `host.call { method, args }`, the view with a `host` message; person-only actions pass only from the view.
-   `plugins/folders` is a complete example.
+8. A plugin can draw a view in a slot of an app screen with `contributes.views`
+   (`{ "slot", "id", "label": "$t:…", "icon", "entry": "ui/…", "order", "replaces"? }`; `entry` lives in the UI folder).
+   The app has six slots:
+
+   | Slot | Screen |
+   |---|---|
+   | `tasks.view` | Task |
+   | `today.view` | Today |
+   | `people.view` | People |
+   | `note.view` | Note |
+   | `graph.view` | Graph |
+   | `trigger.view` | Automations |
+
+   App data the plugin reads or changes is declared in `permissions.app`, with an optional `permissions.reasons` entry
+   per scope:
+
+   - scopes: `tasks:read`, `tasks:write`, `today:read`, `runs:read`, `chat:read`, `chat:write`, `notes:read`,
+     `notes:write`, `memory:read`, `memory:write`, `people:read`, `people:write`, `models:read`, `automations:read`,
+     `automations:write`
+   - person-only actions: `app.finish`, `app.delete`, `runs.start`, `outputs.release`, `chat.send`, `note.purge`,
+     `note.empty_trash`, `schedules.save`, `jobs.save`, `jobs.run_now`, `runs.start_many`, `settings.set_loop`
+
+   The server calls the app with `host.call { method, args }`, the view with a `host` message; person-only actions pass
+   only from the view. The app's built-in `window` plugin fills all six slots: see
+   [`apps/src/plugins/window/plugin.json`](https://github.com/VMS-Holdings/tting-os/blob/main/apps/src/plugins/window/plugin.json)
+   in the tting-os repository. `plugins/folders` is now part of tting-os (the Explorer tab); the app no longer installs
+   it or turns it on.
 9. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
 
 Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.
