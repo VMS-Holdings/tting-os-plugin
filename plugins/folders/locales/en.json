@@ -1,6 +1,6 @@
 {
   "name": "Folders",
-  "description": "Keep tasks in folders on a desktop: folder kinds, emoji, an archive and status at a glance.",
+  "description": "Now part of tting-os (the Explorer tab). Keep tasks in folders on a desktop: folder kinds, emoji, an archive and status at a glance.",
   "view": {
     "folder": "Folders"
   },

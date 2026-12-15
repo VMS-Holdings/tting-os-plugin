@@ -1,6 +1,6 @@
 {
   "name": "Pastas",
-  "description": "Guarde as tarefas em pastas numa área de trabalho: tipos de pasta, emoji, um arquivo e o status num relance.",
+  "description": "Agora faz parte do tting-os (aba Explorer). Guarde as tarefas em pastas numa área de trabalho: tipos de pasta, emoji, um arquivo e o status num relance.",
   "view": {
     "folder": "Pastas"
   },

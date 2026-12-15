@@ -6,7 +6,7 @@ import { cpSync, mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync } 
 import { tmpdir } from 'node:os'
 import { parseMessage, signature } from '../icu.mjs'
 import { gate, htmlLiterals } from '../i18n-gate.mjs'
-import { verifyPlugin } from '../verify-plugin.mjs'
+import { verifyPlugin, VIEW_SLOTS, APP_SCOPES, APP_ACTIONS } from '../verify-plugin.mjs'
 import { buildRegistry, comparable } from '../build-registry.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
@@ -71,6 +71,30 @@ test('verify: views and app permissions follow the tting-os manifest', () => {
     write({ contributes: { views: [{ slot: 'tasks.view', id: 'folder', label: 'Folders', entry: 'ui/index.html' }] } })
     const r = gate(['good'], { pluginsDir: dir, root: FIX })
     assert.match(r.failed[0]?.reasons.join('\n') ?? '', /contributes\.views\[0\]\.label/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('verify: the six view slots and every app scope and action of tting-os are accepted', () => {
+  assert.deepEqual(VIEW_SLOTS, ['tasks.view', 'today.view', 'people.view', 'note.view', 'graph.view', 'trigger.view'])
+  assert.equal(APP_SCOPES.length, 15)
+  assert.equal(APP_ACTIONS.length, 12)
+  const dir = mkdtempSync(join(tmpdir(), 'slots-'))
+  try {
+    cpSync(join(PLUGINS, 'good'), join(dir, 'good'), { recursive: true })
+    const file = join(dir, 'good', 'plugin.json')
+    const base = readJson(file)
+    const write = (patch) => writeFileSync(file, JSON.stringify({ ...base, ...patch }))
+    const view = (slot, i) => ({ slot, id: `v${i}`, label: '$t:name', entry: 'ui/index.html' })
+    write({ contributes: { views: VIEW_SLOTS.map(view) }, permissions: { ...base.permissions, app: [...APP_SCOPES, ...APP_ACTIONS] } })
+    assert.deepEqual(verifyPlugin(join(dir, 'good'), 'good'), [])
+    write({ contributes: { views: [view('mail.view', 0)] } })
+    assert.match(verifyPlugin(join(dir, 'good'), 'good').join('\n'), /\.slot must be one of tasks\.view, today\.view, people\.view, note\.view, graph\.view, trigger\.view/)
+    write({ menu: { label: '$t:menu' } })
+    assert.match(verifyPlugin(join(dir, 'good'), 'good').join('\n'), /menu needs section and label/)
+    write({ menu: null })
+    assert.deepEqual(verifyPlugin(join(dir, 'good'), 'good'), [])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

@@ -16,6 +16,16 @@ The i18n gate checks every plugin on each pull request and again before each rel
 a key, a placeholder or a plural form is not built, not tagged and not released, and it is delisted from the registry
 until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 
+## Where a plugin shows up in tting-os
+
+- Menu: a plugin with `ui` and `menu` gets one item in the `Extensions` group of the app sidebar. `menu.section` does not
+  choose where the item goes.
+- Views: `contributes.views` draws in one of six slots — `tasks.view` (Task), `today.view` (Today), `people.view` (People),
+  `note.view` (Note), `graph.view` (Graph), `trigger.view` (Automations).
+- Settings: on the app's Plugins screen, in the plugin's detail.
+
+`folders` is now part of tting-os (the Explorer tab). The app no longer installs it or turns it on.
+
 ## Layout
 
 ```text

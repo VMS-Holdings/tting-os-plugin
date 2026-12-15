@@ -1,6 +1,6 @@
 {
   "name": "Dossiers",
-  "description": "Rangez les tâches dans des dossiers sur un bureau : types de dossier, emoji, archives et état d'un coup d'œil.",
+  "description": "Fait maintenant partie de tting-os (onglet Explorer). Rangez les tâches dans des dossiers sur un bureau : types de dossier, emoji, archives et état d'un coup d'œil.",
   "view": {
     "folder": "Dossiers"
   },

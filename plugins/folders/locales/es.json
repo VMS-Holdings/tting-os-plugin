@@ -1,6 +1,6 @@
 {
   "name": "Carpetas",
-  "description": "Guarda las tareas en carpetas sobre un escritorio: tipos de carpeta, emoji, un archivo y el estado de un vistazo.",
+  "description": "Ahora forma parte de tting-os (pestaña Explorer). Guarda las tareas en carpetas sobre un escritorio: tipos de carpeta, emoji, un archivo y el estado de un vistazo.",
   "view": {
     "folder": "Carpetas"
   },

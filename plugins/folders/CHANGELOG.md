@@ -1,5 +1,8 @@
 # Changelog
 
+Now part of tting-os (the Explorer tab). The app no longer installs this plugin or turns it on, and brings the folders
+made with it over once. The plugin description now says so. No new version.
+
 ## 0.1.2
 
 - Talks to the tting-os shell over a MessagePort the shell hands over after `ready`, so WebKit cannot misattribute the view's messages. Older tting-os versions keep working over window messages.
