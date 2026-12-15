@@ -32,10 +32,16 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 languages.json            required languages (same list as the tting-os app)
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
 plugins/hello/            the minimal example (Rust); copy it to start a plugin
+plugins/folders/          the folder view of the task screen; tting-os now has it built in (see below)
 registry/public-key.txt   minisign public key of registry.json
 scripts/                  checks, i18n gate, packaging, publishing, registry (Node 22, no dependencies)
 .github/workflows/        verify · release · registry · secret-scan
 ```
+
+`folders` is part of the app now: the Explorer tab of tting-os opens the same folder screen without any plugin. An app
+that has it does not start the installed `folders` plugin, copies its folders into the app once and leaves the plugin's
+file as it is. The source stays here as a complete example of a view, host calls and plugin storage, and older app
+versions keep installing it from the existing release.
 
 ## Releases
 
