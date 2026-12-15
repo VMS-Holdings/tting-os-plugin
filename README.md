@@ -24,8 +24,6 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
   `note.view` (Note), `graph.view` (Graph), `trigger.view` (Automations).
 - Settings: on the app's Plugins screen, in the plugin's detail.
 
-`folders` is now part of tting-os (the Explorer tab). The app no longer installs it or turns it on.
-
 ## Layout
 
 ```text
@@ -38,10 +36,9 @@ scripts/                  checks, i18n gate, packaging, publishing, registry (No
 .github/workflows/        verify · release · registry · secret-scan
 ```
 
-`folders` is part of the app now: the Explorer tab of tting-os opens the same folder screen without any plugin. An app
-that has it does not start the installed `folders` plugin, copies its folders into the app once and leaves the plugin's
-file as it is. The source stays here as a complete example of a view, host calls and plugin storage, and older app
-versions keep installing it from the existing release.
+`folders` is now part of tting-os (the Explorer tab). The app no longer installs it or turns it on, and brings the folders
+made with it over once, leaving the plugin's file as it is. The source stays here as an example of a view, host calls and
+plugin storage.
 
 ## Releases
 
