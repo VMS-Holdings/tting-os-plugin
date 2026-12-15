@@ -10,8 +10,16 @@ import {
 
 const FORBIDDEN_FILE = /(^|\/)(\.env(\..*)?|id_rsa|id_ed25519|.*\.(pem|key|p12|pfx|jks|keystore|mobileprovision|minisign\.key))$/i
 // tting-os apps/src/modules/plugins/src/access.rs and manifest.rs
-const APP_PERMISSIONS = ['tasks:read', 'tasks:write', 'runs:read', 'chat:read', 'notes:read', 'notes:write', 'memory:read', 'app.finish', 'app.delete', 'runs.start', 'outputs.release']
-const VIEW_SLOTS = ['tasks.view']
+export const APP_SCOPES = [
+  'tasks:read', 'tasks:write', 'today:read', 'runs:read', 'chat:read', 'chat:write', 'notes:read', 'notes:write',
+  'memory:read', 'memory:write', 'people:read', 'people:write', 'models:read', 'automations:read', 'automations:write',
+]
+export const APP_ACTIONS = [
+  'app.finish', 'app.delete', 'runs.start', 'outputs.release', 'chat.send', 'note.purge', 'note.empty_trash',
+  'schedules.save', 'jobs.save', 'jobs.run_now', 'runs.start_many', 'settings.set_loop',
+]
+const APP_PERMISSIONS = [...APP_SCOPES, ...APP_ACTIONS]
+export const VIEW_SLOTS = ['tasks.view', 'today.view', 'people.view', 'note.view', 'graph.view', 'trigger.view']
 const VIEW_ID_RE = /^[a-z][a-z0-9_]{0,40}$/
 const VIEW_KEY_RE = /^[a-z][a-z0-9_]{1,40}\.[a-z][a-z0-9_]{0,40}$/
 const MAX_PLUGIN_BYTES = 500 * 1024 * 1024
@@ -38,6 +46,7 @@ export function verifyPlugin(dir, id) {
   if (!m.server || !safeRelative(m.server.bin)) errors.push('server.bin must be a relative path inside the plugin')
   if (m.server && m.server.args !== undefined && !Array.isArray(m.server.args)) errors.push('server.args must be an array')
   if (m.ui !== null && m.ui !== undefined && !safeRelative(m.ui)) errors.push('ui must be null or a relative path')
+  if (m.menu !== null && m.menu !== undefined && (typeof m.menu.section !== 'string' || typeof m.menu.label !== 'string')) errors.push('menu needs section and label')
   if (m.mcp !== null && m.mcp !== undefined) {
     if (!/^[a-z][a-z0-9-]{1,40}$/.test(m.mcp.name ?? '')) errors.push('mcp.name must be lowercase letters, digits and dashes')
     if (m.mcp.args !== undefined && !Array.isArray(m.mcp.args)) errors.push('mcp.args must be an array')
