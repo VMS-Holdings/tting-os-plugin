@@ -21,7 +21,8 @@
     "back": "Retour",
     "path": "Emplacement",
     "untitled": "Tâche sans titre",
-    "review": "{count, plural, one {# en attente de revue} other {# en attente de revue} many {# en attente de revue}}"
+    "review": "{count, plural, one {# en attente de revue} other {# en attente de revue} many {# en attente de revue}}",
+    "files_added": "{count, plural, one {# tâche créée à partir d’un fichier} other {# tâches créées à partir de fichiers} many {# tâches créées à partir de fichiers}}"
   },
   "menu": {
     "open": "Ouvrir",

@@ -21,7 +21,8 @@
     "back": "뒤로",
     "path": "위치",
     "untitled": "제목 없는 할 일",
-    "review": "{count, plural, other {검토 대기 #개}}"
+    "review": "{count, plural, other {검토 대기 #개}}",
+    "files_added": "{count, plural, other {파일로 할 일 #개를 만들었어요}}"
   },
   "menu": {
     "open": "열기",

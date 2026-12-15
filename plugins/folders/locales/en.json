@@ -21,7 +21,8 @@
     "back": "Back",
     "path": "Location",
     "untitled": "Untitled task",
-    "review": "{count, plural, one {# waiting for review} other {# waiting for review}}"
+    "review": "{count, plural, one {# waiting for review} other {# waiting for review}}",
+    "files_added": "{count, plural, one {Added # task from a file} other {Added # tasks from files}}"
   },
   "menu": {
     "open": "Open",

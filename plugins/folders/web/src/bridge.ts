@@ -16,6 +16,13 @@ export interface Init {
   context: Context | null
 }
 
+/** A Finder file the shell copied into this plugin's data folder (needs `filesystem: data`). */
+export interface DroppedFile {
+  path: string
+  name: string
+  size: number
+}
+
 export type MenuItem = { id: string; label: string; danger?: boolean; disabled?: boolean } | { separator: true }
 
 type Waiter = { resolve: (v: unknown) => void; reject: (e: Error) => void }
@@ -39,15 +46,21 @@ export const confirm = (title: string, body: string, confirmLabel: string, dange
   ask<boolean>({ kind: 'confirm', title, body, confirm: confirmLabel, danger })
 export const openTask = (ref: string) => post({ kind: 'open_task', ref })
 export const toast = (text: string, level: 'info' | 'ok' | 'warn' | 'error' = 'info') => post({ kind: 'toast', text, level })
-export const dragStart = (label: string) => post({ kind: 'drag_start', label })
+/** `ref` lets the shell's drop targets outside the frame (the status tabs) move the task. */
+export const dragStart = (label: string, ref?: string) => post({ kind: 'drag_start', label, ref })
 export const dragEnd = () => post({ kind: 'drag_end' })
 
 type Handlers = {
   init: (m: Init) => void
+  theme: (theme: 'light' | 'dark', tokensCss?: string) => void
+  files: (items: DroppedFile[], x: number, y: number) => void
   context: (c: Context) => void
   event: (e: { kind: string; data: Record<string, unknown> }) => void
   tick: () => void
 }
+
+/** Files dropped straight on the frame: the shell stores them like its own drops. */
+export const importFiles = (files: File[], x: number, y: number) => ask<{ items: DroppedFile[] }>({ kind: 'import_files', files, x, y })
 
 export function connect(h: Handlers): void {
   window.addEventListener('message', (e) => {
@@ -60,6 +73,12 @@ export function connect(h: Handlers): void {
         break
       case 'context':
         if (m.context) h.context(m.context as Context)
+        break
+      case 'theme':
+        if (m.theme === 'light' || m.theme === 'dark') h.theme(m.theme, typeof m.tokens_css === 'string' ? m.tokens_css : undefined)
+        break
+      case 'files':
+        if (Array.isArray(m.items)) h.files(m.items as DroppedFile[], Number(m.x ?? 0), Number(m.y ?? 0))
         break
       case 'event':
         h.event(m.event as { kind: string; data: Record<string, unknown> })
