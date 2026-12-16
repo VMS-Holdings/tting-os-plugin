@@ -46,10 +46,9 @@
      `note.empty_trash`, `schedules.save`, `jobs.save`, `jobs.run_now`, `runs.start_many`, `settings.set_loop`
 
    The server calls the app with `host.call { method, args }`, the view with a `host` message; person-only actions pass
-   only from the view. The app's built-in `window` plugin fills all six slots: see
+   only from the view. The app's own screens fill the same six slots: see
    [`apps/src/plugins/window/plugin.json`](https://github.com/VMS-Holdings/tting-os/blob/main/apps/src/plugins/window/plugin.json)
-   in the tting-os repository. `plugins/folders` is now part of tting-os (the Explorer tab); the app no longer installs
-   it or turns it on.
+   in the tting-os repository.
 9. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
 
 Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.
