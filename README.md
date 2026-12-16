@@ -47,7 +47,7 @@ plugin storage.
 | `<id>-v<x.y.z>` | `<id>-<ver>-<platform>.tar.gz` and `.sha256` for each platform in `plugin.json` (`windows-x64`, `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`, or `any`) |
 | `registry-v<n>` | `registry.json` and `registry.json.minisig` |
 
-Releases are never marked Latest. Bump `version` in `plugin.json` to release a plugin; merging to `main` does the rest.
+Only the signed registry release is marked Latest, because the app finds it that way. Plugin releases are not. Bump `version` in `plugin.json` to release a plugin; merging to `main` does the rest.
 
 ## Commands
 
