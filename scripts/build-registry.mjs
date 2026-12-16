@@ -167,6 +167,6 @@ if (isMain(import.meta.url)) {
   sign(file, key)
   if (!existsSync(`${file}.minisig`)) throw new Error('signature was not written')
   gh(['release', 'create', `registry-v${registry.serial}`, file, `${file}.minisig`, '-R', repo,
-    '--title', `registry ${registry.serial}`, '--notes', `Plugin registry serial ${registry.serial}. Verify with registry/public-key.txt.`, '--latest=false'])
+    '--title', `registry ${registry.serial}`, '--notes', `Plugin registry serial ${registry.serial}. Verify with registry/public-key.txt.`, '--latest'])
   console.log(`[registry] published registry-v${registry.serial}: ${registry.plugins.length} plugins, ${registry.delisted.length} delisted`)
 }
