@@ -14,7 +14,7 @@
     "text": "{greeting}, {name}!"
   },
   "notice": {
-    "greeted": "Hello says: {text}"
+    "greeted": "{text}"
   },
   "ui": {
     "section": "Say hello",

@@ -14,7 +14,7 @@
     "text": "{name}、{greeting}！"
   },
   "notice": {
-    "greeted": "ハロー：{text}"
+    "greeted": "{text}"
   },
   "ui": {
     "section": "あいさつする",
