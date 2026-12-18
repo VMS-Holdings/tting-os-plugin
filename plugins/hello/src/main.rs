@@ -127,6 +127,7 @@ impl Plugin {
         write_atomic(&self.data_dir.join("settings.json"), &text)
     }
 
+    /// The app shows a notice as `<plugin name>: <text>`, so the text leaves the name out.
     fn notify(&mut self, out: &mut impl Write, key: &str, vars: Value) -> io::Result<()> {
         self.seq += 1;
         let params = json!({ "key": key, "vars": vars, "level": "info" });
@@ -324,6 +325,16 @@ mod tests {
             ),
             "HI, ANA!"
         );
+    }
+
+    #[test]
+    fn notices_leave_the_plugin_name_to_the_app() {
+        for lang in ["en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"] {
+            let messages = Messages::load(Path::new(env!("CARGO_MANIFEST_DIR")), lang);
+            let notice = messages.get("notice.greeted");
+            assert!(notice.contains("{text}"), "{lang}: {notice}");
+            assert!(!notice.contains(&messages.get("name")), "{lang}: {notice}");
+        }
     }
 
     #[test]

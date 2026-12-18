@@ -14,7 +14,7 @@
     "text": "{greeting}，{name}！"
   },
   "notice": {
-    "greeted": "你好：{text}"
+    "greeted": "{text}"
   },
   "ui": {
     "section": "打招呼",

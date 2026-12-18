@@ -14,7 +14,7 @@
     "text": "{name}, {greeting}!"
   },
   "notice": {
-    "greeted": "헬로: {text}"
+    "greeted": "{text}"
   },
   "ui": {
     "section": "인사하기",
