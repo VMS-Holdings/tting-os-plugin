@@ -240,7 +240,7 @@ impl App {
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| std::env::var("TTING_TASK_MANAGER_LANG").ok())
+                .or_else(|| crate::host_env("TTING_TASK_MANAGER_LANG"))
                 .unwrap_or_else(|| "en".into());
             env.config = h["config"].clone();
             env.vaults = h["vaults"].as_object().cloned().unwrap_or_default();

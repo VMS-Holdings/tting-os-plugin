@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- The app is now called tting-task-manager. The plugin reads the variables the app gives it as `TTING_TASK_MANAGER_*`
+  and falls back to `TTING_OS_*`, so the same bundle runs in apps released before and after the rename. <!-- keep-legacy-name -->
+- The description and the `hello_greet` MCP tool description name the app tting-task-manager.
+
 ## 0.2.1
 
 - The greeting notice no longer starts with the plugin name. The app already shows a notice as `<plugin name>: <text>`, so the name appeared twice.

@@ -52,8 +52,7 @@ pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
         .or_else(|| {
-            std::env::var("TTING_TASK_MANAGER_PLUGIN_DB")
-                .ok()
+            crate::host_env("TTING_TASK_MANAGER_PLUGIN_DB")
                 .filter(|s| !s.is_empty())
                 .map(PathBuf::from)
         })

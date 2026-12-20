@@ -1,6 +1,6 @@
 {
   "id": "daily_article",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "manifestVersion": 1,
   "minAppVersion": "0.1.0",
   "name": "$t:name",

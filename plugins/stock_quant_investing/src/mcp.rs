@@ -4,14 +4,13 @@ use crate::signals::sig;
 use crate::store::{self, Store, summary_rows};
 use chrono::Utc;
 use serde_json::{Value, json};
-use std::env;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 fn store() -> Store {
-    let data = PathBuf::from(env::var("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default());
+    let data = PathBuf::from(crate::host_env("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default());
     Store::new(&data, &store::db_path(&data, None))
 }
 
