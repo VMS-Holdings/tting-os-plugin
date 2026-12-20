@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { parseMessage, signature } from '../icu.mjs'
 import { gate, htmlLiterals } from '../i18n-gate.mjs'
 import { verifyPlugin, VIEW_SLOTS, APP_SCOPES, APP_ACTIONS } from '../verify-plugin.mjs'
-import { buildRegistry, comparable } from '../build-registry.mjs'
+import { buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
 import { packagePlugin } from '../package.mjs'
@@ -130,6 +130,21 @@ test('registry: lists passing plugins, delists failing or removed ones', () => {
   assert.equal(reg.plugins[0].versions[0].assets.any.sha256, 'a'.repeat(64))
   assert.deepEqual(reg.delisted, [{ id: 'gone', reason: 'removed' }, { id: 'missing_ko', reason: 'i18n' }])
   assert.equal(comparable(reg), comparable({ ...reg, serial: 9, generated_at: 'later' }))
+})
+
+test('registry: repo and asset URLs carry the name the repository has now', () => {
+  assert.equal(currentRepo({ GITHUB_REPOSITORY: 'o/before-rename' }), 'o/before-rename')
+  const langs = languages(FIX)
+  const gateResult = gate(['good'], { pluginsDir: PLUGINS, root: FIX })
+  const build = (repo, urlRepo) => buildRegistry({
+    repo, serial: 1, now: '2026-12-20T00:00:00Z', gateResult, pluginsDir: PLUGINS, langs,
+    releases: [{ tag: 'good-v0.1.0', assets: [{ name: 'good-0.1.0-any.tar.gz', url: `https://github.com/${urlRepo}/releases/download/good-v0.1.0/good-0.1.0-any.tar.gz`, size: 10, sha256: 'a'.repeat(64) }] }],
+    manifestAt: () => readJson(join(PLUGINS, 'good', 'plugin.json')),
+  })
+  const reg = build('o/before-rename', 'o/before-rename')
+  assert.equal(reg.repo, 'o/before-rename')
+  assert.ok(reg.plugins[0].versions[0].assets.any.url.startsWith('https://github.com/o/before-rename/releases/download/'))
+  assert.throws(() => build('o/before-rename', 'o/after-rename'), /is not a release of o\/before-rename/)
 })
 
 test('package: builds a tar.gz with a matching sha256 file', () => {
