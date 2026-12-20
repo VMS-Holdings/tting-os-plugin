@@ -1,14 +1,13 @@
 use crate::store::{Store, db_path, parse_time};
 use chrono::Utc;
 use serde_json::{Value, json};
-use std::env;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 fn store() -> Store {
-    let data = PathBuf::from(env::var("TTING_OS_PLUGIN_DATA").unwrap_or_default());
+    let data = PathBuf::from(crate::host_env("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default());
     Store::new(&data, &db_path(&data, None))
 }
 
@@ -16,7 +15,7 @@ fn tools() -> Value {
     json!([
         {
             "name": "daily_article_recent",
-            "description": "Recent articles made by the tting-os daily article plugin from the user's blogs: id, title, three-line summary, source URL, whether it is saved.",
+            "description": "Recent articles made by the tting-task-manager daily article plugin from the user's blogs: id, title, three-line summary, source URL, whether it is saved.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -96,8 +95,8 @@ fn handle(msg: &Value) -> Option<Value> {
             let asked = msg["params"]["protocolVersion"]
                 .as_str()
                 .filter(|v| PROTOCOLS.contains(v));
-            let version = env::var("TTING_OS_PLUGIN_VERSION")
-                .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into());
+            let version = crate::host_env("TTING_TASK_MANAGER_PLUGIN_VERSION")
+                .unwrap_or_else(|| env!("CARGO_PKG_VERSION").into());
             json!({ "protocolVersion": asked.unwrap_or(PROTOCOLS[0]), "capabilities": { "tools": { "listChanged": false } }, "serverInfo": { "name": "daily-article", "version": version } })
         }
         "ping" => json!({}),

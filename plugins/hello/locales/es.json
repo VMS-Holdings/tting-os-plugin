@@ -1,6 +1,6 @@
 {
   "name": "Hola",
-  "description": "El plugin de tting-os más pequeño: un comando de saludo, una pantalla y una herramienta MCP.",
+  "description": "El plugin de tting-task-manager más pequeño: un comando de saludo, una pantalla y una herramienta MCP.",
   "menu": "Hola",
   "settings": {
     "greeting": "Saludo",

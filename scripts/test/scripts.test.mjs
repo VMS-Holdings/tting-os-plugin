@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { parseMessage, signature } from '../icu.mjs'
 import { gate, htmlLiterals } from '../i18n-gate.mjs'
 import { verifyPlugin, VIEW_SLOTS, APP_SCOPES, APP_ACTIONS } from '../verify-plugin.mjs'
-import { buildRegistry, comparable } from '../build-registry.mjs'
+import { buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
 import { packagePlugin } from '../package.mjs'
@@ -53,7 +53,7 @@ test('verify: a complete manifest is valid and bad manifests are reported', () =
   assert.ok(verifyPlugin(join(PLUGINS, 'good'), 'other').some((e) => /folder name/.test(e)))
 })
 
-test('verify: views and app permissions follow the tting-os manifest', () => {
+test('verify: views and app permissions follow the tting-task-manager manifest', () => {
   const dir = mkdtempSync(join(tmpdir(), 'views-'))
   try {
     cpSync(join(PLUGINS, 'good'), join(dir, 'good'), { recursive: true })
@@ -76,7 +76,7 @@ test('verify: views and app permissions follow the tting-os manifest', () => {
   }
 })
 
-test('verify: the six view slots and every app scope and action of tting-os are accepted', () => {
+test('verify: the six view slots and every app scope and action of tting-task-manager are accepted', () => {
   assert.deepEqual(VIEW_SLOTS, ['tasks.view', 'today.view', 'people.view', 'note.view', 'graph.view', 'trigger.view'])
   assert.equal(APP_SCOPES.length, 15)
   assert.equal(APP_ACTIONS.length, 12)
@@ -130,6 +130,21 @@ test('registry: lists passing plugins, delists failing or removed ones', () => {
   assert.equal(reg.plugins[0].versions[0].assets.any.sha256, 'a'.repeat(64))
   assert.deepEqual(reg.delisted, [{ id: 'gone', reason: 'removed' }, { id: 'missing_ko', reason: 'i18n' }])
   assert.equal(comparable(reg), comparable({ ...reg, serial: 9, generated_at: 'later' }))
+})
+
+test('registry: repo and asset URLs carry the name the repository has now', () => {
+  assert.equal(currentRepo({ GITHUB_REPOSITORY: 'o/before-rename' }), 'o/before-rename')
+  const langs = languages(FIX)
+  const gateResult = gate(['good'], { pluginsDir: PLUGINS, root: FIX })
+  const build = (repo, urlRepo) => buildRegistry({
+    repo, serial: 1, now: '2026-12-20T00:00:00Z', gateResult, pluginsDir: PLUGINS, langs,
+    releases: [{ tag: 'good-v0.1.0', assets: [{ name: 'good-0.1.0-any.tar.gz', url: `https://github.com/${urlRepo}/releases/download/good-v0.1.0/good-0.1.0-any.tar.gz`, size: 10, sha256: 'a'.repeat(64) }] }],
+    manifestAt: () => readJson(join(PLUGINS, 'good', 'plugin.json')),
+  })
+  const reg = build('o/before-rename', 'o/before-rename')
+  assert.equal(reg.repo, 'o/before-rename')
+  assert.ok(reg.plugins[0].versions[0].assets.any.url.startsWith('https://github.com/o/before-rename/releases/download/'))
+  assert.throws(() => build('o/before-rename', 'o/after-rename'), /is not a release of o\/before-rename/)
 })
 
 test('package: builds a tar.gz with a matching sha256 file', () => {

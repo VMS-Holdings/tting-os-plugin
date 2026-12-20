@@ -1,6 +1,6 @@
 {
   "name": "Exemple",
-  "description": "Un point de départ pour un plugin tting-os.",
+  "description": "Un point de départ pour un plugin tting-task-manager.",
   "menu": "Exemple",
   "settings": {
     "greeting": "Message d’accueil",

@@ -1,7 +1,7 @@
 name: registry
 
 # Rebuilds registry.json from the published releases and the i18n gate, signs it with minisign and
-# publishes registry-v<n> when it changed. tting-os installs plugins only from a registry signed with the
+# publishes registry-v<n> when it changed. tting-task-manager installs plugins only from a registry signed with the
 # key in registry/public-key.txt. Runs after every release, daily, and by hand.
 on:
   workflow_call:

@@ -1,4 +1,4 @@
-//! The plugin's own SQLite file (`TTING_OS_PLUGIN_DB`): reports, watchlist, state, quant registry and ledger.
+//! The plugin's own SQLite file (`TTING_TASK_MANAGER_PLUGIN_DB`): reports, watchlist, state, quant registry and ledger.
 //! The data folder keeps only external model sources and venvs (`quant/models/`). Shared by the plugin and the MCP server.
 use rusqlite::{Connection, TransactionBehavior, params};
 use serde_json::{Value, json};
@@ -46,14 +46,13 @@ pub fn guess_market(ticker: &str) -> &'static str {
 /// the plugin applies any still missing so it also runs on its own (tests, older hosts).
 const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
 
-/// The plugin's own SQLite file: `TTING_OS_PLUGIN_DB` (or `host.db_path`), else `<data>/stock_quant_investing.sqlite`.
+/// The plugin's own SQLite file: `TTING_TASK_MANAGER_PLUGIN_DB` (or `host.db_path`), else `<data>/stock_quant_investing.sqlite`.
 pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
     given
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
         .or_else(|| {
-            std::env::var("TTING_OS_PLUGIN_DB")
-                .ok()
+            crate::host_env("TTING_TASK_MANAGER_PLUGIN_DB")
                 .filter(|s| !s.is_empty())
                 .map(PathBuf::from)
         })

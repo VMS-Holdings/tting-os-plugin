@@ -1,6 +1,6 @@
 {
   "name": "示例",
-  "description": "tting-os 插件的起步模板。",
+  "description": "tting-task-manager 插件的起步模板。",
   "menu": "示例",
   "settings": {
     "greeting": "问候语",

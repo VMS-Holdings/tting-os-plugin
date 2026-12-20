@@ -15,14 +15,17 @@
 5. If the plugin compiles, add `build.mjs`. It is called as `node build.mjs --platform <platform> --out <dir>` and must
    write `bin/` into `<dir>`. Without it, the plugin's own `bin/` is bundled and `platforms` should be `["any"]`.
 6. Declare what the plugin touches in `permissions` (`network` hosts, `filesystem`, `run` executables) and other plugins
-   or MCP servers it needs in `requires`. Never add OAuth client secrets: third-party MCP connections are made by tting-os.
-7. Keep the plugin's data in its own SQLite file, whose path is in `TTING_OS_PLUGIN_DB` (also `host.db_path`).
+   or MCP servers it needs in `requires`. Never add OAuth client secrets: third-party MCP connections are made by tting-task-manager.
+7. Keep the plugin's data in its own SQLite file, whose path is in `TTING_TASK_MANAGER_PLUGIN_DB` (also `host.db_path`).
    Put schema changes in `migrations/NNNN_<name>.sql` (numbered 1, 2, 3 …, add-only): the app applies them to that
    file only, in one transaction, and records the number in `PRAGMA user_version`. App data comes only through `host.*`.
-   The plugin runs in an OS sandbox: it can read its bundle, read and write its data folder (`TTING_OS_PLUGIN_DATA`,
+   The plugin runs in an OS sandbox: it can read its bundle, read and write its data folder (`TTING_TASK_MANAGER_PLUGIN_DATA`,
    temporary files go in its `tmp/`) and the vaults its `filesystem` permission names, and reach the network only when
    `permissions.network` is not empty. It cannot start programs itself; `host.run` runs the `permissions.run` ones
    outside the sandbox.
+   The app was called tting-os before it became tting-task-manager, and apps from that time set the same variables <!-- keep-legacy-name -->
+   as `TTING_OS_*` only. Read `TTING_TASK_MANAGER_*` first and fall back to `TTING_OS_*`, as `host_env` in <!-- keep-legacy-name -->
+   `plugins/hello/src/main.rs` does, so one bundle runs in both.
 8. A plugin can draw a view in a slot of an app screen with `contributes.views`
    (`{ "slot", "id", "label": "$t:…", "icon", "entry": "ui/…", "order", "replaces"? }`; `entry` lives in the UI folder).
    The app has six slots:
@@ -47,8 +50,8 @@
 
    The server calls the app with `host.call { method, args }`, the view with a `host` message; person-only actions pass
    only from the view. The app's own screens fill the same six slots: see
-   [`apps/src/plugins/window/plugin.json`](https://github.com/VMS-Holdings/tting-os/blob/main/apps/src/plugins/window/plugin.json)
-   in the tting-os repository.
+   [`apps/src/plugins/window/plugin.json`](https://github.com/VMS-Holdings/tting-task-manager/blob/main/apps/src/plugins/window/plugin.json)
+   in the tting-task-manager repository.
 9. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
 
 Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.

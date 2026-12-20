@@ -1,6 +1,6 @@
 {
   "name": "你好",
-  "description": "最小的 tting-os 插件：一个问候命令、一个页面和一个 MCP 工具。",
+  "description": "最小的 tting-task-manager 插件：一个问候命令、一个页面和一个 MCP 工具。",
   "menu": "你好",
   "settings": {
     "greeting": "问候语",

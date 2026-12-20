@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-// Linux builds run on Ubuntu 22.04 runners, so they need glibc 2.35 at most (the tting-os baseline).
+// Linux builds run on Ubuntu 22.04 runners, so they need glibc 2.35 at most (the tting-task-manager baseline).
 const TARGETS = {
   'windows-x64': 'x86_64-pc-windows-msvc',
   'macos-arm64': 'aarch64-apple-darwin',

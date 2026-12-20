@@ -1,6 +1,6 @@
 {
   "name": "예제",
-  "description": "tting-os 플러그인을 시작하는 틀입니다.",
+  "description": "tting-task-manager 플러그인을 시작하는 틀입니다.",
   "menu": "예제",
   "settings": {
     "greeting": "인사말",

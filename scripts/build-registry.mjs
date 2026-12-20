@@ -28,6 +28,7 @@ export function localized(pluginDir, value, langs) {
  * manifestAt(id, version) -> plugin.json as it was at that release
  */
 export function buildRegistry({ repo, serial, now, releases, gateResult, pluginsDir, langs, manifestAt }) {
+  const downloads = `https://github.com/${repo}/releases/download/`
   const versionsById = new Map()
   for (const r of releases) {
     const t = TAG_RE.exec(r.tag)
@@ -37,6 +38,7 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
     for (const a of r.assets) {
       const m = ASSET_RE.exec(a.name)
       if (!m || m[1] !== id || m[2] !== version || !a.sha256) continue
+      if (!a.url.startsWith(downloads)) throw new Error(`${a.name}: ${a.url} is not a release of ${repo}, so the app would refuse it`)
       assets[m[3]] = { url: a.url, sha256: a.sha256, size: a.size }
     }
     if (!Object.keys(assets).length) continue
@@ -76,6 +78,11 @@ function gh(args, opts = {}) {
   const r = spawnSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts })
   if (r.status !== 0) throw new Error(`gh ${args[0]} ${args[1] ?? ''} failed: ${r.stderr}`)
   return r.stdout
+}
+
+/** The name GitHub has for this repository now. The app accepts a registry only when `repo` and the asset URLs carry the name it is set to. */
+export function currentRepo(env = process.env) {
+  return env.GITHUB_REPOSITORY ?? gh(['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'], { cwd: ROOT }).trim()
 }
 
 function listReleases(repo) {
@@ -127,14 +134,14 @@ function sign(file, keyText) {
   const keyFile = join(dir, 'registry.key')
   try {
     writeFileSync(keyFile, keyText, { mode: 0o600 })
-    const r = spawnSync('minisign', ['-S', '-s', keyFile, '-m', file, '-x', `${file}.minisig`, '-t', 'tting-os plugin registry'], { encoding: 'utf8' })
+    const r = spawnSync('minisign', ['-S', '-s', keyFile, '-m', file, '-x', `${file}.minisig`, '-t', 'tting-task-manager plugin registry'], { encoding: 'utf8' })
     if (r.status !== 0) throw new Error('minisign failed (the key must be created with `minisign -G -W`)')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
 if (isMain(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2))
-  const repo = process.env.GITHUB_REPOSITORY ?? 'VMS-Holdings/tting-os-plugin'
+  const repo = currentRepo()
   const out = args.out ?? join(ROOT, 'dist', 'registry')
   const langs = languages()
   const releases = withSha256(repo, listReleases(repo))
@@ -161,7 +168,7 @@ if (isMain(import.meta.url)) {
   if (args['dry-run']) { console.log(`[registry] dry run: ${file}`); process.exit(0) }
   const key = process.env.REGISTRY_MINISIGN_KEY
   if (!key) {
-    console.log('::warning::REGISTRY_MINISIGN_KEY is not set. tting-os only trusts a signed registry, so nothing was published. See SECURITY.md "Registry signing key".')
+    console.log('::warning::REGISTRY_MINISIGN_KEY is not set. tting-task-manager only trusts a signed registry, so nothing was published. See SECURITY.md "Registry signing key".')
     process.exit(0)
   }
   sign(file, key)

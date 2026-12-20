@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-tting-os 플러그인 레포에서 일하는 AI 에이전트의 가이드다. 플러그인 체계의 설계 정본은 workspace `docs/main/tting-os/20261213_design/04-plugins.md` 다(workspace 의 `main/tting-os-plugin` 으로 체크아웃했다면 `../../docs/main/tting-os-plugin/INDEX.md` 부터 읽는다).
+tting-task-manager 플러그인 레포에서 일하는 AI 에이전트의 가이드다. 플러그인 체계의 설계 정본은 workspace `docs/main/tting-task-manager/20261213_design/04-plugins.md` 다(workspace 의 `main/tting-task-manager-plugin` 으로 체크아웃했다면 `../../docs/main/tting-task-manager-plugin/INDEX.md` 부터 읽는다).
 
 - 플러그인은 `plugins/<id>/` 하나에 하나. 최소 예제 `plugins/hello`(Rust) 를 복사해 시작한다. 예제는 hello 하나만 둔다.
 - 사람에게 보이는 글은 모두 `$t:<키>` 로 두고 `locales/` 에 7개 언어(en · ja · zh-Hans · ko · es · fr · pt-BR)를 모두 쓴다. 하나라도 빠지면 릴리스에서 빠진다.

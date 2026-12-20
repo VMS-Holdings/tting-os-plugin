@@ -1,6 +1,6 @@
 {
   "name": "Bonjour",
-  "description": "Le plus petit plugin tting-os : une commande de salutation, un écran et un outil MCP.",
+  "description": "Le plus petit plugin tting-task-manager : une commande de salutation, un écran et un outil MCP.",
   "menu": "Bonjour",
   "settings": {
     "greeting": "Salutation",

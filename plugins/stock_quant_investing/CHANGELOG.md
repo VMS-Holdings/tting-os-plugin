@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- The app is now called tting-task-manager. The plugin reads the variables the app gives it as `TTING_TASK_MANAGER_*`
+  and falls back to `TTING_OS_*`, so the same bundle runs in apps released before and after the rename. <!-- keep-legacy-name -->
+- The `stock_report` MCP tool description names the app tting-task-manager.
+
 ## 0.2.1
 
 - `permissions.network` lists only the hosts the plugin reaches instead of `*`: Naver Securities and Yahoo Finance for
