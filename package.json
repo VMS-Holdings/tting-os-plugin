@@ -1,8 +1,8 @@
 {
-  "name": "tting-os-plugin",
+  "name": "tting-task-manager-plugin",
   "private": true,
   "type": "module",
-  "description": "Plugins for tting-os, released as signed GitHub releases",
+  "description": "Plugins for tting-task-manager, released as signed GitHub releases",
   "engines": { "node": ">=22" },
   "scripts": {
     "test": "node --test \"scripts/test/*.test.mjs\"",

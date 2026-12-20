@@ -1,6 +1,6 @@
 {
   "name": "ハロー",
-  "description": "いちばん小さな tting-os プラグインです。あいさつのコマンド、画面、MCP ツールがあります。",
+  "description": "いちばん小さな tting-task-manager プラグインです。あいさつのコマンド、画面、MCP ツールがあります。",
   "menu": "ハロー",
   "settings": {
     "greeting": "あいさつ",

@@ -1,6 +1,6 @@
 {
   "name": "Hello",
-  "description": "The smallest tting-os plugin: a greeting command, a screen and an MCP tool.",
+  "description": "The smallest tting-task-manager plugin: a greeting command, a screen and an MCP tool.",
   "menu": "Hello",
   "settings": {
     "greeting": "Greeting",

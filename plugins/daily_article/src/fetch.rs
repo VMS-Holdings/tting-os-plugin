@@ -35,7 +35,7 @@ fn agent() -> &'static ureq::Agent {
         ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(10))
             .timeout(Duration::from_secs(30))
-            .user_agent("Mozilla/5.0 (compatible; tting-os daily_article; +https://github.com/VMS-Holdings/tting-os-plugin)")
+            .user_agent("Mozilla/5.0 (compatible; tting-task-manager daily_article; +https://github.com/VMS-Holdings/tting-task-manager-plugin)")
             .build()
     })
 }

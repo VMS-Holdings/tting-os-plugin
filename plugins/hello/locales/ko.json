@@ -1,6 +1,6 @@
 {
   "name": "헬로",
-  "description": "가장 작은 tting-os 플러그인입니다. 인사 명령, 화면, MCP 도구가 하나씩 있습니다.",
+  "description": "가장 작은 tting-task-manager 플러그인입니다. 인사 명령, 화면, MCP 도구가 하나씩 있습니다.",
   "menu": "헬로",
   "settings": {
     "greeting": "인사말",

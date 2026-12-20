@@ -139,13 +139,13 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
 const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
 const LEGACY_SUFFIX: &str = "migrated";
 
-/// The plugin's own SQLite file: `TTING_OS_PLUGIN_DB` (or `host.db_path`), else `<data>/daily_article.sqlite`.
+/// The plugin's own SQLite file: `TTING_TASK_MANAGER_PLUGIN_DB` (or `host.db_path`), else `<data>/daily_article.sqlite`.
 pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
     given
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
         .or_else(|| {
-            std::env::var("TTING_OS_PLUGIN_DB")
+            std::env::var("TTING_TASK_MANAGER_PLUGIN_DB")
                 .ok()
                 .filter(|s| !s.is_empty())
                 .map(PathBuf::from)

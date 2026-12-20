@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Manifest and file checks for each plugin (tting-os manifest v1, design doc 04 §3).
+// Manifest and file checks for each plugin (tting-task-manager manifest v1, design doc 04 §3).
 // Usage: node scripts/verify-plugin.mjs [--all | <id> ...] [--plugins <dir>]
 import { existsSync, statSync } from 'node:fs'
 import { join, isAbsolute, normalize } from 'node:path'
@@ -9,7 +9,7 @@ import {
 } from './lib.mjs'
 
 const FORBIDDEN_FILE = /(^|\/)(\.env(\..*)?|id_rsa|id_ed25519|.*\.(pem|key|p12|pfx|jks|keystore|mobileprovision|minisign\.key))$/i
-// tting-os apps/src/modules/plugins/src/access.rs and manifest.rs
+// tting-task-manager apps/src/modules/plugins/src/access.rs and manifest.rs
 export const APP_SCOPES = [
   'tasks:read', 'tasks:write', 'today:read', 'runs:read', 'chat:read', 'chat:write', 'notes:read', 'notes:write',
   'memory:read', 'memory:write', 'people:read', 'people:write', 'models:read', 'automations:read', 'automations:write',

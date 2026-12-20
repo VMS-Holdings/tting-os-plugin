@@ -1,6 +1,6 @@
-//! hello: the smallest tting-os plugin. No argument: line-delimited JSON-RPC with the host on stdin/stdout.
+//! hello: the smallest tting-task-manager plugin. No argument: line-delimited JSON-RPC with the host on stdin/stdout.
 //! `mcp`: standalone stdio MCP server that reads only `<data>/settings.json`.
-//! Both count greetings in the plugin's own SQLite file (`TTING_OS_PLUGIN_DB`); the app runs `migrations/` on it.
+//! Both count greetings in the plugin's own SQLite file (`TTING_TASK_MANAGER_PLUGIN_DB`); the app runs `migrations/` on it.
 use serde_json::{Value, json};
 use std::env;
 use std::fs;
@@ -60,7 +60,7 @@ fn greet_text(config: &Value, messages: &Messages, name: &str) -> String {
 
 /// Records one greeting and returns how many were sent. `None` when the app gives no storage file.
 fn record_greeting(name: &str) -> Option<i64> {
-    let db = rusqlite::Connection::open(env::var("TTING_OS_PLUGIN_DB").ok()?).ok()?;
+    let db = rusqlite::Connection::open(env::var("TTING_TASK_MANAGER_PLUGIN_DB").ok()?).ok()?;
     db.busy_timeout(std::time::Duration::from_secs(5)).ok()?;
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -76,7 +76,7 @@ fn record_greeting(name: &str) -> Option<i64> {
 }
 
 fn plugin_dir() -> PathBuf {
-    if let Ok(dir) = env::var("TTING_OS_PLUGIN_DIR") {
+    if let Ok(dir) = env::var("TTING_TASK_MANAGER_PLUGIN_DIR") {
         return PathBuf::from(dir);
     }
     let exe = env::current_exe().unwrap_or_default();
@@ -214,7 +214,7 @@ fn serve() -> io::Result<()> {
 }
 
 fn mcp_settings() -> Value {
-    let data = env::var("TTING_OS_PLUGIN_DATA").unwrap_or_default();
+    let data = env::var("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default();
     fs::read_to_string(Path::new(&data).join("settings.json"))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
@@ -229,7 +229,7 @@ fn mcp_handle(msg: &Value) -> Option<Value> {
             let asked = msg["params"]["protocolVersion"]
                 .as_str()
                 .filter(|v| MCP_PROTOCOLS.contains(v));
-            let version = env::var("TTING_OS_PLUGIN_VERSION")
+            let version = env::var("TTING_TASK_MANAGER_PLUGIN_VERSION")
                 .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into());
             Ok(json!({
                 "protocolVersion": asked.unwrap_or(MCP_PROTOCOLS[0]),
@@ -240,7 +240,7 @@ fn mcp_handle(msg: &Value) -> Option<Value> {
         "ping" => Ok(json!({})),
         "tools/list" => Ok(json!({ "tools": [{
             "name": "hello_greet",
-            "description": "Greets a person with the greeting set in the tting-os Hello plugin.",
+            "description": "Greets a person with the greeting set in the tting-task-manager Hello plugin.",
             "inputSchema": {
                 "type": "object",
                 "properties": { "name": { "type": "string", "description": "Who to greet" } },
@@ -252,7 +252,7 @@ fn mcp_handle(msg: &Value) -> Option<Value> {
             let lang = settings["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| env::var("TTING_OS_LANG").ok());
+                .or_else(|| env::var("TTING_TASK_MANAGER_LANG").ok());
             let messages = Messages::load(&plugin_dir(), lang.as_deref().unwrap_or("en"));
             let name = msg["params"]["arguments"]["name"]
                 .as_str()
@@ -347,7 +347,7 @@ mod tests {
             .execute_batch(include_str!("../migrations/0001_greetings.sql"))
             .unwrap();
         // SAFETY: the only test that reads this variable.
-        unsafe { env::set_var("TTING_OS_PLUGIN_DB", &file) };
+        unsafe { env::set_var("TTING_TASK_MANAGER_PLUGIN_DB", &file) };
         assert_eq!(record_greeting("Ana"), Some(1));
         assert_eq!(record_greeting("Bo"), Some(2));
         fs::remove_dir_all(dir).unwrap();

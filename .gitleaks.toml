@@ -1,17 +1,17 @@
-# gitleaks 설정. tting-os 앱 레포의 .gitleaks.toml 과 같은 규칙이다.
-title = "tting-os-plugin"
+# gitleaks 설정. tting-task-manager 앱 레포의 .gitleaks.toml 과 같은 규칙이다.
+title = "tting-task-manager-plugin"
 
 [extend]
 useDefault = true
 
 [[rules]]
-id = "tting-os-client-secret-assignment"
+id = "tting-task-manager-client-secret-assignment"
 description = "client_secret 대입"
 regex = '''(?i)client[_-]?secret["']?\s*[:=]\s*["']?[A-Za-z0-9._~+/-]{12,}'''
 keywords = ["client_secret", "client-secret", "clientsecret"]
 
 [[rules]]
-id = "tting-os-url-credentials"
+id = "tting-task-manager-url-credentials"
 description = "URL 에 박힌 사용자:비밀번호"
 regex = '''[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s:@]{6,}@'''
 keywords = ["://"]

@@ -6,7 +6,7 @@
 
 ## 0.2.0
 
-- Greetings are counted in the plugin's own SQLite file (`TTING_OS_PLUGIN_DB`). The table comes from `migrations/0001_greetings.sql`, which the app runs on that file only. `greet` and the `hello_greet` MCP tool return `count`.
+- Greetings are counted in the plugin's own SQLite file (`TTING_TASK_MANAGER_PLUGIN_DB`). The table comes from `migrations/0001_greetings.sql`, which the app runs on that file only. `greet` and the `hello_greet` MCP tool return `count`.
 
 ## 0.1.1
 

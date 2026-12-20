@@ -1,6 +1,6 @@
 {
   "name": "サンプル",
-  "description": "tting-os プラグインのひな形です。",
+  "description": "tting-task-manager プラグインのひな形です。",
   "menu": "サンプル",
   "settings": {
     "greeting": "あいさつ",

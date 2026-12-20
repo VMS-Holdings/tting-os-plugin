@@ -1,9 +1,9 @@
-# tting-os-plugin
+# tting-task-manager-plugin
 
-Plugins for [tting-os](https://github.com/VMS-Holdings/tting-os), the local-first AI work desktop app for Windows, macOS and Linux.
+Plugins for [tting-task-manager](https://github.com/VMS-Holdings/tting-task-manager), the local-first AI work desktop app for Windows, macOS and Linux.
 
-tting-os installs plugins **only** from this repository's GitHub releases, and only the versions listed in a
-`registry.json` signed with the key in [`registry/public-key.txt`](./registry/public-key.txt). Plugins are tting-os-only;
+tting-task-manager installs plugins **only** from this repository's GitHub releases, and only the versions listed in a
+`registry.json` signed with the key in [`registry/public-key.txt`](./registry/public-key.txt). Plugins are tting-task-manager-only;
 they do not run in other apps.
 
 ## Seven languages or no release
@@ -16,7 +16,7 @@ The i18n gate checks every plugin on each pull request and again before each rel
 a key, a placeholder or a plural form is not built, not tagged and not released, and it is delisted from the registry
 until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 
-## Where a plugin shows up in tting-os
+## Where a plugin shows up in tting-task-manager
 
 - Menu: a plugin with `ui` and `menu` gets one item in the `Extensions` group of the app sidebar. `menu.section` does not
   choose where the item goes.
@@ -27,7 +27,7 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 ## Layout
 
 ```text
-languages.json            required languages (same list as the tting-os app)
+languages.json            required languages (same list as the tting-task-manager app)
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
 plugins/hello/            the minimal example (Rust); copy it to start a plugin
 registry/public-key.txt   minisign public key of registry.json
@@ -57,6 +57,6 @@ npm run registry:dry-run         # needs gh signed in; writes dist/registry/regi
 ## Secrets
 
 No credential belongs in this repository or in any plugin. Plugin secrets are declared as `"type": "secret"` settings;
-tting-os stores the value in the OS credential store and hands it to the plugin at run time. See [SECURITY.md](./SECURITY.md).
+tting-task-manager stores the value in the OS credential store and hands it to the plugin at run time. See [SECURITY.md](./SECURITY.md).
 
 The design of the plugin system is maintained in the VMS-Holdings internal workspace.

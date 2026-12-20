@@ -1,5 +1,5 @@
 //! daily_article: blog posts → rewritten article + 60-second vertical short. No argument: host JSON-RPC on stdin/stdout.
-//! `mcp`: standalone stdio MCP server over the plugin's SQLite file (`TTING_OS_PLUGIN_DB`) and data folder.
+//! `mcp`: standalone stdio MCP server over the plugin's SQLite file (`TTING_TASK_MANAGER_PLUGIN_DB`) and data folder.
 mod app;
 mod export;
 mod fetch;
@@ -14,7 +14,7 @@ mod tts;
 use std::path::{Path, PathBuf};
 
 pub fn plugin_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("TTING_OS_PLUGIN_DIR") {
+    if let Ok(dir) = std::env::var("TTING_TASK_MANAGER_PLUGIN_DIR") {
         return PathBuf::from(dir);
     }
     let exe = std::env::current_exe().unwrap_or_default();

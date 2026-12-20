@@ -127,14 +127,14 @@ function sign(file, keyText) {
   const keyFile = join(dir, 'registry.key')
   try {
     writeFileSync(keyFile, keyText, { mode: 0o600 })
-    const r = spawnSync('minisign', ['-S', '-s', keyFile, '-m', file, '-x', `${file}.minisig`, '-t', 'tting-os plugin registry'], { encoding: 'utf8' })
+    const r = spawnSync('minisign', ['-S', '-s', keyFile, '-m', file, '-x', `${file}.minisig`, '-t', 'tting-task-manager plugin registry'], { encoding: 'utf8' })
     if (r.status !== 0) throw new Error('minisign failed (the key must be created with `minisign -G -W`)')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
 if (isMain(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2))
-  const repo = process.env.GITHUB_REPOSITORY ?? 'VMS-Holdings/tting-os-plugin'
+  const repo = process.env.GITHUB_REPOSITORY ?? 'VMS-Holdings/tting-task-manager-plugin'
   const out = args.out ?? join(ROOT, 'dist', 'registry')
   const langs = languages()
   const releases = withSha256(repo, listReleases(repo))
@@ -161,7 +161,7 @@ if (isMain(import.meta.url)) {
   if (args['dry-run']) { console.log(`[registry] dry run: ${file}`); process.exit(0) }
   const key = process.env.REGISTRY_MINISIGN_KEY
   if (!key) {
-    console.log('::warning::REGISTRY_MINISIGN_KEY is not set. tting-os only trusts a signed registry, so nothing was published. See SECURITY.md "Registry signing key".')
+    console.log('::warning::REGISTRY_MINISIGN_KEY is not set. tting-task-manager only trusts a signed registry, so nothing was published. See SECURITY.md "Registry signing key".')
     process.exit(0)
   }
   sign(file, key)

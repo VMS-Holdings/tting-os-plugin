@@ -13,7 +13,7 @@ mod vault;
 use std::path::{Path, PathBuf};
 
 pub fn plugin_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("TTING_OS_PLUGIN_DIR") {
+    if let Ok(dir) = std::env::var("TTING_TASK_MANAGER_PLUGIN_DIR") {
         return PathBuf::from(dir);
     }
     let exe = std::env::current_exe().unwrap_or_default();

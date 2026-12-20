@@ -53,7 +53,7 @@ test('verify: a complete manifest is valid and bad manifests are reported', () =
   assert.ok(verifyPlugin(join(PLUGINS, 'good'), 'other').some((e) => /folder name/.test(e)))
 })
 
-test('verify: views and app permissions follow the tting-os manifest', () => {
+test('verify: views and app permissions follow the tting-task-manager manifest', () => {
   const dir = mkdtempSync(join(tmpdir(), 'views-'))
   try {
     cpSync(join(PLUGINS, 'good'), join(dir, 'good'), { recursive: true })
@@ -76,7 +76,7 @@ test('verify: views and app permissions follow the tting-os manifest', () => {
   }
 })
 
-test('verify: the six view slots and every app scope and action of tting-os are accepted', () => {
+test('verify: the six view slots and every app scope and action of tting-task-manager are accepted', () => {
   assert.deepEqual(VIEW_SLOTS, ['tasks.view', 'today.view', 'people.view', 'note.view', 'graph.view', 'trigger.view'])
   assert.equal(APP_SCOPES.length, 15)
   assert.equal(APP_ACTIONS.length, 12)

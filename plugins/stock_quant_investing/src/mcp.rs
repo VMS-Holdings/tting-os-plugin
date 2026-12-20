@@ -11,7 +11,7 @@ use std::path::PathBuf;
 const PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 fn store() -> Store {
-    let data = PathBuf::from(env::var("TTING_OS_PLUGIN_DATA").unwrap_or_default());
+    let data = PathBuf::from(env::var("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default());
     Store::new(&data, &store::db_path(&data, None))
 }
 
@@ -19,7 +19,7 @@ fn tools() -> Value {
     json!([
         {
             "name": "stock_report",
-            "description": "Daily report of the market-cap leaders in Korea (kr) or the US (us) from the tting-os stock quant investing plugin. Each stock has six signals from -2 to 2 (technical, fundamental, quant, flows, news, relative strength) and their total. Returns the strongest and weakest stocks, the user's watchlist and the quant model board. Paper trading only; no orders are placed.",
+            "description": "Daily report of the market-cap leaders in Korea (kr) or the US (us) from the tting-task-manager stock quant investing plugin. Each stock has six signals from -2 to 2 (technical, fundamental, quant, flows, news, relative strength) and their total. Returns the strongest and weakest stocks, the user's watchlist and the quant model board. Paper trading only; no orders are placed.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
