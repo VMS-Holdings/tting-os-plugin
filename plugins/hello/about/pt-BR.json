@@ -1,0 +1,8 @@
+{
+  "screens": {
+    "greet": {
+      "title": "Saudação",
+      "body": "Digite seu nome e receba um olá."
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "screens": {
+    "main": {
+      "title": "US",
+      "body": "Les plus grandes capitalisations américaines, notées selon six signaux."
+    },
+    "stock": {
+      "title": "Action",
+      "body": "Les raisons du score et les actualités liées, au même endroit."
+    },
+    "other": {
+      "title": "Korea",
+      "body": "Les actions coréennes, notées selon la même méthode."
+    },
+    "models": {
+      "title": "Simulation",
+      "body": "Des modèles quantitatifs achètent et vendent avec de l’argent fictif. Aucun ordre réel n’est passé."
+    }
+  },
+  "good": {
+    "table": {
+      "title": "Six signaux dans un seul tableau",
+      "body": "Technique, fondamentaux, quantitatif, flux acheteurs et vendeurs, actualités et force relative, sur une seule ligne."
+    },
+    "stock": {
+      "title": "Chaque score est expliqué",
+      "body": "Cliquez sur une action pour voir les chiffres derrière son score."
+    },
+    "models": {
+      "title": "Testez sans dépenser d’argent",
+      "body": "Chaque modèle achète et vend avec de l’argent fictif. Comparez leurs rendements sur deux semaines."
+    }
+  },
+  "steps": {
+    "run": {
+      "title": "Choisissez un marché et lancez",
+      "body": "Choisissez les États-Unis ou la Corée, puis cliquez sur « Lancer maintenant ». Ensuite, l’analyse se lance toute seule après la clôture du marché."
+    },
+    "filter": {
+      "title": "Filtrez les actions haussières",
+      "body": "Affichez les actions par catégorie : « Haussières », « Baissières » ou « Suivies »."
+    },
+    "stock": {
+      "title": "Cliquez sur une action pour comprendre",
+      "body": "Pour garder une action à l’œil, cliquez sur « Suivre »."
+    }
+  },
+  "flow": {
+    "from": {
+      "naver": {
+        "title": "Naver Finance",
+        "body": "Corée : cours, flux acheteurs et vendeurs, actualités"
+      },
+      "yahoo": {
+        "title": "Yahoo Finance",
+        "body": "États-Unis : cours, actualités"
+      }
+    },
+    "work": {
+      "score": {
+        "title": "Note les actions selon six signaux"
+      },
+      "news": {
+        "title": "Résume les actualités"
+      },
+      "paper": {
+        "title": "Fait investir les modèles en simulation"
+      }
+    },
+    "to": {
+      "report": {
+        "title": "Rapport quotidien sur les actions",
+        "body": "Enregistré dans Vault"
+      },
+      "returns": {
+        "title": "Rendement par modèle"
+      }
+    }
+  }
+}

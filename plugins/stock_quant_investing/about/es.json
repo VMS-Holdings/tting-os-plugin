@@ -1,0 +1,80 @@
+{
+  "screens": {
+    "main": {
+      "title": "EE. UU.",
+      "body": "Puntúa las acciones de mayor capitalización de EE. UU. con seis señales."
+    },
+    "stock": {
+      "title": "Acción",
+      "body": "Consulta el porqué de cada puntuación junto con las noticias relacionadas."
+    },
+    "other": {
+      "title": "Corea",
+      "body": "Analiza también las acciones coreanas con el mismo método."
+    },
+    "models": {
+      "title": "Simulación",
+      "body": "Los modelos cuantitativos compran y venden con dinero virtual. Nunca se envían órdenes reales."
+    }
+  },
+  "good": {
+    "table": {
+      "title": "Seis señales en una tabla",
+      "body": "Técnica, fundamental, cuantitativa, flujo de inversión, noticias y fuerza relativa, todo en una fila."
+    },
+    "stock": {
+      "title": "Cada puntuación tiene su porqué",
+      "body": "Haz clic en una acción para ver las cifras que explican su puntuación."
+    },
+    "models": {
+      "title": "Prueba sin gastar dinero",
+      "body": "Cada modelo opera con dinero virtual y puedes comparar su rentabilidad de dos semanas."
+    }
+  },
+  "steps": {
+    "run": {
+      "title": "Elige un mercado y empieza",
+      "body": "Elige EE. UU. o Corea y haz clic en “Ejecutar ahora”. Después se actualizará solo al cierre del mercado."
+    },
+    "filter": {
+      "title": "Filtra las acciones alcistas",
+      "body": "Cambia entre “Alcistas”, “Bajistas” y “Seguidas”."
+    },
+    "stock": {
+      "title": "Abre una acción y mira el porqué",
+      "body": "Haz clic en “Seguir” para reunir las acciones que te interesen."
+    }
+  },
+  "flow": {
+    "from": {
+      "naver": {
+        "title": "Naver Finance",
+        "body": "Precios, flujo de inversión y noticias de Corea"
+      },
+      "yahoo": {
+        "title": "Yahoo Finance",
+        "body": "Precios y noticias de EE. UU."
+      }
+    },
+    "work": {
+      "score": {
+        "title": "Puntúa con seis señales"
+      },
+      "news": {
+        "title": "Resume las noticias"
+      },
+      "paper": {
+        "title": "Los modelos invierten en simulación"
+      }
+    },
+    "to": {
+      "report": {
+        "title": "Informe diario de acciones",
+        "body": "Se guarda en Vault"
+      },
+      "returns": {
+        "title": "Rentabilidad por modelo"
+      }
+    }
+  }
+}

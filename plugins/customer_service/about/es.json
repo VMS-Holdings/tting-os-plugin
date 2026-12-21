@@ -1,0 +1,91 @@
+{
+  "screens": {
+    "now": {
+      "title": "Resumen",
+      "body": "Mira en una sola pantalla tus indicadores y lo que debes revisar."
+    },
+    "why": {
+      "title": "Análisis",
+      "body": "Descubre por qué cambió una cifra, por tipo, región y canal."
+    },
+    "act": {
+      "title": "Respuesta",
+      "body": "Recibe una propuesta para cada aviso y conviértela en tarea."
+    },
+    "doc": {
+      "title": "Documentos",
+      "body": "Pregunta sobre tus normas y recibe la respuesta con el texto que la respalda."
+    },
+    "metrics": {
+      "title": "Datos",
+      "body": "Crea y edita tus propios indicadores."
+    }
+  },
+  "good": {
+    "check": {
+      "title": "Primero, lo que importa",
+      "body": "Las cifras fuera de lo normal aparecen arriba. No hace falta abrir tabla por tabla."
+    },
+    "why": {
+      "title": "Entiende qué cambió",
+      "body": "Ve qué aumentó y cuánto, de mayor a menor."
+    },
+    "act": {
+      "title": "De la propuesta a la tarea",
+      "body": "Prepara las tareas a partir de tus indicadores y normas."
+    }
+  },
+  "steps": {
+    "file": {
+      "title": "Agrega tus consultas",
+      "body": "Arrastra un archivo CSV o de Excel. También puedes conectar la dirección de un CSV o Postgres."
+    },
+    "metrics": {
+      "title": "Elige tus indicadores",
+      "body": "La IA revisa tus datos y te sugiere indicadores. Agrega solo los que necesites."
+    },
+    "task": {
+      "title": "Convierte la propuesta en tarea",
+      "body": "Haz clic en “Crear tarea” y se guardará con todos sus pasos."
+    }
+  },
+  "flow": {
+    "from": {
+      "file": {
+        "title": "Archivo de consultas",
+        "body": "CSV, Excel"
+      },
+      "db": {
+        "title": "Base de datos",
+        "body": "Postgres"
+      },
+      "docs": {
+        "title": "Normas",
+        "body": "Carpeta o archivo"
+      }
+    },
+    "work": {
+      "count": {
+        "title": "Calcula los indicadores"
+      },
+      "watch": {
+        "title": "Avisa si algo se sale de lo normal"
+      },
+      "advise": {
+        "title": "Explica la causa y propone qué hacer"
+      }
+    },
+    "to": {
+      "task": {
+        "title": "Tareas"
+      },
+      "slack": {
+        "title": "Avisos en Slack"
+      },
+      "faq": {
+        "title": "Documento de FAQ",
+        "body": "Se guarda en Vault"
+      }
+    }
+  }
+}

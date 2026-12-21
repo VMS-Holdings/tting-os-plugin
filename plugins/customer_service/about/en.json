@@ -1,0 +1,91 @@
+{
+  "screens": {
+    "now": {
+      "title": "Overview",
+      "body": "See your metrics and what needs attention on one screen."
+    },
+    "why": {
+      "title": "Analysis",
+      "body": "See why a number changed, broken down by type, region, and channel."
+    },
+    "act": {
+      "title": "Response",
+      "body": "Get a suggested response for each alert and turn it into a task."
+    },
+    "doc": {
+      "title": "Documents",
+      "body": "Ask about your policy documents and get answers with the source text."
+    },
+    "metrics": {
+      "title": "Data",
+      "body": "Create and edit your own metrics."
+    }
+  },
+  "good": {
+    "check": {
+      "title": "See what matters first",
+      "body": "Unusual numbers move to the top, so you don't have to open every table."
+    },
+    "why": {
+      "title": "Understand what changed",
+      "body": "See what went up and by how much, with the biggest changes first."
+    },
+    "act": {
+      "title": "Turn suggestions into tasks",
+      "body": "Get tasks written for you, based on your metrics and policy documents."
+    }
+  },
+  "steps": {
+    "file": {
+      "title": "Add your customer inquiries",
+      "body": "Drag in a CSV or Excel file. You can also connect a CSV link or Postgres."
+    },
+    "metrics": {
+      "title": "Choose your metrics",
+      "body": "AI looks at your data and suggests metrics. Add only the ones you need."
+    },
+    "task": {
+      "title": "Turn a response into a task",
+      "body": "Click “Make a task” and the suggested response becomes a task, steps included."
+    }
+  },
+  "flow": {
+    "from": {
+      "file": {
+        "title": "Inquiry files",
+        "body": "CSV, Excel"
+      },
+      "db": {
+        "title": "Database",
+        "body": "Postgres"
+      },
+      "docs": {
+        "title": "Policy documents",
+        "body": "Folders or files"
+      }
+    },
+    "work": {
+      "count": {
+        "title": "Calculates your metrics"
+      },
+      "watch": {
+        "title": "Alerts you to anything unusual"
+      },
+      "advise": {
+        "title": "Writes up causes and responses"
+      }
+    },
+    "to": {
+      "task": {
+        "title": "Tasks"
+      },
+      "slack": {
+        "title": "Slack alerts"
+      },
+      "faq": {
+        "title": "FAQ document",
+        "body": "Saved to Vault"
+      }
+    }
+  }
+}

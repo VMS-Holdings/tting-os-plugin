@@ -1,0 +1,13 @@
+{
+  "icon": "hand",
+  "screens": [
+    {
+      "image": "greet",
+      "title": "$t:screens.greet.title",
+      "body": "$t:screens.greet.body"
+    }
+  ],
+  "good": [],
+  "steps": [],
+  "flow": null
+}

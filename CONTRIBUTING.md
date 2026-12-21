@@ -49,7 +49,10 @@
    only from the view. The app's own screens fill the same six slots: see
    [`apps/src/plugins/window/plugin.json`](https://github.com/VMS-Holdings/tting-task-manager/blob/main/apps/src/plugins/window/plugin.json)
    in the tting-task-manager repository.
-9. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
+9. Give the plugin its page in the app: `about/about.json` lists `screens`, `good`, `steps` and `flow`, with every text as
+   `$t:<key>` from `about/<lang>.json`. Sample data must be made up: no real company, person or article. See
+   "The plugin's page" in the [README](./README.md) for the commands.
+10. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
 
 Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.
 Key files and `.env` files are rejected.

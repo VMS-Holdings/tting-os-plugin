@@ -29,6 +29,7 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 ```text
 languages.json            required languages (same list as the tting-task-manager app)
 plugins/<id>/             one plugin: plugin.json · locales/<lang>.json · bin/ · ui/ · skills/ · CHANGELOG.md · build.mjs (optional)
+plugins/<id>/about/       the plugin's page in the app: about.json (what it shows) and <lang>.json (its texts)
 plugins/hello/            the minimal example (Rust); copy it to start a plugin
 registry/public-key.txt   minisign public key of registry.json
 scripts/                  checks, i18n gate, packaging, publishing, registry (Node 22, no dependencies)
@@ -40,12 +41,28 @@ scripts/                  checks, i18n gate, packaging, publishing, registry (No
 | Tag | Assets |
 |---|---|
 | `<id>-v<x.y.z>` | `<id>-<ver>-<platform>.tar.gz` and `.sha256` for each platform in `plugin.json` (`windows-x64`, `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`, or `any`) |
+| `<id>-about-v<n>` | `<id>-about-<lang>.tar.gz` for each language: the texts and pictures of the plugin's page |
 | `registry-v<n>` | `registry.json` and `registry.json.minisig` |
 
 Only the signed registry release is marked Latest, because the app finds it that way. Plugin releases are not. Bump `version` in `plugin.json` to release a plugin; merging to `main` does the rest.
 
 `registry.json` carries this repository's name on GitHub (`repo` and every bundle URL). An app takes a registry and its
 bundles only when that name is the one in its `plugins.repo` setting.
+
+## The plugin's page
+
+The app shows a page for each plugin: its screens, what it is good for, how to use it (kept as **Onboarding** once it is
+installed) and how it works. The pictures are the released plugin itself, run on made-up sample data in all seven languages,
+light and dark.
+
+```bash
+export TTM_APP=../tting-task-manager/apps        # a checkout of the app, for its color tokens and Playwright; needs cwebp and claude
+node scripts/about/make.mjs <id>                 # --lang ko,en for some languages, --keep to reuse the sample data
+node scripts/about/publish.mjs <id>              # releases <id>-about-v<n> and signs a new registry
+```
+
+`scripts/about/<id>.mjs` fills the plugin with `scripts/about/samples/<lang>.json` and takes the pictures `about.json` names.
+A page can change without a new version of the plugin.
 
 ## Commands
 

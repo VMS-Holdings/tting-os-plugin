@@ -161,7 +161,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tbl th .meta { font-weight: 400; font-size: 11px; }
 .tbl td { padding: 6px 12px; height: 40px; border-top: 1px solid var(--line); vertical-align: middle; }
 .tbl tr:first-child td, .tbl tr:has(th) + tr td { border-top: 0; }
-.tbl td.r, .tbl th.r { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl td.r, .tbl th.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl b { font-weight: 600; }
 .tbl tr.sel td { background: var(--selected); }
 .tbl tr.click { cursor: pointer; }

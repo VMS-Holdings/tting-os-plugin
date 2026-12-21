@@ -1,0 +1,76 @@
+{
+  "screens": {
+    "list": {
+      "title": "Lista",
+      "body": "Agrega tus blogs y cada artículo nuevo llegará como un video corto."
+    },
+    "read": {
+      "title": "Lectura",
+      "body": "Lee un resumen y una versión corta."
+    },
+    "video": {
+      "title": "Video",
+      "body": "Un video vertical con lo esencial del artículo, escena por escena."
+    }
+  },
+  "good": {
+    "read": {
+      "title": "Lecturas cortas en tu idioma",
+      "body": "Los artículos en otros idiomas también te llegan en el tuyo."
+    },
+    "video": {
+      "title": "También en video",
+      "body": "Lo esencial, en escenas y con voz. Cada video dura alrededor de un minuto."
+    },
+    "auto": {
+      "title": "Al día sin esfuerzo",
+      "body": "Busca artículos nuevos a la hora que elijas. No tienes que visitar blog por blog."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Agrega un blog",
+      "body": "Pega la dirección de un blog o de un artículo y haz clic en “Añadir”."
+    },
+    "list": {
+      "title": "Elige qué ver",
+      "body": "Los artículos nuevos llegan cada día a las 7:30 de la mañana. Puedes cambiar la hora en los ajustes."
+    },
+    "save": {
+      "title": "Guarda lo que te guste",
+      "body": "“Guardar” conserva el artículo en Vault y “Guardar video” crea un archivo de video."
+    }
+  },
+  "flow": {
+    "from": {
+      "blog": {
+        "title": "Dirección de un blog",
+        "body": "Blogs con RSS"
+      },
+      "post": {
+        "title": "Dirección de un artículo"
+      }
+    },
+    "work": {
+      "check": {
+        "title": "Busca artículos nuevos cada día"
+      },
+      "rewrite": {
+        "title": "Los resume en tu idioma"
+      },
+      "film": {
+        "title": "Crea un video con escenas y voz"
+      }
+    },
+    "to": {
+      "text": {
+        "title": "Texto corto",
+        "body": "Se guarda en Vault"
+      },
+      "video": {
+        "title": "Video vertical de 1 minuto",
+        "body": "Archivo MP4"
+      }
+    }
+  }
+}

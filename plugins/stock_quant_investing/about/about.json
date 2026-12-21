@@ -1,0 +1,92 @@
+{
+  "icon": "chart",
+  "screens": [
+    {
+      "image": "main",
+      "title": "$t:screens.main.title",
+      "body": "$t:screens.main.body"
+    },
+    {
+      "image": "stock",
+      "title": "$t:screens.stock.title",
+      "body": "$t:screens.stock.body"
+    },
+    {
+      "image": "other",
+      "title": "$t:screens.other.title",
+      "body": "$t:screens.other.body"
+    },
+    {
+      "image": "models",
+      "title": "$t:screens.models.title",
+      "body": "$t:screens.models.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-table",
+      "title": "$t:good.table.title",
+      "body": "$t:good.table.body"
+    },
+    {
+      "image": "good-stock",
+      "title": "$t:good.stock.title",
+      "body": "$t:good.stock.body"
+    },
+    {
+      "image": "good-models",
+      "title": "$t:good.models.title",
+      "body": "$t:good.models.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-run",
+      "title": "$t:steps.run.title",
+      "body": "$t:steps.run.body"
+    },
+    {
+      "image": "step-filter",
+      "title": "$t:steps.filter.title",
+      "body": "$t:steps.filter.body"
+    },
+    {
+      "image": "step-stock",
+      "title": "$t:steps.stock.title",
+      "body": "$t:steps.stock.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.naver.title",
+        "body": "$t:flow.from.naver.body"
+      },
+      {
+        "title": "$t:flow.from.yahoo.title",
+        "body": "$t:flow.from.yahoo.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.score.title"
+      },
+      {
+        "title": "$t:flow.work.news.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.paper.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.report.title",
+        "body": "$t:flow.to.report.body"
+      },
+      {
+        "title": "$t:flow.to.returns.title"
+      }
+    ]
+  }
+}

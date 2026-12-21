@@ -1,0 +1,8 @@
+{
+  "screens": {
+    "greet": {
+      "title": "Bonjour",
+      "body": "Entrez votre nom et recevez un petit bonjour."
+    }
+  }
+}

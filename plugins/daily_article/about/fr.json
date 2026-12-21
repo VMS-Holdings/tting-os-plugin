@@ -1,0 +1,76 @@
+{
+  "screens": {
+    "list": {
+      "title": "Liste",
+      "body": "Ajoutez vos blogs : les nouveaux articles arrivent en courtes vidéos."
+    },
+    "read": {
+      "title": "Lecture",
+      "body": "Lisez un résumé et une version courte."
+    },
+    "video": {
+      "title": "Vidéo",
+      "body": "Une vidéo verticale qui présente l’essentiel de l’article, scène par scène."
+    }
+  },
+  "good": {
+    "read": {
+      "title": "Des textes courts, dans votre langue",
+      "body": "Même les articles écrits dans une autre langue sont résumés dans la vôtre."
+    },
+    "video": {
+      "title": "À regarder aussi en vidéo",
+      "body": "L’essentiel est découpé en scènes, avec une voix. Chaque vidéo dure environ une minute."
+    },
+    "auto": {
+      "title": "Chaque jour, automatiquement",
+      "body": "Les nouveaux articles sont recherchés à l’heure choisie. Plus besoin de visiter les blogs un par un."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Ajoutez l’adresse d’un blog",
+      "body": "Collez l’adresse d’un blog ou d’un article, puis cliquez sur « Ajouter »."
+    },
+    "list": {
+      "title": "Choisissez parmi les articles",
+      "body": "Les nouveaux articles arrivent chaque matin à 7 h 30. Vous pouvez changer l’heure dans les réglages."
+    },
+    "save": {
+      "title": "Gardez ce qui vous plaît",
+      "body": "« Enregistrer » garde le texte dans Vault. « Enregistrer la vidéo » crée un fichier vidéo."
+    }
+  },
+  "flow": {
+    "from": {
+      "blog": {
+        "title": "Adresse d’un blog",
+        "body": "Blog avec flux RSS"
+      },
+      "post": {
+        "title": "Adresse d’un article"
+      }
+    },
+    "work": {
+      "check": {
+        "title": "Cherche les nouveaux articles chaque jour"
+      },
+      "rewrite": {
+        "title": "Les réécrit en court, dans votre langue"
+      },
+      "film": {
+        "title": "Crée une vidéo avec scènes et voix"
+      }
+    },
+    "to": {
+      "text": {
+        "title": "Texte court",
+        "body": "Enregistré dans Vault"
+      },
+      "video": {
+        "title": "Vidéo verticale d’une minute",
+        "body": "Fichier MP4"
+      }
+    }
+  }
+}
