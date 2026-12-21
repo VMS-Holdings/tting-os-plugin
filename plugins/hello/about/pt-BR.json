@@ -4,5 +4,11 @@
       "title": "Saudação",
       "body": "Digite seu nome e receba um olá."
     }
+  },
+  "steps": {
+    "greet": {
+      "title": "Digite um nome e clique em “Enviar”",
+      "body": "As saudações enviadas aparecem abaixo."
+    }
   }
 }

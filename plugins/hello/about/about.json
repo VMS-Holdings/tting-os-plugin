@@ -8,6 +8,12 @@
     }
   ],
   "good": [],
-  "steps": [],
+  "steps": [
+    {
+      "image": "greet",
+      "title": "$t:steps.greet.title",
+      "body": "$t:steps.greet.body"
+    }
+  ],
   "flow": null
 }
