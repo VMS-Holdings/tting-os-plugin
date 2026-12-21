@@ -99,6 +99,22 @@ fn indexes_only_changed_files_and_drops_removed_ones() {
 }
 
 #[test]
+fn search_finds_japanese_and_chinese_paragraphs() {
+    let (app, vault, _) = app_with_vault("unspaced");
+    let sc = vault_scope(&app);
+    fs::write(vault.join("CS/정책/配送.md"), "# 配送\n\n## お届け\n\nご決済の翌営業日に出荷します。\n\n## 遅延\n\n配送が遅れたご注文には、300円分のクーポンを差し上げます。\n").unwrap();
+    fs::write(vault.join("CS/정책/说明.md"), "# 说明\n\n## 时间\n\n付款后的下一个工作日发货。\n\n## 延误\n\n延误的订单将赠送一张15元优惠券。\n").unwrap();
+    app.run_index(None, false);
+    let best = |q: &str| {
+        search(&app.store(), q, std::slice::from_ref(&sc.id), 5).0[0]
+            .text
+            .clone()
+    };
+    assert!(best("配送が遅れたとき、お客様にはどう対応しますか?").contains("300円"));
+    assert!(best("配送延误时,我们会为客户做些什么?").contains("15元"));
+}
+
+#[test]
 fn search_finds_korean_paragraphs_with_particles() {
     let (app, _, _) = app_with_vault("search");
     let sc = vault_scope(&app);

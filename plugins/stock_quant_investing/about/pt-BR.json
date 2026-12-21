@@ -1,0 +1,80 @@
+{
+  "screens": {
+    "main": {
+      "title": "EUA",
+      "body": "As ações americanas de maior valor de mercado recebem uma nota com base em seis sinais."
+    },
+    "stock": {
+      "title": "Ação",
+      "body": "Veja o motivo da nota junto com as notícias relacionadas."
+    },
+    "other": {
+      "title": "Coreia",
+      "body": "Acompanhe as ações coreanas do mesmo jeito."
+    },
+    "models": {
+      "title": "Simulação",
+      "body": "Modelos quantitativos compram e vendem com dinheiro virtual. Nenhuma ordem real é enviada."
+    }
+  },
+  "good": {
+    "table": {
+      "title": "Seis sinais em uma só tabela",
+      "body": "Análise técnica, fundamentos, quant, fluxo de investidores, notícias e força relativa em uma única linha."
+    },
+    "stock": {
+      "title": "Toda nota tem um motivo",
+      "body": "Clique em uma ação para ver quais números formaram a nota."
+    },
+    "models": {
+      "title": "Teste sem gastar dinheiro",
+      "body": "Cada modelo compra e vende com dinheiro virtual, e você compara o rendimento em 2 semanas."
+    }
+  },
+  "steps": {
+    "run": {
+      "title": "Escolha o mercado e execute",
+      "body": "Escolha entre EUA e Coreia e clique em “Executar agora”. Depois disso, a análise roda sozinha após o fechamento do mercado."
+    },
+    "filter": {
+      "title": "Filtre só as ações em alta",
+      "body": "Veja as ações separadas em “Altistas”, “Baixistas” e “Acompanhadas”."
+    },
+    "stock": {
+      "title": "Clique em uma ação para ver o motivo",
+      "body": "Clique em “Acompanhar” para reunir as ações que te interessam."
+    }
+  },
+  "flow": {
+    "from": {
+      "naver": {
+        "title": "Naver Finance",
+        "body": "Cotações, fluxo de investidores e notícias da Coreia"
+      },
+      "yahoo": {
+        "title": "Yahoo Finance",
+        "body": "Cotações e notícias dos EUA"
+      }
+    },
+    "work": {
+      "score": {
+        "title": "Dá notas com base em seis sinais"
+      },
+      "news": {
+        "title": "Resume as notícias"
+      },
+      "paper": {
+        "title": "Os modelos simulam investimentos"
+      }
+    },
+    "to": {
+      "report": {
+        "title": "Relatório diário de ações",
+        "body": "Salvo no Vault"
+      },
+      "returns": {
+        "title": "Rendimento por modelo"
+      }
+    }
+  }
+}

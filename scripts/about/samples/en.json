@@ -1,0 +1,134 @@
+{
+ "customer_service": {
+  "file": "December customer inquiries.csv",
+  "object": "Customer inquiries",
+  "columns": {
+   "id": "Ticket",
+   "at": "Received",
+   "first": "First reply",
+   "channel": "Channel",
+   "type": "Type",
+   "region": "Region",
+   "status": "Status",
+   "wait": "Wait (min)",
+   "score": "Rating",
+   "text": "Message"
+  },
+  "channels": [
+   "Chat",
+   "Email",
+   "Phone",
+   "Forum"
+  ],
+  "regions": [
+   "Northeast",
+   "South",
+   "Midwest",
+   "West Coast",
+   "Alaska & Hawaii"
+  ],
+  "open": "Open",
+  "done": "Resolved",
+  "types": [
+   "Shipping",
+   "Exchange",
+   "Refund",
+   "Product",
+   "Payment"
+  ],
+  "texts": [
+   [
+    "I ordered five days ago and it still says preparing to ship.",
+    "The tracking hasn't updated since the day before yesterday. When will it get here?",
+    "The driver said it would be left at my door, but there's nothing there.",
+    "My delivery date has changed twice now. Could you look into it?"
+   ],
+   [
+    "It runs small, so I'd like to exchange it for the next size up.",
+    "The color looks different from the photos. Can I swap it for another one?",
+    "I requested an exchange. When will someone pick up the original?"
+   ],
+   [
+    "I still haven't gotten the refund for the item I returned.",
+    "How many days does it take for a refund to show up on my card?",
+    "If I used a coupon, do I still get a full refund?"
+   ],
+   [
+    "Is this fabric machine washable?",
+    "When will the sold-out items be back in stock?",
+    "Do you offer gift wrapping?"
+   ],
+   [
+    "I think I was charged twice. Can you please check?",
+    "My store credit wasn't applied at checkout."
+   ]
+  ],
+  "metrics": {
+   "count": {
+    "name": "Inquiries received",
+    "unit": ""
+   },
+   "open": {
+    "name": "Open inquiries",
+    "unit": ""
+   },
+   "wait": {
+    "name": "Time to first reply",
+    "unit": "min"
+   },
+   "slow": {
+    "name": "Longest waits (top 5%)",
+    "unit": "min"
+   },
+   "fast": {
+    "name": "Answered within 30 minutes",
+    "unit": "%"
+   },
+   "score": {
+    "name": "Average rating",
+    "unit": ""
+   }
+  },
+  "rules": {
+   "spike": "When shipping inquiries suddenly spike",
+   "slow": "When a first reply takes over 30 minutes",
+   "weekly": "Weekly inquiry report"
+  },
+  "docs": [
+   {
+    "name": "Shipping guide.md",
+    "text": "# Shipping guide\n\n## Delivery times\n\nOrders ship the next business day after payment and arrive within 1–2 days of shipping. Alaska and Hawaii take an extra 1–2 days.\n\n## When a delivery is late\n\nIf an order hasn't arrived within 3 business days of shipping, we contact the customer first, without waiting to be asked. Customers with late orders get a $3 coupon.\n\n## Lost packages\n\nIf an order is marked as delivered but the customer doesn't have it, we check with the carrier. If it can't be found within 2 business days, we send a replacement.\n"
+   },
+   {
+    "name": "Exchange and refund policy.md",
+    "text": "# Exchange and refund policy\n\n## Time limits\n\nRequests must be made within 7 days of delivery. If there is a problem with the item, requests can be made within 30 days.\n\n## How long refunds take\n\nWe submit the card refund within 2 business days of the item reaching our warehouse. The card company then takes another 3–5 business days to process it.\n\n## Orders with a coupon\n\nWe refund the amount actually paid after the coupon, and return the coupon to the customer's account if it hasn't expired.\n"
+   },
+   {
+    "name": "Support response standards.md",
+    "text": "# Support response standards\n\n## First reply\n\nWe send a first reply within 10 minutes on chat, 2 hours by email, and 4 hours on the forum.\n\n## When to escalate\n\nIf we get more than 20 inquiries about the same issue in one day, we notify the team lead right away.\n"
+   }
+  ],
+  "question": "What do we do for customers when a delivery is late?"
+ },
+ "daily_article": {
+  "team": "Small Team Journal",
+  "kitchen": "Kitchen Experiments"
+ },
+ "stock_quant_investing": {
+  "publisher": "Sample News",
+  "headlines": [
+   "{name} Q3 revenue climbs 12%",
+   "{name} opens new plant, doubling output",
+   "Analysts expect another strong quarter for {name} in Q4",
+   "{name} signs five-year supply deal"
+  ],
+  "summary": "{name} grew its third-quarter revenue by 12%, and its new plant is now up and running. It also signed a new long-term supply deal."
+ },
+ "hello": {
+  "names": [
+   "Emma",
+   "Sky",
+   "World"
+  ]
+ }
+}

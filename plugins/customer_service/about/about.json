@@ -1,0 +1,104 @@
+{
+  "icon": "headset",
+  "screens": [
+    {
+      "image": "now",
+      "title": "$t:screens.now.title",
+      "body": "$t:screens.now.body"
+    },
+    {
+      "image": "why",
+      "title": "$t:screens.why.title",
+      "body": "$t:screens.why.body"
+    },
+    {
+      "image": "act",
+      "title": "$t:screens.act.title",
+      "body": "$t:screens.act.body"
+    },
+    {
+      "image": "doc",
+      "title": "$t:screens.doc.title",
+      "body": "$t:screens.doc.body"
+    },
+    {
+      "image": "metrics",
+      "title": "$t:screens.metrics.title",
+      "body": "$t:screens.metrics.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-check",
+      "title": "$t:good.check.title",
+      "body": "$t:good.check.body"
+    },
+    {
+      "image": "good-why",
+      "title": "$t:good.why.title",
+      "body": "$t:good.why.body"
+    },
+    {
+      "image": "good-act",
+      "title": "$t:good.act.title",
+      "body": "$t:good.act.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-file",
+      "title": "$t:steps.file.title",
+      "body": "$t:steps.file.body"
+    },
+    {
+      "image": "step-metrics",
+      "title": "$t:steps.metrics.title",
+      "body": "$t:steps.metrics.body"
+    },
+    {
+      "image": "step-task",
+      "title": "$t:steps.task.title",
+      "body": "$t:steps.task.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.file.title",
+        "body": "$t:flow.from.file.body"
+      },
+      {
+        "title": "$t:flow.from.db.title",
+        "body": "$t:flow.from.db.body"
+      },
+      {
+        "title": "$t:flow.from.docs.title",
+        "body": "$t:flow.from.docs.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.count.title"
+      },
+      {
+        "title": "$t:flow.work.watch.title"
+      },
+      {
+        "title": "$t:flow.work.advise.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.task.title"
+      },
+      {
+        "title": "$t:flow.to.slack.title"
+      },
+      {
+        "title": "$t:flow.to.faq.title",
+        "body": "$t:flow.to.faq.body"
+      }
+    ]
+  }
+}

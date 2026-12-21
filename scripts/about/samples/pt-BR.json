@@ -1,0 +1,134 @@
+{
+ "customer_service": {
+  "file": "Atendimentos de dezembro.csv",
+  "object": "Atendimentos",
+  "columns": {
+   "id": "Protocolo",
+   "at": "Recebido em",
+   "first": "1ª resposta em",
+   "channel": "Canal",
+   "type": "Tipo",
+   "region": "Região",
+   "status": "Status",
+   "wait": "Espera (min)",
+   "score": "Nota",
+   "text": "Mensagem"
+  },
+  "channels": [
+   "Chat",
+   "E-mail",
+   "Telefone",
+   "Fórum"
+  ],
+  "regions": [
+   "Sudeste",
+   "Sul",
+   "Nordeste",
+   "Centro-Oeste",
+   "Norte"
+  ],
+  "open": "Em andamento",
+  "done": "Concluído",
+  "types": [
+   "Entrega",
+   "Troca",
+   "Reembolso",
+   "Produto",
+   "Pagamento"
+  ],
+  "texts": [
+   [
+    "Já faz cinco dias que fiz o pedido e ele ainda está em preparação.",
+    "O rastreio está parado desde anteontem. Quando chega?",
+    "Disseram que iam deixar na porta, mas o produto não está lá.",
+    "A previsão de entrega já mudou duas vezes. Podem verificar, por favor?"
+   ],
+   [
+    "Ficou pequeno, quero trocar por um tamanho maior.",
+    "A cor é diferente da que aparece na tela. Dá para trocar por outra?",
+    "Pedi a troca, mas quando vêm buscar o produto?"
+   ],
+   [
+    "Devolvi o produto e o reembolso ainda não caiu.",
+    "Quantos dias leva o estorno no cartão?",
+    "Usei um cupom no pedido. O reembolso é integral?"
+   ],
+   [
+    "Esse tecido pode ir na máquina de lavar?",
+    "Quando o produto esgotado volta ao estoque?",
+    "Vocês fazem embalagem para presente?"
+   ],
+   [
+    "Acho que fui cobrado duas vezes. Podem verificar?",
+    "Meu cashback não foi aplicado no pagamento."
+   ]
+  ],
+  "metrics": {
+   "count": {
+    "name": "Atendimentos recebidos",
+    "unit": ""
+   },
+   "open": {
+    "name": "Atendimentos em andamento",
+    "unit": ""
+   },
+   "wait": {
+    "name": "Tempo até a primeira resposta",
+    "unit": "min"
+   },
+   "slow": {
+    "name": "Esperas mais longas (5% maiores)",
+    "unit": "min"
+   },
+   "fast": {
+    "name": "Respondidos em até 30 minutos",
+    "unit": "%"
+   },
+   "score": {
+    "name": "Satisfação média",
+    "unit": ""
+   }
+  },
+  "rules": {
+   "spike": "Se as mensagens sobre entrega aumentarem de repente",
+   "slow": "Se a primeira resposta passar de 30 minutos",
+   "weekly": "Relatório semanal de atendimento"
+  },
+  "docs": [
+   {
+    "name": "Guia de entrega.md",
+    "text": "# Guia de entrega\n\n## Prazo de entrega\n\nO pedido é despachado no dia útil seguinte ao pagamento e chega em 1 a 2 dias após o envio. Para o Centro-Oeste e o Norte, o prazo é de 1 a 2 dias a mais.\n\n## Quando a entrega atrasa\n\nSe o pedido não chegar em até 3 dias úteis após o envio, entramos em contato com o cliente antes mesmo que ele precise pedir. Pedidos atrasados ganham um cupom de R$ 15.\n\n## Extravio\n\nSe o pedido constar como entregue, mas o produto não estiver no local, verificamos com a transportadora. Se ele não for encontrado em até 2 dias úteis, enviamos um novo.\n"
+   },
+   {
+    "name": "Política de troca e reembolso.md",
+    "text": "# Política de troca e reembolso\n\n## Prazo\n\nA solicitação deve ser feita em até 7 dias após o recebimento. Se o produto tiver defeito, o prazo é de 30 dias.\n\n## Quanto tempo leva o reembolso\n\nSolicitamos o estorno no cartão em até 2 dias úteis após a chegada do produto ao nosso estoque. A operadora do cartão leva mais 3 a 5 dias úteis para processar.\n\n## Pedidos com cupom\n\nReembolsamos o valor efetivamente pago, já descontado o cupom. Se o cupom ainda estiver na validade, ele volta para a conta do cliente.\n"
+   },
+   {
+    "name": "Padrões de atendimento.md",
+    "text": "# Padrões de atendimento\n\n## Primeira resposta\n\nEnviamos a primeira resposta em até 10 minutos no chat, 2 horas no e-mail e 4 horas no fórum.\n\n## Quando encaminhar\n\nSe a mesma dúvida ou reclamação aparecer mais de 20 vezes em um dia, avisamos imediatamente o líder da equipe responsável.\n"
+   }
+  ],
+  "question": "O que fazemos pelo cliente quando a entrega atrasa?"
+ },
+ "daily_article": {
+  "team": "Diário de uma equipe pequena",
+  "kitchen": "Caderno de testes na cozinha"
+ },
+ "stock_quant_investing": {
+  "publisher": "Notícias de Exemplo",
+  "headlines": [
+   "Receita de {name} cresce 12% no 3º trimestre",
+   "{name} inaugura nova fábrica e dobra a produção",
+   "Analistas: “{name} também terá um bom 4º trimestre”",
+   "{name} fecha contrato de fornecimento de cinco anos"
+  ],
+  "summary": "A receita de {name} cresceu 12% no terceiro trimestre, e a nova fábrica já começou a operar. A empresa também fechou um novo contrato de fornecimento de longo prazo."
+ },
+ "hello": {
+  "names": [
+   "Ana",
+   "João",
+   "Mundo"
+  ]
+ }
+}

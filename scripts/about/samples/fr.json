@@ -1,0 +1,134 @@
+{
+ "customer_service": {
+  "file": "Demandes clients décembre.csv",
+  "object": "Demandes clients",
+  "columns": {
+   "id": "N°",
+   "at": "Reçue le",
+   "first": "1re réponse le",
+   "channel": "Canal",
+   "type": "Motif",
+   "region": "Région",
+   "status": "Statut",
+   "wait": "Attente (min)",
+   "score": "Note",
+   "text": "Message"
+  },
+  "channels": [
+   "Chat",
+   "E-mail",
+   "Téléphone",
+   "Forum"
+  ],
+  "regions": [
+   "Île-de-France",
+   "Nouvelle-Aquitaine",
+   "Auvergne-Rhône-Alpes",
+   "Bretagne",
+   "Corse"
+  ],
+  "open": "En cours",
+  "done": "Terminée",
+  "types": [
+   "Livraison",
+   "Échange",
+   "Remboursement",
+   "Produit",
+   "Paiement"
+  ],
+  "texts": [
+   [
+    "J’ai commandé il y a cinq jours et ma commande est toujours en préparation.",
+    "Le suivi de mon colis n’a pas bougé depuis avant-hier. Quand va-t-il arriver ?",
+    "Le livreur devait laisser le colis devant ma porte, mais il n’y a rien.",
+    "La date de livraison a déjà changé deux fois. Pouvez-vous vérifier, s’il vous plaît ?"
+   ],
+   [
+    "C’est trop petit, je voudrais échanger contre la taille au-dessus.",
+    "La couleur ne correspond pas à celle affichée à l’écran. Puis-je en choisir une autre ?",
+    "J’ai demandé un échange. Quand passerez-vous récupérer le colis ?"
+   ],
+   [
+    "J’ai renvoyé mon article, mais je n’ai toujours pas été remboursé.",
+    "Combien de jours faut-il pour être recrédité sur ma carte ?",
+    "Une commande passée avec un bon de réduction est-elle remboursée en totalité ?"
+   ],
+   [
+    "Est-ce que ce tissu passe en machine ?",
+    "Quand l’article en rupture de stock sera-t-il de nouveau disponible ?",
+    "Proposez-vous des emballages cadeaux ?"
+   ],
+   [
+    "Je crois avoir été débité deux fois. Pouvez-vous vérifier ?",
+    "Mes points de fidélité n’ont pas été déduits au moment du paiement."
+   ]
+  ],
+  "metrics": {
+   "count": {
+    "name": "Demandes reçues",
+    "unit": ""
+   },
+   "open": {
+    "name": "Demandes en cours",
+    "unit": ""
+   },
+   "wait": {
+    "name": "Délai de première réponse",
+    "unit": "min"
+   },
+   "slow": {
+    "name": "Attentes les plus longues (5 % des demandes)",
+    "unit": "min"
+   },
+   "fast": {
+    "name": "Réponses en moins de 30 minutes",
+    "unit": "%"
+   },
+   "score": {
+    "name": "Satisfaction moyenne",
+    "unit": ""
+   }
+  },
+  "rules": {
+   "spike": "Si les demandes sur la livraison augmentent d’un coup",
+   "slow": "Si la première réponse dépasse 30 minutes",
+   "weekly": "Bilan hebdomadaire des demandes"
+  },
+  "docs": [
+   {
+    "name": "Informations de livraison.md",
+    "text": "# Informations de livraison\n\n## Délais de livraison\n\nLes commandes sont expédiées le jour ouvré suivant le paiement et arrivent 1 à 2 jours après l’expédition. Pour la Corse, comptez 1 à 2 jours de plus.\n\n## En cas de retard\n\nSi le colis n’est pas arrivé 3 jours ouvrés après l’expédition, nous contactons le client sans attendre qu’il se manifeste. Pour toute commande en retard, nous lui offrons un bon de réduction de 3 €.\n\n## Colis perdu\n\nSi le colis est indiqué comme livré mais reste introuvable, nous interrogeons le transporteur. S’il n’est pas retrouvé sous 2 jours ouvrés, nous renvoyons un nouvel article.\n"
+   },
+   {
+    "name": "Échanges et remboursements.md",
+    "text": "# Échanges et remboursements\n\n## Délais\n\nLa demande doit être faite dans les 7 jours suivant la réception. Si l’article présente un défaut, ce délai est porté à 30 jours.\n\n## Délai de remboursement\n\nNous demandons le remboursement sur la carte dans les 2 jours ouvrés suivant l’arrivée de l’article à l’entrepôt. La banque met ensuite 3 à 5 jours ouvrés pour traiter l’opération.\n\n## Commandes avec bon de réduction\n\nNous remboursons le montant réellement payé, hors bon de réduction. Si le bon est encore valable, il est recrédité sur le compte du client.\n"
+   },
+   {
+    "name": "Règles de réponse aux demandes.md",
+    "text": "# Règles de réponse aux demandes\n\n## Première réponse\n\nNous envoyons une première réponse en 10 minutes par chat, en 2 heures par e-mail et en 4 heures sur le forum.\n\n## Quand faire remonter\n\nSi la même demande revient plus de 20 fois dans la journée, il faut prévenir immédiatement le responsable d’équipe concerné.\n"
+   }
+  ],
+  "question": "Que fait-on pour le client quand une livraison a du retard ?"
+ },
+ "daily_article": {
+  "team": "Journal d’une petite équipe",
+  "kitchen": "Carnet d’essais en cuisine"
+ },
+ "stock_quant_investing": {
+  "publisher": "Actu Exemple",
+  "headlines": [
+   "{name} : chiffre d’affaires en hausse de 12 % au 3e trimestre",
+   "{name} ouvre une nouvelle usine et double sa production",
+   "{name} : les analystes misent aussi sur un bon 4e trimestre",
+   "{name} signe un contrat de fourniture de cinq ans"
+  ],
+  "summary": "Le chiffre d’affaires de {name} a progressé de 12 % au 3e trimestre et sa nouvelle usine a commencé à tourner. Un contrat de fourniture de longue durée vient aussi d’être signé."
+ },
+ "hello": {
+  "names": [
+   "Camille",
+   "Louis",
+   "le monde"
+  ]
+ }
+}

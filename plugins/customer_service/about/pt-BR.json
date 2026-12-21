@@ -1,0 +1,91 @@
+{
+  "screens": {
+    "now": {
+      "title": "Visão geral",
+      "body": "Veja os indicadores e o que precisa de atenção em uma só tela."
+    },
+    "why": {
+      "title": "Análise",
+      "body": "Entenda por que os números mudaram, por tipo, região e canal."
+    },
+    "act": {
+      "title": "Resposta",
+      "body": "Receba uma sugestão para cada alerta e transforme em tarefa."
+    },
+    "doc": {
+      "title": "Documentos",
+      "body": "Pergunte aos documentos de regras e receba a resposta com o trecho de origem."
+    },
+    "metrics": {
+      "title": "Dados",
+      "body": "Crie e ajuste seus próprios indicadores."
+    }
+  },
+  "good": {
+    "check": {
+      "title": "O que importa vem primeiro",
+      "body": "Números fora do normal aparecem no topo. Você não precisa abrir tabela por tabela."
+    },
+    "why": {
+      "title": "Você vê por que mudou",
+      "body": "Mostra o que aumentou e quanto, do maior para o menor."
+    },
+    "act": {
+      "title": "Sugestões viram tarefas",
+      "body": "As tarefas são escritas com base nos indicadores e nos documentos de regras."
+    }
+  },
+  "steps": {
+    "file": {
+      "title": "Adicione os dados de atendimento",
+      "body": "Arraste um arquivo CSV ou Excel. Você também pode conectar um link de CSV ou o Postgres."
+    },
+    "metrics": {
+      "title": "Escolha os indicadores",
+      "body": "A IA analisa os dados e sugere indicadores. Adicione só os que precisar."
+    },
+    "task": {
+      "title": "Transforme a sugestão em tarefa",
+      "body": "Clique em “Criar tarefa” e a sugestão vira uma tarefa, já com todas as etapas."
+    }
+  },
+  "flow": {
+    "from": {
+      "file": {
+        "title": "Arquivo de atendimentos",
+        "body": "CSV, Excel"
+      },
+      "db": {
+        "title": "Banco de dados",
+        "body": "Postgres"
+      },
+      "docs": {
+        "title": "Documentos de regras",
+        "body": "Pasta ou arquivo"
+      }
+    },
+    "work": {
+      "count": {
+        "title": "Calcula os indicadores"
+      },
+      "watch": {
+        "title": "Avisa quando algo sai do normal"
+      },
+      "advise": {
+        "title": "Explica o motivo e sugere o que fazer"
+      }
+    },
+    "to": {
+      "task": {
+        "title": "Tarefas"
+      },
+      "slack": {
+        "title": "Alerta no Slack"
+      },
+      "faq": {
+        "title": "Documento de FAQ",
+        "body": "Salvo no Vault"
+      }
+    }
+  }
+}

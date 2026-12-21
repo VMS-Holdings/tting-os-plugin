@@ -126,7 +126,47 @@ fn stem(word: &str) -> String {
     w
 }
 
-/// Search words of a question, at most 12. Korean and other CJK words need 2 characters, others 3.
+fn han(c: char) -> bool {
+    ('\u{4E00}'..='\u{9FFF}').contains(&c)
+}
+
+fn hiragana(c: char) -> bool {
+    ('\u{3040}'..='\u{309F}').contains(&c)
+}
+
+fn katakana(c: char) -> bool {
+    ('\u{30A0}'..='\u{30FF}').contains(&c)
+}
+
+/// Japanese and Chinese are written without spaces, so a whole clause arrives as one word: kanji and hanzi are
+/// looked up two at a time, katakana words whole, and hiragana (particles and endings) only behind a single kanji.
+fn unspaced(word: &str) -> Vec<String> {
+    let chars: Vec<char> = word.chars().collect();
+    let kind = |c: char| match c {
+        c if han(c) => 0,
+        c if katakana(c) => 1,
+        c if hiragana(c) => 2,
+        _ => 3,
+    };
+    let mut out = vec![];
+    let mut at = 0;
+    for run in chars.chunk_by(|a, b| kind(*a) == kind(*b)) {
+        let next = chars.get(at + run.len());
+        match (kind(run[0]), run.len()) {
+            (0, 1) => out.extend(
+                next.filter(|c| hiragana(**c))
+                    .map(|c| format!("{}{c}", run[0])),
+            ),
+            (0, _) => out.extend(run.windows(2).map(|w| w.iter().collect())),
+            (2, _) if run.len() < chars.len() => {}
+            _ => out.push(run.iter().collect()),
+        }
+        at += run.len();
+    }
+    out
+}
+
+/// Search words of a question, at most 24. Korean and other CJK words need 2 characters, others 3.
 pub fn terms(q: &str) -> Vec<String> {
     let lower = q.to_lowercase();
     let mut out: Vec<String> = vec![];
@@ -134,22 +174,20 @@ pub fn terms(q: &str) -> Vec<String> {
         if word.is_empty() || STOPWORDS.contains(&word) {
             continue;
         }
-        let w = stem(word);
-        let n = w.chars().count();
-        let min = if w.chars().any(cjk) { 2 } else { 3 };
-        if n < min
-            || STOPWORDS.contains(&w.as_str())
-            || w.chars().all(|c| c.is_ascii_digit()) && n < 2
-        {
-            continue;
-        }
-        if !out.contains(&w) {
-            out.push(w);
-        }
-        if out.len() >= 12 {
-            break;
+        let words = if word.chars().any(|c| cjk(c) && !hangul(c)) {
+            unspaced(word)
+        } else {
+            vec![stem(word)]
+        };
+        for w in words {
+            let n = w.chars().count();
+            let min = if w.chars().any(cjk) { 2 } else { 3 };
+            if n >= min && !STOPWORDS.contains(&w.as_str()) && !out.contains(&w) {
+                out.push(w);
+            }
         }
     }
+    out.truncate(24);
     out
 }
 
@@ -239,6 +277,26 @@ mod tests {
             ["해외", "배송", "주문", "30일", "교환"]
         );
         assert!(terms("?? !").is_empty());
+        assert_eq!(terms("12 345"), ["345"]);
+    }
+
+    #[test]
+    fn questions_without_spaces_are_cut_into_words() {
+        assert_eq!(
+            terms("配送が遅れたとき、お客様にはどう対応しますか?"),
+            ["配送", "遅れ", "客様", "対応"]
+        );
+        assert_eq!(
+            terms("クーポンを使った注文の返金"),
+            ["クーポン", "使っ", "注文", "返金"]
+        );
+        assert_eq!(
+            terms("配送延误时,会送优惠券吗?"),
+            [
+                "配送", "送延", "延误", "误时", "会送", "送优", "优惠", "惠券", "券吗"
+            ]
+        );
+        assert_eq!(terms("おまけ"), ["おまけ"]);
     }
 
     #[test]

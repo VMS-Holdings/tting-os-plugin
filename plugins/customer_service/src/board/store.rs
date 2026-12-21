@@ -84,6 +84,19 @@ impl Store {
             .map_err(err)
     }
 
+    /// Inserts only while the table is empty, in one statement: screens that open together make one document.
+    pub fn put_first<T: Serialize>(&self, docs: Docs, id: &str, doc: &T) -> Result<(), String> {
+        let text = serde_json::to_string(doc).map_err(err)?;
+        let t = docs.table();
+        self.conn()?
+            .execute(
+                &format!("INSERT INTO {t} (id, pos, data) SELECT ?1, 1, ?2 WHERE NOT EXISTS (SELECT 1 FROM {t})"),
+                params![id, text],
+            )
+            .map(|_| ())
+            .map_err(err)
+    }
+
     /// Inserts right after `after` (a duplicate sits next to its original).
     pub fn put_after<T: Serialize>(
         &self,
@@ -214,6 +227,23 @@ mod tests {
         ));
         let _ = fs::remove_dir_all(&dir);
         let s = Store::new(&dir, &dir.join("t.sqlite"));
+        std::thread::scope(|all| {
+            for _ in 0..8 {
+                all.spawn(|| {
+                    s.put_first(
+                        Docs::Dashboards,
+                        &crate::util::new_id(),
+                        &json!({ "id": "a" }),
+                    )
+                    .unwrap()
+                });
+            }
+        });
+        assert_eq!(s.list::<Value>(Docs::Dashboards).len(), 1);
+        s.conn()
+            .unwrap()
+            .execute("DELETE FROM dashboards", [])
+            .unwrap();
         s.put(Docs::Dashboards, "a", &json!({ "id": "a" })).unwrap();
         s.put(Docs::Dashboards, "b", &json!({ "id": "b" })).unwrap();
         s.put_after(Docs::Dashboards, "c", &json!({ "id": "c" }), "a")

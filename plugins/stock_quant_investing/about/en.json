@@ -1,0 +1,80 @@
+{
+  "screens": {
+    "main": {
+      "title": "US",
+      "body": "See the largest US stocks by market cap, scored on six signals."
+    },
+    "stock": {
+      "title": "Stock",
+      "body": "See the reasons behind a score alongside related news."
+    },
+    "other": {
+      "title": "Korea",
+      "body": "See Korean stocks scored the same way."
+    },
+    "models": {
+      "title": "Paper trading",
+      "body": "Quant models buy and sell with virtual money. No real orders are placed."
+    }
+  },
+  "good": {
+    "table": {
+      "title": "Six signals in one table",
+      "body": "See technicals, fundamentals, quant, money flow, news, and relative strength in a single row."
+    },
+    "stock": {
+      "title": "A reason for every score",
+      "body": "Click a stock to see the numbers behind its score."
+    },
+    "models": {
+      "title": "Test without spending money",
+      "body": "Each model trades with virtual money, so you can compare their two-week returns."
+    }
+  },
+  "steps": {
+    "run": {
+      "title": "Choose a market and run",
+      "body": "Choose US or Korea and click “Run now”. After that, it runs automatically when the market closes."
+    },
+    "filter": {
+      "title": "Filter for bullish stocks",
+      "body": "Switch between “Bullish”, “Bearish”, and “Watchlist”."
+    },
+    "stock": {
+      "title": "Click a stock to see why",
+      "body": "Click “Watch” to keep a stock in your watchlist."
+    }
+  },
+  "flow": {
+    "from": {
+      "naver": {
+        "title": "Naver Finance",
+        "body": "Korean prices, money flow, and news"
+      },
+      "yahoo": {
+        "title": "Yahoo Finance",
+        "body": "US prices and news"
+      }
+    },
+    "work": {
+      "score": {
+        "title": "Scores stocks on six signals"
+      },
+      "news": {
+        "title": "Summarizes the news"
+      },
+      "paper": {
+        "title": "Models trade with virtual money"
+      }
+    },
+    "to": {
+      "report": {
+        "title": "Daily stock report",
+        "body": "Saved to Vault"
+      },
+      "returns": {
+        "title": "Returns by model"
+      }
+    }
+  }
+}

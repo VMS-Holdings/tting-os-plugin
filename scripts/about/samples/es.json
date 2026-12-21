@@ -1,0 +1,134 @@
+{
+ "customer_service": {
+  "file": "Consultas de clientes diciembre.csv",
+  "object": "Consultas de clientes",
+  "columns": {
+   "id": "Folio",
+   "at": "Recibida",
+   "first": "Primera respuesta",
+   "channel": "Canal",
+   "type": "Tipo",
+   "region": "Región",
+   "status": "Estado",
+   "wait": "Espera (min)",
+   "score": "Satisfacción",
+   "text": "Mensaje"
+  },
+  "channels": [
+   "Chat",
+   "Correo",
+   "Teléfono",
+   "Foro"
+  ],
+  "regions": [
+   "Valle de México",
+   "Norte",
+   "Bajío",
+   "Occidente",
+   "Sureste"
+  ],
+  "open": "En proceso",
+  "done": "Resuelta",
+  "types": [
+   "Envío",
+   "Cambio",
+   "Reembolso",
+   "Producto",
+   "Pago"
+  ],
+  "texts": [
+   [
+    "Hice mi pedido hace cinco días y todavía aparece en preparación.",
+    "El rastreo no se actualiza desde anteayer. ¿Cuándo llega mi paquete?",
+    "Me dijeron que lo dejarían en la puerta, pero no hay nada.",
+    "Ya cambiaron dos veces la fecha de entrega. ¿Pueden revisarlo, por favor?"
+   ],
+   [
+    "Me quedó chico y quiero cambiarlo por una talla más grande.",
+    "El color no es como se ve en pantalla. ¿Puedo cambiarlo por otro?",
+    "Ya solicité el cambio. ¿Cuándo pasan a recoger el paquete?"
+   ],
+   [
+    "Devolví un producto y todavía no recibo el reembolso.",
+    "¿Cuántos días tarda en reflejarse la cancelación en mi tarjeta?",
+    "Si usé un cupón, ¿también me reembolsan el total?"
+   ],
+   [
+    "¿Esta tela se puede lavar en lavadora?",
+    "¿Cuándo vuelven a tener los productos agotados?",
+    "¿Tienen envoltura para regalo?"
+   ],
+   [
+    "Creo que me cobraron dos veces. ¿Pueden revisarlo, por favor?",
+    "Mis puntos no se aplicaron al pagar."
+   ]
+  ],
+  "metrics": {
+   "count": {
+    "name": "Consultas recibidas",
+    "unit": ""
+   },
+   "open": {
+    "name": "Consultas en proceso",
+    "unit": ""
+   },
+   "wait": {
+    "name": "Tiempo hasta la primera respuesta",
+    "unit": "min"
+   },
+   "slow": {
+    "name": "Consultas con mayor espera (5 % superior)",
+    "unit": "min"
+   },
+   "fast": {
+    "name": "Respondidas en menos de 30 minutos",
+    "unit": "%"
+   },
+   "score": {
+    "name": "Satisfacción promedio",
+    "unit": ""
+   }
+  },
+  "rules": {
+   "spike": "Si aumentan de golpe las consultas de envío",
+   "slow": "Si la primera respuesta tarda más de 30 minutos",
+   "weekly": "Informe semanal de consultas"
+  },
+  "docs": [
+   {
+    "name": "Información de envíos.md",
+    "text": "# Información de envíos\n\n## Tiempo de entrega\n\nEnviamos el pedido el día hábil siguiente al pago y llega en 1 o 2 días a partir del envío. En el Sureste tarda 1 o 2 días más.\n\n## Si el envío se retrasa\n\nSi el pedido no llega en los 3 días hábiles posteriores al envío, nos comunicamos con el cliente sin esperar a que lo pida. Por cada pedido retrasado damos un cupón de $50.\n\n## Paquetes perdidos\n\nSi el pedido aparece como entregado pero el cliente no lo tiene, lo verificamos con la paquetería. Si no lo encontramos en 2 días hábiles, enviamos un producto nuevo.\n"
+   },
+   {
+    "name": "Política de cambios y reembolsos.md",
+    "text": "# Política de cambios y reembolsos\n\n## Plazo\n\nLa solicitud se hace dentro de los 7 días posteriores a la entrega. Si el producto tiene algún defecto, el plazo es de 30 días.\n\n## Cuánto tarda el reembolso\n\nSolicitamos la cancelación del cargo a la tarjeta dentro de los 2 días hábiles posteriores a la llegada del producto al almacén. El banco tarda de 3 a 5 días hábiles más en procesarla.\n\n## Pedidos con cupón\n\nReembolsamos el monto que se pagó realmente, sin contar el cupón. Si el cupón sigue vigente, lo devolvemos a la cuenta del cliente.\n"
+   },
+   {
+    "name": "Guía de atención a consultas.md",
+    "text": "# Guía de atención a consultas\n\n## Primera respuesta\n\nEnviamos la primera respuesta en un máximo de 10 minutos por chat, 2 horas por correo y 4 horas en el foro.\n\n## Cuándo escalar\n\nSi la misma consulta se repite más de 20 veces en un día, avisamos de inmediato al responsable del equipo.\n"
+   }
+  ],
+  "question": "¿Qué hacemos por el cliente si su envío se retrasa?"
+ },
+ "daily_article": {
+  "team": "Diario de un equipo pequeño",
+  "kitchen": "Notas de una cocina experimental"
+ },
+ "stock_quant_investing": {
+  "publisher": "Noticias de Muestra",
+  "headlines": [
+   "{name} aumenta 12 % sus ventas en el tercer trimestre",
+   "{name} pone en marcha una nueva planta y duplica su producción",
+   "Analistas prevén otro buen trimestre para {name}",
+   "{name} firma un contrato de suministro a cinco años"
+  ],
+  "summary": "Las ventas de {name} crecieron 12 % en el tercer trimestre y su nueva planta ya está en marcha. Además, firmó un nuevo contrato de suministro a largo plazo."
+ },
+ "hello": {
+  "names": [
+   "Sofía",
+   "Cielo",
+   "Mundo"
+  ]
+ }
+}

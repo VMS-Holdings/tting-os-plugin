@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import { ROOT, languages, pluginIds, readJson, flatten, walk, parseArgs, isMain } from './lib.mjs'
+import { checkAbout } from './about/about.mjs'
 import { parseMessage, signature, requiredPluralCategories } from './icu.mjs'
 
 const UNTRANSLATED_MAX_RATIO = 0.1
@@ -104,6 +105,7 @@ export function checkPlugin(dir, langs) {
     if (words.length) reasons.push(`ui/${f}: static text "${words.slice(0, 3).join(' ')}" — render text from locales instead`)
   }
 
+  reasons.push(...checkAbout(dir, langs))
   return { reasons: [...new Set(reasons)], warnings: [...new Set(warnings)] }
 }
 

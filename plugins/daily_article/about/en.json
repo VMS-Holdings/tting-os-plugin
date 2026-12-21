@@ -1,0 +1,76 @@
+{
+  "screens": {
+    "list": {
+      "title": "List",
+      "body": "Add your favorite blogs, and new posts arrive as short videos."
+    },
+    "read": {
+      "title": "Read",
+      "body": "Read a summary or a short version of the post."
+    },
+    "video": {
+      "title": "Video",
+      "body": "Watch a vertical video that covers the key points scene by scene."
+    }
+  },
+  "good": {
+    "read": {
+      "title": "Short reads in your language",
+      "body": "Posts written in other languages are rewritten in yours."
+    },
+    "video": {
+      "title": "Watch instead of reading",
+      "body": "Key points become scenes with a voice-over. Each video is about a minute long."
+    },
+    "auto": {
+      "title": "New posts every day",
+      "body": "New posts are checked at the time you set, so you don't have to visit each blog."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Add a blog address",
+      "body": "Paste a link to a blog or post and click “Add”."
+    },
+    "list": {
+      "title": "Pick what to read or watch",
+      "body": "New posts arrive every morning at 7:30. You can change the time in settings."
+    },
+    "save": {
+      "title": "Save what you want to keep",
+      "body": "“Save” keeps the post in Vault. “Save video” saves the video as a file."
+    }
+  },
+  "flow": {
+    "from": {
+      "blog": {
+        "title": "Blog address",
+        "body": "Any blog with RSS"
+      },
+      "post": {
+        "title": "Link to a single post"
+      }
+    },
+    "work": {
+      "check": {
+        "title": "Checks for new posts every day"
+      },
+      "rewrite": {
+        "title": "Writes a short version in your language"
+      },
+      "film": {
+        "title": "Makes a video with scenes and a voice-over"
+      }
+    },
+    "to": {
+      "text": {
+        "title": "Short article",
+        "body": "Saved to Vault"
+      },
+      "video": {
+        "title": "One-minute vertical video",
+        "body": "MP4 file"
+      }
+    }
+  }
+}

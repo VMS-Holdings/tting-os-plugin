@@ -1,0 +1,87 @@
+{
+  "icon": "newspaper",
+  "screens": [
+    {
+      "image": "list",
+      "title": "$t:screens.list.title",
+      "body": "$t:screens.list.body"
+    },
+    {
+      "image": "read",
+      "title": "$t:screens.read.title",
+      "body": "$t:screens.read.body"
+    },
+    {
+      "image": "video",
+      "title": "$t:screens.video.title",
+      "body": "$t:screens.video.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-read",
+      "title": "$t:good.read.title",
+      "body": "$t:good.read.body"
+    },
+    {
+      "image": "good-video",
+      "title": "$t:good.video.title",
+      "body": "$t:good.video.body"
+    },
+    {
+      "image": "good-auto",
+      "title": "$t:good.auto.title",
+      "body": "$t:good.auto.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-add",
+      "title": "$t:steps.add.title",
+      "body": "$t:steps.add.body"
+    },
+    {
+      "image": "step-list",
+      "title": "$t:steps.list.title",
+      "body": "$t:steps.list.body"
+    },
+    {
+      "image": "step-save",
+      "title": "$t:steps.save.title",
+      "body": "$t:steps.save.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.blog.title",
+        "body": "$t:flow.from.blog.body"
+      },
+      {
+        "title": "$t:flow.from.post.title"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.check.title"
+      },
+      {
+        "title": "$t:flow.work.rewrite.title",
+        "ai": true
+      },
+      {
+        "title": "$t:flow.work.film.title"
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.text.title",
+        "body": "$t:flow.to.text.body"
+      },
+      {
+        "title": "$t:flow.to.video.title",
+        "body": "$t:flow.to.video.body"
+      }
+    ]
+  }
+}

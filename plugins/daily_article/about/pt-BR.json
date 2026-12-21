@@ -1,0 +1,76 @@
+{
+  "screens": {
+    "list": {
+      "title": "Lista",
+      "body": "Adicione um blog e os novos posts chegam como vídeos curtos."
+    },
+    "read": {
+      "title": "Leitura",
+      "body": "Leia um resumo e uma versão curta do texto."
+    },
+    "video": {
+      "title": "Vídeo",
+      "body": "Um vídeo vertical com os pontos principais do texto, cena a cena."
+    }
+  },
+  "good": {
+    "read": {
+      "title": "Leitura rápida no seu idioma",
+      "body": "Textos em outros idiomas também são resumidos no seu."
+    },
+    "video": {
+      "title": "Dá para assistir também",
+      "body": "Os pontos principais viram cenas com narração. Cada vídeo tem cerca de 1 minuto."
+    },
+    "auto": {
+      "title": "Novidades todo dia, sem esforço",
+      "body": "Os novos posts são verificados no horário que você definir. Não precisa visitar blog por blog."
+    }
+  },
+  "steps": {
+    "add": {
+      "title": "Adicione o endereço do blog",
+      "body": "Cole o link de um blog ou de um post e clique em “Adicionar”."
+    },
+    "list": {
+      "title": "Escolha o que quer ver",
+      "body": "Os novos posts chegam todo dia às 7h30. Você pode mudar o horário nas configurações."
+    },
+    "save": {
+      "title": "Salve o que quiser guardar",
+      "body": "“Salvar” guarda o texto no Vault, e “Salvar vídeo” salva o vídeo como arquivo."
+    }
+  },
+  "flow": {
+    "from": {
+      "blog": {
+        "title": "Endereço do blog",
+        "body": "Blogs com RSS"
+      },
+      "post": {
+        "title": "Link de um post"
+      }
+    },
+    "work": {
+      "check": {
+        "title": "Procura novos posts todo dia"
+      },
+      "rewrite": {
+        "title": "Reescreve em versão curta no seu idioma"
+      },
+      "film": {
+        "title": "Cria um vídeo com cenas e narração"
+      }
+    },
+    "to": {
+      "text": {
+        "title": "Texto curto",
+        "body": "Salvo no Vault"
+      },
+      "video": {
+        "title": "Vídeo vertical de 1 minuto",
+        "body": "Arquivo MP4"
+      }
+    }
+  }
+}

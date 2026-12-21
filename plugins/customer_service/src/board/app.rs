@@ -74,6 +74,18 @@ impl Dl for App {
     }
 }
 
+fn dashboard(name: &str, mut panels: Vec<Panel>) -> Dashboard {
+    layout::normalize(&mut panels, None);
+    let at = now();
+    Dashboard {
+        id: new_id(),
+        name: clip(name, 60),
+        panels,
+        created_at: at.clone(),
+        updated_at: at,
+    }
+}
+
 /// Grain, range and comparison from screen arguments.
 pub struct Period {
     pub grain: String,
@@ -299,7 +311,8 @@ impl App {
         let store = self.store();
         if store.list::<Dashboard>(Docs::Dashboards).is_empty() && !metrics.is_empty() {
             let name = self.messages().t("default.dashboard", &[]);
-            self.make_dashboard(&name, layout::default_panels(&metrics, &objects))?;
+            let d = dashboard(&name, layout::default_panels(&metrics, &objects));
+            store.put_first(Docs::Dashboards, &d.id, &d)?;
         }
         let views: Vec<Value> = store.list(Docs::Views);
         Ok(json!({
@@ -308,16 +321,8 @@ impl App {
         }))
     }
 
-    fn make_dashboard(&self, name: &str, mut panels: Vec<Panel>) -> Result<Dashboard, String> {
-        layout::normalize(&mut panels, None);
-        let at = now();
-        let d = Dashboard {
-            id: new_id(),
-            name: clip(name, 60),
-            panels,
-            created_at: at.clone(),
-            updated_at: at,
-        };
+    fn make_dashboard(&self, name: &str, panels: Vec<Panel>) -> Result<Dashboard, String> {
+        let d = dashboard(name, panels);
         self.store().put(Docs::Dashboards, &d.id, &d)?;
         Ok(d)
     }

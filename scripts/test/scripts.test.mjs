@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cpSync, mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { parseMessage, signature } from '../icu.mjs'
 import { gate, htmlLiterals } from '../i18n-gate.mjs'
@@ -10,6 +10,7 @@ import { verifyPlugin, VIEW_SLOTS, APP_SCOPES, APP_ACTIONS } from '../verify-plu
 import { buildRegistry, comparable, currentRepo } from '../build-registry.mjs'
 import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
+import { aboutOf, images } from '../about/about.mjs'
 import { packagePlugin } from '../package.mjs'
 import { languages, readJson } from '../lib.mjs'
 
@@ -145,6 +146,69 @@ test('registry: repo and asset URLs carry the name of the repository', () => {
   assert.equal(reg.repo, 'o/plugins')
   assert.ok(reg.plugins[0].versions[0].assets.any.url.startsWith('https://github.com/o/plugins/releases/download/'))
   assert.throws(() => build('o/plugins', 'o/elsewhere'), /is not a release of o\/plugins/)
+})
+
+/** A copy of the fixtures where `good` has an introduction. */
+function withAbout(t, change = () => {}) {
+  const pluginsDir = mkdtempSync(join(tmpdir(), 'about-'))
+  t.after(() => rmSync(pluginsDir, { recursive: true, force: true }))
+  cpSync(join(PLUGINS, 'good'), join(pluginsDir, 'good'), { recursive: true })
+  const files = {
+    about: {
+      icon: 'hand',
+      screens: [{ image: 'now', title: '$t:now', body: '$t:now_body' }],
+      good: [],
+      steps: [{ image: 'step-one', title: '$t:one' }],
+      flow: { from: [{ title: '$t:from' }], work: [{ title: '$t:work', ai: true }], to: [] },
+    },
+    ...Object.fromEntries(languages(FIX).required.map((l) => [l, Object.fromEntries(['now', 'now_body', 'one', 'from', 'work'].map((k) => [k, `${k} ${l}`]))])),
+  }
+  change(files)
+  mkdirSync(join(pluginsDir, 'good/about'))
+  for (const [name, body] of Object.entries(files)) writeFileSync(join(pluginsDir, 'good/about', `${name}.json`), JSON.stringify(body))
+  return pluginsDir
+}
+
+test('about: texts come in each language and the pictures are named once', (t) => {
+  const pluginsDir = withAbout(t)
+  assert.deepEqual(gate(['good'], { pluginsDir, root: FIX }).failed, [])
+  const about = aboutOf('good', 'ko', pluginsDir)
+  assert.deepEqual(about.screens, [{ image: 'now', title: 'now ko', body: 'now_body ko' }])
+  assert.deepEqual(about.flow.work, [{ title: 'work ko', ai: true }])
+  assert.deepEqual(images(about), ['cover', 'now', 'step-one'])
+})
+
+test('about: the gate reports a missing language, key and a text written in place', (t) => {
+  const pluginsDir = withAbout(t, (f) => {
+    delete f.ja
+    delete f.ko.work
+    f.fr.old = 'x'
+    f.about.steps[0].title = 'Type a name'
+    f.about.steps[0].image = '../one'
+  })
+  const why = gate(['good'], { pluginsDir, root: FIX }).failed[0].reasons.join('\n')
+  assert.match(why, /missing about\/ja\.json/)
+  assert.match(why, /about\/ko\.json: missing work/)
+  assert.match(why, /about\/fr\.json: unused one, old/)
+  assert.match(why, /"Type a name" must be/)
+  assert.match(why, /bad picture name "\.\.\/one"/)
+})
+
+test('registry: carries the newest introduction that has a pack for every language', () => {
+  const langs = languages(FIX)
+  const pack = (n, lang) => ({ name: `good-about-${lang}.tar.gz`, url: `https://github.com/o/r/releases/download/good-about-v${n}/good-about-${lang}.tar.gz`, size: n, sha256: 'b'.repeat(64) })
+  const build = (...abouts) => buildRegistry({
+    repo: 'o/r', serial: 1, now: '2026-12-21T00:00:00Z', gateResult: gate(['good'], { pluginsDir: PLUGINS, root: FIX }), pluginsDir: PLUGINS, langs,
+    releases: [{ tag: 'good-v0.1.0', assets: [{ name: 'good-0.1.0-any.tar.gz', url: 'https://github.com/o/r/releases/download/good-v0.1.0/good-0.1.0-any.tar.gz', size: 10, sha256: 'a'.repeat(64) }] }, ...abouts],
+    manifestAt: () => readJson(join(PLUGINS, 'good', 'plugin.json')),
+  }).plugins[0].about
+  const whole = (n) => ({ tag: `good-about-v${n}`, assets: langs.required.map((l) => pack(n, l)) })
+  assert.equal(build(), undefined)
+  assert.equal(build({ tag: 'good-about-v1', assets: [pack(1, 'en')] }), undefined)
+  const about = build(whole(9), whole(10), { tag: 'good-about-v11', assets: [pack(11, 'en')] })
+  assert.equal(about.version, 10)
+  assert.deepEqual(Object.keys(about.packs).sort(), [...langs.required].sort())
+  assert.deepEqual(about.packs['pt-BR'], { url: 'https://github.com/o/r/releases/download/good-about-v10/good-about-pt-BR.tar.gz', sha256: 'b'.repeat(64), size: 10 })
 })
 
 test('package: builds a tar.gz with a matching sha256 file', () => {

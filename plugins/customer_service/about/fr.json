@@ -1,0 +1,91 @@
+{
+  "screens": {
+    "now": {
+      "title": "Aperçu",
+      "body": "Les points à vérifier et vos indicateurs, sur un seul écran."
+    },
+    "why": {
+      "title": "Analyse",
+      "body": "Comprenez pourquoi un chiffre a changé, par type, région et canal."
+    },
+    "act": {
+      "title": "Actions",
+      "body": "Chaque alerte vient avec une proposition, à transformer en tâche."
+    },
+    "doc": {
+      "title": "Documents",
+      "body": "Interrogez vos documents internes : la réponse cite les passages utilisés."
+    },
+    "metrics": {
+      "title": "Données",
+      "body": "Créez et modifiez vos propres indicateurs."
+    }
+  },
+  "good": {
+    "check": {
+      "title": "L’essentiel d’abord",
+      "body": "Les chiffres inhabituels s’affichent tout en haut. Plus besoin d’ouvrir les tableaux un par un."
+    },
+    "why": {
+      "title": "Vous voyez pourquoi ça change",
+      "body": "Ce qui a augmenté, et de combien, du plus important au moins important."
+    },
+    "act": {
+      "title": "Les propositions deviennent des tâches",
+      "body": "Les tâches sont rédigées à partir de vos indicateurs et de vos documents internes."
+    }
+  },
+  "steps": {
+    "file": {
+      "title": "Ajoutez vos demandes clients",
+      "body": "Glissez-déposez un fichier CSV ou Excel. Vous pouvez aussi connecter l’adresse d’un CSV ou une base Postgres."
+    },
+    "metrics": {
+      "title": "Choisissez vos indicateurs",
+      "body": "L’IA examine vos données et propose des indicateurs. Ajoutez seulement ceux qu’il vous faut."
+    },
+    "task": {
+      "title": "Transformez la proposition en tâche",
+      "body": "Cliquez sur « Créer une tâche » : toutes les étapes proposées sont reprises dans la tâche."
+    }
+  },
+  "flow": {
+    "from": {
+      "file": {
+        "title": "Fichier de demandes",
+        "body": "CSV, Excel"
+      },
+      "db": {
+        "title": "Base de données",
+        "body": "Postgres"
+      },
+      "docs": {
+        "title": "Documents internes",
+        "body": "Dossier ou fichiers"
+      }
+    },
+    "work": {
+      "count": {
+        "title": "Calcule les indicateurs"
+      },
+      "watch": {
+        "title": "Signale ce qui est inhabituel"
+      },
+      "advise": {
+        "title": "Explique et propose des actions"
+      }
+    },
+    "to": {
+      "task": {
+        "title": "Tâches"
+      },
+      "slack": {
+        "title": "Alerte Slack"
+      },
+      "faq": {
+        "title": "Document FAQ",
+        "body": "Enregistré dans Vault"
+      }
+    }
+  }
+}

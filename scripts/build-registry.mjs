@@ -11,6 +11,9 @@ import { ROOT, languages, pluginIds, readJson, flatten, semverCmp, parseArgs, is
 import { gate } from './i18n-gate.mjs'
 
 const TAG_RE = /^([a-z][a-z0-9_]{1,40})-v(\d+\.\d+\.\d+)$/
+/** The introduction of a plugin is released apart from its bundles: `<id>-about-v<n>`, one pack per language (scripts/about/). */
+const ABOUT_TAG_RE = /^([a-z][a-z0-9_]{1,40})-about-v(\d+)$/
+const ABOUT_ASSET_RE = /^([a-z][a-z0-9_]{1,40})-about-([A-Za-z-]+)\.tar\.gz$/
 const ASSET_RE = /^([a-z][a-z0-9_]{1,40})-(\d+\.\d+\.\d+)-([a-z0-9-]+)\.tar\.gz$/
 
 /** Localized text of a "$t:key" manifest field for every required language. */
@@ -47,6 +50,22 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
     versionsById.get(id).push({ version, manifestVersion: man.manifestVersion, minAppVersion: man.minAppVersion, assets })
   }
 
+  const aboutById = new Map()
+  for (const r of releases) {
+    const t = ABOUT_TAG_RE.exec(r.tag)
+    if (!t) continue
+    const [, id, n] = t
+    const packs = {}
+    for (const a of r.assets) {
+      const m = ABOUT_ASSET_RE.exec(a.name)
+      if (!m || m[1] !== id || !a.sha256) continue
+      if (!a.url.startsWith(downloads)) throw new Error(`${a.name}: ${a.url} is not a release of ${repo}, so the app would refuse it`)
+      packs[m[2]] = { url: a.url, sha256: a.sha256, size: a.size }
+    }
+    const complete = langs.required.every((l) => packs[l])
+    if (complete && Number(n) > (aboutById.get(id)?.version ?? 0)) aboutById.set(id, { version: Number(n), packs })
+  }
+
   const passed = new Set(gateResult.passed)
   const failed = new Map(gateResult.failed.map((f) => [f.id, f.reasons]))
   const present = new Set(pluginIds(pluginsDir))
@@ -65,6 +84,7 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
       publisher: m.publisher,
       name: localized(dir, m.name, langs),
       description: localized(dir, m.description, langs),
+      ...(aboutById.has(id) ? { about: aboutById.get(id) } : {}),
       versions,
     })
   }
@@ -98,7 +118,7 @@ function withSha256(repo, releases) {
   const tmp = mkdtempSync(join(tmpdir(), 'registry-'))
   try {
     for (const r of releases) {
-      if (!TAG_RE.test(r.tag)) continue
+      if (!TAG_RE.test(r.tag) && !ABOUT_TAG_RE.test(r.tag)) continue
       for (const a of r.assets) {
         if (!a.name.endsWith('.tar.gz')) continue
         if (a.digest?.startsWith('sha256:')) { a.sha256 = a.digest.slice(7); continue }
