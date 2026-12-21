@@ -1,0 +1,20 @@
+[
+  "agg.sla",
+  "aival.no",
+  "ckind.date",
+  "field.sla",
+  "kind.postgres",
+  "kind.xlsx_short",
+  "lang.en",
+  "lang.es",
+  "lang.fr",
+  "lang.ja",
+  "lang.ko",
+  "lang.pt_br",
+  "lang.zh_hans",
+  "pkind.date",
+  "ui.ai",
+  "ui.group_ai",
+  "ui.manual",
+  "ui.tab_sources"
+]

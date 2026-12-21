@@ -1,0 +1,25 @@
+[package]
+name = "data_link"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[dependencies]
+calamine = { version = "0.40.0", features = ["chrono"] }
+chrono = "0.4.46"
+csv = "1.4.0"
+encoding_rs = "0.8.44"
+postgres = "0.19.15"
+rusqlite = { version = "0.44", features = ["bundled"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tokio-postgres-rustls = "0.14.0"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+url = "2.5.9"
+webpki-roots = "1.0.12"
