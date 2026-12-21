@@ -26,13 +26,13 @@ const board = (() => {
     if (v == null || !isFinite(v)) return '-'
     const a = Math.abs(v)
     const d = dec ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2)
-    const s = new Intl.NumberFormat(lang, { maximumFractionDigits: d, minimumFractionDigits: Math.min(d, 1) }).format(a)
+    const s = new Intl.NumberFormat(lang, { maximumFractionDigits: d, minimumFractionDigits: Number.isInteger(a) ? 0 : Math.min(d, 1) }).format(a)
     return (v > 0 ? '+' : v < 0 ? '-' : '') + s
   }
   function deltaText(d, kind) {
     if (d == null) return '-'
     const a = Math.abs(d)
-    const n = new Intl.NumberFormat(lang, { maximumFractionDigits: a >= 100 ? 0 : 1, minimumFractionDigits: a >= 100 || Number.isInteger(a) ? 0 : 1 }).format(a)
+    const n = new Intl.NumberFormat(lang, { maximumFractionDigits: a >= 100 ? 0 : 1, minimumFractionDigits: a >= 100 ? 0 : 1 }).format(a)
     const s = (d > 0 ? '+' : d < 0 ? '-' : '') + n
     return kind === 'pp' ? s + t('unit.pp') : s + '%'
   }
