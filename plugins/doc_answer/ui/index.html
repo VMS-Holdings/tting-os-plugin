@@ -1,0 +1,610 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<style>
+  :root {
+    --da-tertiary: var(--tertiary, color-mix(in oklab, var(--ink) 5%, var(--panel)));
+    --da-hover: var(--hover, color-mix(in oklab, var(--ink) 4%, transparent));
+    --da-selected: var(--selected, color-mix(in oklab, var(--ink) 6%, transparent));
+    --da-accent-soft: var(--accent-soft, color-mix(in oklab, var(--accent) 15%, var(--bg)));
+    --da-on-accent: var(--on-accent, var(--bg));
+    --da-danger-soft: var(--danger-soft, color-mix(in oklab, var(--danger) 10%, var(--bg)));
+    --da-warn: var(--warn, var(--accent));
+    --da-warn-soft: var(--warn-soft, color-mix(in oklab, var(--da-warn) 12%, var(--bg)));
+    --da-ok: var(--ok, var(--ink2));
+    --da-muted: var(--muted, var(--line));
+    --da-ring: var(--ring, var(--ink2));
+    --da-input: var(--input, var(--line));
+    --da-folder: color-mix(in oklab, var(--s1, var(--accent)) 55%, var(--panel));
+    --da-shadow: var(--shadow-color, color-mix(in srgb, var(--ink) 14%, transparent));
+    --da-mono: var(--font-mono, ui-monospace, Consolas, monospace);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font-sans, ui-sans-serif, system-ui, sans-serif); word-break: keep-all; }
+  main { padding: 24px 32px 48px; min-width: 0; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.4; }
+  h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  p { margin: 0; }
+  button { font: inherit; cursor: pointer; }
+  [hidden] { display: none !important; }
+  .head { min-height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .between { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
+  .grow { flex: 1; min-width: 0; }
+  .stack { display: grid; gap: 8px; min-width: 0; align-content: start; }
+  .g12 { gap: 12px; } .g16 { gap: 16px; }
+  .mt8 { margin-top: 8px; } .mt24 { margin-top: 24px; }
+  .meta { color: var(--ink2); font-size: 12px; }
+  .muted { color: var(--ink2); }
+  .mono { font-family: var(--da-mono); font-size: 12px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); min-width: 0; }
+  .label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+  .field { display: grid; min-width: 0; }
+
+  .tabs { display: flex; gap: 20px; margin-top: 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs button { height: 36px; display: inline-flex; align-items: center; font-size: 13px; color: var(--ink2); border: 0; background: none; padding: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+  .tabs button.on { color: var(--ink); font-weight: 600; border-color: var(--ink); }
+  .seg { display: inline-flex; border: 1px solid var(--da-input); border-radius: 8px; overflow: hidden; height: 32px; max-width: 100%; }
+  .seg.tall { height: 36px; }
+  .seg button { display: inline-flex; align-items: center; padding: 0 12px; font-size: 13px; color: var(--ink2); border: 0; border-left: 1px solid var(--line); background: none; white-space: nowrap; }
+  .seg button:first-child { border-left: 0; }
+  .seg button.on { background: var(--da-selected); color: var(--ink); font-weight: 600; }
+
+  input, select, textarea { height: 36px; border-radius: 8px; font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--da-input); padding: 4px 12px; min-width: 0; width: 100%; }
+  :root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea { background: color-mix(in oklab, var(--da-input) 30%, transparent); }
+  input.big { height: 38px; font-size: 14px; }
+  input[type="checkbox"] { width: 16px; height: 16px; padding: 0; accent-color: var(--ink); flex: none; margin: 0; cursor: pointer; }
+  textarea { height: auto; min-height: 84px; padding: 8px 12px; line-height: 1.6; resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: none; border-color: var(--da-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--da-ring) 50%, transparent); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 8px; border: 0; font-size: 14px; font-weight: 500; color: var(--bg); background: var(--ink); white-space: nowrap; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.outline { color: var(--ink); background: transparent; border: 1px solid var(--line); }
+  .btn.ghost { color: var(--ink2); background: transparent; padding: 0 8px; }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn.sm.ghost { padding: 0 6px; }
+  .btn.full { width: 100%; }
+  .switch { width: 32px; height: 18px; border-radius: 999px; background: var(--da-muted); position: relative; flex: none; border: 1px solid var(--da-input); padding: 0; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); box-shadow: 0 1px 2px var(--da-shadow); }
+  .switch.on { background: var(--ink); border-color: var(--ink); }
+  .switch.on::after { left: 16px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; font-weight: 500; color: var(--ink2); white-space: nowrap; flex: none; }
+  .badge.danger { color: var(--danger); border-color: color-mix(in oklab, var(--danger) 40%, var(--line)); background: var(--da-danger-soft); }
+  .badge.warn { color: var(--da-warn); border-color: color-mix(in oklab, var(--da-warn) 40%, var(--line)); background: var(--da-warn-soft); }
+  .badge.ok { color: var(--ink); }
+  .badge.solid { background: var(--da-selected); color: var(--ink); border-color: transparent; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; background: var(--ink2); }
+  .dot.ok { background: var(--da-ok); } .dot.warn { background: var(--da-warn); } .dot.danger { background: var(--danger); }
+  .chip { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; color: var(--ink2); background: var(--da-tertiary); white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+
+  .list { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); overflow: hidden; }
+  .list .li { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 0; border-top: 1px solid var(--line); min-height: 44px; font-size: 13px; width: 100%; background: none; color: inherit; text-align: left; }
+  .list .li:first-child { border-top: 0; }
+  .list button.li:hover, .list .li.click:hover { background: var(--da-hover); cursor: pointer; }
+  .list .li.sel { background: var(--da-selected); }
+  .list .li.err { background: var(--da-danger-soft); }
+  .list .li.head { background: var(--da-tertiary); color: var(--ink2); font-size: 12px; min-height: 36px; font-weight: 500; }
+  .list .li.top { align-items: flex-start; }
+  .list .li .x { visibility: hidden; color: var(--ink2); border: 0; background: none; padding: 0 2px; font-size: 14px; line-height: 1; }
+  .list .li:hover .x, .list .li .x:focus-visible { visibility: visible; }
+  .empty { padding: 24px; border: 1px dashed var(--line); border-radius: 14px; color: var(--ink2); text-align: center; font-size: 13px; }
+  .empty b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+
+  .layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 24px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 8px; }
+  .form { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: end; }
+  @media (max-width: 1000px) { .layout, .cols, .form { grid-template-columns: minmax(0, 1fr); } }
+  .fold { width: 14px; height: 11px; border-radius: 2px; background: var(--da-folder); flex: none; }
+  .file { width: 11px; height: 14px; border-radius: 2px; border: 1.5px solid var(--ink2); flex: none; }
+  .bar-track { height: 6px; border-radius: 3px; background: var(--da-tertiary); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--da-warn); }
+  .answer { font-size: 14px; line-height: 1.75; }
+  .answer p + p { margin-top: 8px; }
+  .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--da-accent-soft); color: var(--ink); border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--line)); vertical-align: 1px; margin: 0 1px; cursor: pointer; font-family: inherit; line-height: 1; flex: none; }
+  .cite.on { background: var(--accent); color: var(--da-on-accent); border-color: var(--accent); }
+  .passage { background: var(--da-tertiary); padding: 14px; border-radius: 14px; border: 1px solid var(--line); }
+  .passage p { font-size: 13px; line-height: 1.7; margin-top: 8px; white-space: pre-wrap; }
+  mark { background: var(--da-accent-soft); color: var(--ink); padding: 0 2px; border-radius: 3px; }
+  .kcard.warn { border-color: color-mix(in oklab, var(--da-warn) 50%, var(--line)); }
+  .kcard p.body { font-size: 13px; line-height: 1.65; }
+  .steps .li { align-items: flex-start; }
+  .steps .lab { width: 64px; flex: none; color: var(--ink2); font-size: 12px; padding-top: 1px; }
+  .steprow { display: grid; grid-template-columns: 110px minmax(0, 1fr) 28px; gap: 8px; align-items: start; }
+  .picker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+</style>
+</head>
+<body>
+<main id="app" hidden></main>
+<script>
+  let seq = 0
+  let lang = 'en'
+  let messages = {}
+  const waiting = new Map()
+  const S = {
+    tab: 'ask', ov: null, busy: false, active: true,
+    q: '', asking: false, answer: null, sel: null, pick: null,
+    kms: null, src: null, form: { object: '', q: '', scope: '', faq: true, script: true }, filter: 'all', edit: {}, open: {},
+  }
+  const $ = (id) => document.getElementById(id)
+
+  // ---------- messages ----------
+  function raw(key) { return messages[key] ?? key.split('.').reduce((o, k) => o?.[k], messages) }
+  function format(msg, vars) {
+    let out = ''
+    for (let i = 0; i < msg.length; i++) {
+      if (msg[i] !== '{') { out += msg[i]; continue }
+      let depth = 1, j = i + 1
+      while (j < msg.length && depth) { if (msg[j] === '{') depth++; if (msg[j] === '}') depth--; j++ }
+      const body = msg.slice(i + 1, j - 1)
+      const [name, type] = body.split(',', 2).map((s) => s.trim())
+      const value = vars[name]
+      if (type === 'plural') {
+        const options = {}
+        const rest = body.slice(body.indexOf(',', body.indexOf(',') + 1) + 1)
+        const re = /\s*(=?\w+)\s*\{/g
+        let m
+        while ((m = re.exec(rest))) {
+          let d = 1, k = re.lastIndex
+          while (k < rest.length && d) { if (rest[k] === '{') d++; if (rest[k] === '}') d--; k++ }
+          options[m[1]] = rest.slice(re.lastIndex, k - 1)
+          re.lastIndex = k
+        }
+        const n = Number(value) || 0
+        const pick = options['=' + n] ?? options[new Intl.PluralRules(lang).select(n)] ?? options.other ?? ''
+        out += format(pick.replace(/#/g, new Intl.NumberFormat(lang).format(n)), vars)
+      } else {
+        out += value ?? ''
+      }
+      i = j - 1
+    }
+    return out
+  }
+  function t(key, vars = {}) { const m = raw(key); return typeof m === 'string' ? format(m, vars) : key }
+  function errorText(err) { const key = err?.message ?? String(err); return typeof raw(key) === 'string' ? t(key) : key }
+
+  function post(msg) { parent.postMessage(msg, '*') }
+  function request(kind, body) {
+    return new Promise((resolve, reject) => {
+      waiting.set(++seq, { resolve, reject })
+      post({ kind, seq, ...body })
+    })
+  }
+  const call = (method, args = {}) => request('call', { method, args })
+  function confirmAsk(title, confirm) {
+    return new Promise((resolve) => {
+      const s = ++seq
+      waiting.set(s, { resolve, reject: () => resolve(false), confirm: true })
+      post({ kind: 'confirm', seq: s, title, confirm, danger: true })
+    })
+  }
+  function toast(text, level = 'error') { post({ kind: 'toast', text, level }) }
+
+  // ---------- formatting ----------
+  function fmtNum(v, unit = '') {
+    if (v == null || !isFinite(v)) return '-'
+    const a = Math.abs(v)
+    const dec = a >= 100 || Number.isInteger(v) ? 0 : a >= 1 ? 2 : 4
+    const plain = new Intl.NumberFormat(lang, { maximumFractionDigits: dec }).format(v)
+    let text = plain
+    if ((plain.match(/\d/g) || []).length > 8) {
+      if (lang === 'ko') {
+        const [div, u] = a >= 1e12 ? [1e12, '조'] : a >= 1e8 ? [1e8, '억'] : [1e4, '만']
+        text = (v < 0 ? '-' : '') + String(Number((a / div).toFixed(2))) + u
+      } else {
+        text = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 2 }).format(v)
+      }
+    }
+    if (!unit) return text
+    return ['ko', 'ja', 'zh-Hans'].includes(lang) || unit === '%' ? text + unit : text + ' ' + unit
+  }
+  function when(iso) {
+    if (!iso) return '-'
+    const d = new Date(iso)
+    if (isNaN(d)) return iso
+    const p = (n) => String(n).padStart(2, '0')
+    return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`
+  }
+  function locText(c) {
+    if (c.kind === 'memory') return t('ui.memory')
+    const l = c.loc || ''
+    if (l.startsWith('p:')) return t('loc.page', { n: l.slice(2) })
+    if (l.startsWith('r:')) { const [from, to] = l.slice(2).split('-'); return t('loc.rows', { from, to: to ?? from }) }
+    return l
+  }
+
+  // ---------- elements ----------
+  function h(tag, props = {}, ...children) {
+    const node = document.createElement(tag)
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue
+      if (k === 'class') node.className = v
+      else if (k === 'style') node.setAttribute('style', v)
+      else if (k === 'value') node.value = v
+      else if (k === 'checked') node.checked = !!v
+      else if (k === 'disabled') node.disabled = !!v
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2), v)
+      else node.setAttribute(k, v === true ? '' : v)
+    }
+    for (const c of children.flat(Infinity)) if (c != null && c !== false) node.append(c instanceof Node ? c : String(c))
+    return node
+  }
+  const btn = (cls, text, onclick, extra = {}) => h('button', { class: 'btn ' + cls, type: 'button', onclick, ...extra }, text)
+  const badge = (text, cls = '') => h('span', { class: 'badge ' + cls }, text)
+  const field = (label, control) => h('div', { class: 'field' }, h('span', { class: 'label' }, label), control)
+  function select(value, options, onchange) {
+    return h('select', { onchange: (e) => onchange(e.target.value) },
+      options.map(([v, label]) => h('option', { value: v, selected: String(v) === String(value ?? '') ? 'selected' : null }, label)))
+  }
+  function seg(options, cls = '') {
+    return h('div', { class: 'seg ' + cls }, options.map(([on, label, onclick]) => h('button', { type: 'button', class: on ? 'on' : '', onclick }, label)))
+  }
+  function marked(text, terms) {
+    if (!terms?.length) return [text]
+    const esc = terms.filter((x) => x.length > 1).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    if (!esc.length) return [text]
+    const re = new RegExp('(' + esc.join('|') + ')', 'gi')
+    return text.split(re).map((part, i) => i % 2 ? h('mark', {}, part) : part)
+  }
+  function citeChip(n, on, onclick) { return h('button', { type: 'button', class: 'cite' + (on ? ' on' : ''), onclick }, String(n)) }
+
+  // ---------- data ----------
+  async function refresh() {
+    try { S.ov = await call('overview') } catch (err) { toast(errorText(err)) }
+    if (S.tab === 'kms') await loadKms(false)
+    render()
+  }
+  async function act(fn) {
+    if (S.busy) return
+    S.busy = true
+    try { await fn() } catch (err) { toast(errorText(err)) } finally { S.busy = false; await refresh() }
+  }
+  async function loadKms(sources) {
+    try {
+      if (sources || !S.src) S.src = await call('kms_sources')
+      S.kms = await call('kms_items')
+      if (!S.form.object && S.src?.objects?.length) S.form.object = S.src.objects[0].id
+    } catch (err) { toast(errorText(err)) }
+  }
+
+  // ---------- render ----------
+  function render() {
+    const app = $('app')
+    if (!S.ov) { app.replaceChildren(); return }
+    const top = h('div', { class: 'head' }, h('h1', {}, t('name')), h('div', { class: 'row' }, btn('outline', t('ui.add_files'), addFiles)))
+    const tabs = h('div', { class: 'tabs' },
+      [['ask', t('ui.tab_ask')], ['kms', t('ui.tab_kms')]].map(([k, label]) => h('button', { type: 'button', class: S.tab === k ? 'on' : '', onclick: () => switchTab(k) }, label)))
+    app.replaceChildren(top, tabs, S.tab === 'ask' ? viewAsk() : viewKms())
+  }
+  async function switchTab(k) {
+    S.tab = k
+    if (k === 'kms') await loadKms(true)
+    render()
+  }
+
+  // ---------- ask ----------
+  function scopeRow(s) {
+    const icon = s.kind === 'vault' ? h('span', { class: 'fold' }) : h('span', { class: 'file' })
+    const name = h('span', { class: 'grow ellipsis' + (s.kind === 'vault' ? ' mono' : ''), style: s.kind === 'vault' ? 'font-size:13px' : null, title: s.kind === 'vault' ? `${s.vault}/${s.folder}` : s.name }, s.name)
+    const right = s.kind === 'vault'
+      ? (s.status === 'indexing' ? badge(t('ui.status_indexing'), 'warn') : s.status === 'error' ? badge(errorText({ message: s.error || 'error.read' }), 'danger') : h('span', { class: 'meta num' }, fmtNum(s.files)))
+      : fileBadge(s)
+    const err = s.kind === 'file' && (s.status === 'empty' || s.status === 'error')
+    return h('div', { class: 'li' + (err ? ' err' : '') },
+      h('input', { type: 'checkbox', checked: s.enabled, onchange: (e) => act(() => call('set_scope', { id: s.id, enabled: e.target.checked })) }),
+      icon, name, right,
+      h('button', { type: 'button', class: 'x', title: t('ui.remove'), onclick: () => removeScope(s) }, '×'))
+  }
+  function fileBadge(s) {
+    if (s.status === 'ok') return badge([h('span', { class: 'dot ok' }), t('ui.status_ok')], 'ok')
+    if (s.status === 'empty') return badge(t('ui.status_empty'), 'danger')
+    if (s.status === 'error') return badge(s.error === 'error.pdf' || s.error === 'error.read' || s.error === 'error.too_big' ? errorText({ message: s.error }) : t('ui.status_error'), 'danger')
+    return badge(t('ui.status_indexing'), 'warn')
+  }
+  async function removeScope(s) {
+    if (!(await confirmAsk(t('ui.remove_title', { name: s.name }), t('ui.remove')))) return
+    act(() => call('remove_scope', { id: s.id }))
+  }
+  function viewScopes() {
+    const scopes = S.ov.scopes
+    const vaults = scopes.filter((s) => s.kind === 'vault')
+    const files = scopes.filter((s) => s.kind === 'file')
+    const headRow = h('div', { class: 'between' }, h('h2', {}, t('ui.scopes')), btn('sm ghost', t('ui.add_folder'), openPicker))
+    const parts = [headRow]
+    if (S.pick) parts.push(viewPicker())
+    if (!scopes.length) {
+      parts.push(h('div', { class: 'empty mt8' }, h('b', {}, t('ui.empty_scopes')), t('ui.empty_scopes_next')))
+    } else {
+      parts.push(h('div', { class: 'list mt8' },
+        vaults.length ? [h('div', { class: 'li head' }, t('ui.group_vault')), vaults.map(scopeRow)] : null,
+        files.length ? [h('div', { class: 'li head' }, t('ui.group_files')), files.map(scopeRow)] : null))
+    }
+    return h('div', {}, parts)
+  }
+  async function openPicker(vault) {
+    try {
+      const r = await call('vault_folders', typeof vault === 'string' ? { vault } : {})
+      S.pick = { vault: r.vault, vaults: r.vaults, folders: r.folders, folder: r.folders[0]?.path ?? '' }
+    } catch (err) { toast(errorText(err)) }
+    render()
+  }
+  function viewPicker() {
+    const p = S.pick
+    return h('div', { class: 'card stack mt8' },
+      h('div', { class: 'picker' },
+        field(t('ui.vault'), select(p.vault, p.vaults.map((v) => [v, v]), (v) => openPicker(v))),
+        field(t('ui.folder'), select(p.folder, [['', t('ui.whole_vault')], ...p.folders.map((f) => [f.path, `${f.path} (${fmtNum(f.files)})`])], (v) => { p.folder = v }))),
+      h('div', { class: 'row', style: 'justify-content:flex-end' },
+        btn('sm ghost', t('ui.cancel'), () => { S.pick = null; render() }),
+        btn('sm', t('ui.add'), () => act(async () => { await call('add_scope', { kind: 'vault', vault: p.vault, folder: p.folder }); S.pick = null }), { disabled: S.busy })))
+  }
+  function viewIndex() {
+    const ix = S.ov.index
+    const pct = ix.total ? Math.round((ix.done / ix.total) * 100) : 0
+    return h('div', { class: 'card stack' },
+      h('div', { class: 'between' }, h('span', { class: 'label', style: 'margin:0' }, t('ui.index')), ix.changed ? badge(t('ui.changed_n', { n: ix.changed }), 'warn') : null),
+      h('div', { class: 'between' }, h('span', { class: 'muted' }, t('ui.docs')), h('span', { class: 'num' }, fmtNum(ix.docs))),
+      h('div', { class: 'between' }, h('span', { class: 'muted' }, t('ui.paras')), h('span', { class: 'num' }, fmtNum(ix.paras))),
+      h('div', { class: 'between' }, h('span', { class: 'muted' }, t('ui.last_index')), h('span', { class: 'num' }, when(ix.indexed_at))),
+      ix.running ? h('div', { class: 'bar-track mt8' }, h('div', { class: 'bar-fill', style: `width:${Math.max(4, pct)}%` })) : null,
+      h('div', { class: 'row mt8' }, btn('outline full', ix.running ? t('ui.status_indexing') : t('ui.reindex'), () => act(() => call('reindex', {})), { disabled: ix.running || !S.ov.scopes.length })),
+      h('div', { class: 'between mt8' }, h('span', {}, t('ui.use_knowledge')),
+        h('button', { type: 'button', class: 'switch' + (S.ov.use_knowledge ? ' on' : ''), role: 'switch', 'aria-checked': String(!!S.ov.use_knowledge), 'aria-label': t('ui.use_knowledge'),
+          onclick: () => act(() => call('set_option', { use_knowledge: !S.ov.use_knowledge })) })))
+  }
+  async function ask(question) {
+    const q = (question ?? S.q).trim()
+    if (!q || S.asking) return
+    S.q = q
+    S.asking = true
+    S.sel = null
+    render()
+    try {
+      S.answer = await call('ask', { question: q })
+      S.sel = S.answer.citations?.[0]?.n ?? null
+    } catch (err) { toast(errorText(err)) }
+    S.asking = false
+    await refresh()
+  }
+  async function openQuestion(id) {
+    try {
+      S.answer = await call('question', { id })
+      S.q = S.answer.question
+      S.sel = S.answer.citations?.[0]?.n ?? null
+    } catch (err) { toast(errorText(err)) }
+    render()
+  }
+  function copyText(text) {
+    const done = () => toast(t('ui.copied'), 'ok')
+    const fallback = () => {
+      const ta = h('textarea', { style: 'position:fixed;left:-9999px' })
+      ta.value = text
+      document.body.append(ta)
+      ta.select()
+      try { document.execCommand('copy'); done() } catch {}
+      ta.remove()
+    }
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, fallback)
+    else fallback()
+  }
+  function answerText(a) {
+    const body = a.paragraphs.map((p) => p.map((s) => s.text + s.cites.map((n) => `[${n}]`).join('')).join(' ')).join('\n\n')
+    const refs = a.citations.map((c) => `[${c.n}] ${c.rel}${locText(c) ? ' (' + locText(c) + ')' : ''}`).join('\n')
+    return body + '\n\n' + refs
+  }
+  function viewPassage(c, terms) {
+    return h('div', { class: 'passage' },
+      h('div', { class: 'between' },
+        h('div', { class: 'row' }, citeChip(c.n, true), h('span', { class: 'mono ellipsis', title: c.path || c.rel }, c.rel), h('span', { class: 'meta ellipsis' }, locText(c)))),
+      h('p', {}, marked(c.text, terms)))
+  }
+  function viewAnswer() {
+    const a = S.answer
+    if (S.asking) return h('div', { class: 'card meta' }, t('ui.asking'))
+    if (!a) return null
+    if (!a.found) {
+      return h('div', { class: 'empty' }, h('b', {}, t('ui.not_found')), S.ov.scopes.length ? t('ui.not_found_next') : t('ui.empty_scopes_next'))
+    }
+    const sel = a.citations.find((c) => c.n === S.sel)
+    const pick = (n) => { S.sel = S.sel === n ? null : n; render() }
+    return h('div', { class: 'card stack g12' },
+      h('div', { class: 'between' }, h('span', { class: 'meta' }, t('ui.searched', { n: a.searched, c: a.citations.length })),
+        h('div', { class: 'row' }, btn('sm ghost', t('ui.copy'), () => copyText(answerText(a))))),
+      h('div', { class: 'answer' }, a.paragraphs.map((p) => h('p', {}, p.map((s) => [s.text, s.cites.map((n) => citeChip(n, n === S.sel, () => pick(n))), ' '])))),
+      sel ? viewPassage(sel, a.terms) : null,
+      h('div', { class: 'list' }, a.citations.map((c) => h('button', { type: 'button', class: 'li' + (c.n === S.sel ? ' sel' : ''), onclick: () => pick(c.n) },
+        h('span', { class: 'cite' + (c.n === S.sel ? ' on' : '') }, String(c.n)),
+        h('span', { class: 'grow mono ellipsis', title: c.path || c.rel }, c.rel || t('ui.memory')),
+        h('span', { class: 'meta ellipsis', style: 'max-width:40%' }, locText(c))))))
+  }
+  function viewHistory() {
+    const qs = (S.ov.questions || []).filter((q) => q.id !== S.answer?.id).slice(0, 8)
+    if (!qs.length) return null
+    return h('div', { class: 'list' },
+      h('div', { class: 'li head' }, t('ui.history')),
+      qs.map((q) => h('button', { type: 'button', class: 'li', onclick: () => openQuestion(q.id) },
+        h('span', { class: 'grow ellipsis' }, q.question),
+        q.found ? h('span', { class: 'meta' }, t('ui.cites_n', { n: q.citations.length })) : badge(t('ui.not_found_badge')))))
+  }
+  function viewAsk() {
+    const input = h('input', { class: 'big grow', value: S.q, 'aria-label': t('ui.question'), placeholder: t('ui.question'), oninput: (e) => { S.q = e.target.value }, onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) ask() } })
+    return h('div', { class: 'layout' },
+      h('div', { class: 'stack g16' }, viewScopes(), viewIndex()),
+      h('div', { class: 'stack g16' },
+        h('div', { class: 'row' }, input, btn('', S.asking ? t('ui.asking') : t('ui.ask'), () => ask(), { disabled: S.asking })),
+        viewAnswer(), viewHistory()))
+  }
+
+  // ---------- FAQ and scripts ----------
+  function viewKms() {
+    if (!S.src) return h('div', { class: 'mt24 meta' }, t('ui.loading'))
+    if (!S.src.available) return h('div', { class: 'empty mt24' }, h('b', {}, t('ui.need_data_link')), t('ui.need_data_link_next'))
+    const f = S.form
+    const objects = S.src.objects
+    const running = S.kms?.job?.running
+    const enabled = S.ov.scopes.filter((s) => s.enabled)
+    const form = h('div', { class: 'card mt24' }, h('div', { class: 'form' },
+      field(t('ui.records'), select(f.object, objects.map((o) => [o.id, t('ui.records_opt', { name: o.name, n: o.rows ?? 0 })]), (v) => { f.object = v })),
+      field(t('ui.query'), h('input', { value: f.q, 'aria-label': t('ui.query'), oninput: (e) => { f.q = e.target.value } })),
+      field(t('ui.sources'), select(f.scope, [['', t('ui.sources_all', { n: S.ov.index.docs })], ...enabled.map((s) => [s.id, `${s.name} (${fmtNum(s.files)})`])], (v) => { f.scope = v })),
+      field(t('ui.kind'), seg([[f.faq, t('ui.faq'), () => { if (f.script || !f.faq) { f.faq = !f.faq; render() } }], [f.script, t('ui.script'), () => { if (f.faq || !f.script) { f.script = !f.script; render() } }]], 'tall')),
+      btn('', running ? t('ui.making') : t('ui.make'), generate, { disabled: running || !objects.length })))
+    if (!objects.length) return h('div', {}, form, h('div', { class: 'empty mt24' }, h('b', {}, t('ui.no_objects')), t('ui.no_objects_next')))
+    const k = S.kms || { items: [], counts: {} }
+    const shown = k.items.filter((i) => S.filter === 'all' || i.status === S.filter)
+    const head = h('div', { class: 'between mt24' },
+      h('div', { class: 'row' }, h('h2', {}, t('ui.results')), badge(t('ui.faq_n', { n: k.counts.faq ?? 0 })), badge(t('ui.script_n', { n: k.counts.script ?? 0 }))),
+      h('div', { class: 'row' },
+        seg([[S.filter === 'all', t('ui.all'), () => { S.filter = 'all'; render() }], [S.filter === 'draft', t('ui.draft_n', { n: k.counts.draft ?? 0 }), () => { S.filter = 'draft'; render() }], [S.filter === 'saved', t('ui.saved_n', { n: k.counts.saved ?? 0 }), () => { S.filter = 'saved'; render() }]]),
+        btn('outline', t('ui.save_vault'), () => save(), { disabled: !k.counts.draft || S.busy })))
+    const err = k.job?.error ? h('div', { class: 'empty mt8' }, h('b', {}, errorText({ message: k.job.error })), t('ui.retry_next')) : null
+    const body = shown.length
+      ? h('div', { class: 'cols' },
+        h('div', { class: 'stack g12' }, shown.filter((i) => i.kind === 'faq').map(kmsCard)),
+        h('div', { class: 'stack g12' }, shown.filter((i) => i.kind === 'script').map(kmsCard)))
+      : h('div', { class: 'empty mt8' }, h('b', {}, running ? t('ui.making') : t('ui.no_items')), running ? null : t('ui.no_items_next'))
+    return h('div', {}, form, head, err, body)
+  }
+  async function generate() {
+    const f = S.form
+    const kinds = [f.faq && 'faq', f.script && 'script'].filter(Boolean)
+    await act(async () => {
+      await call('kms_generate', { object: f.object, q: f.q.trim() || undefined, kinds, scopes: f.scope ? [f.scope] : undefined })
+      S.kms = await call('kms_items')
+    })
+  }
+  async function save(id) {
+    await act(async () => {
+      const r = await call('kms_save', id ? { id } : {})
+      if (r.saved) toast(t('ui.saved_to', { path: r.folder }), 'ok')
+    })
+  }
+  function statusBadge(i) {
+    if (i.status === 'no_evidence') return badge(t('ui.status_no_evidence'), 'warn')
+    return badge(i.status === 'saved' ? t('ui.status_saved') : t('ui.status_draft'))
+  }
+  function evidence(i) {
+    return h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
+      h('span', { class: 'chip' }, t('ui.record_count', { object: i.object_name, n: i.records })),
+      i.citations[0] ? h('span', { class: 'chip mono', title: i.citations.map((c) => c.rel).join('\n') }, i.citations[0].rel) : null)
+  }
+  function citesOf(i, cites) {
+    const open = S.open[i.id]
+    return cites.map((n) => citeChip(n, open === n, () => { S.open[i.id] = open === n ? null : n; render() }))
+  }
+  function kmsCard(i) {
+    const ed = S.edit[i.id]
+    if (ed) return editCard(i, ed)
+    const typeBadge = badge(i.kind === 'script' ? t('ui.script_short') : t('ui.faq'), 'solid')
+    const title = h('div', { class: 'between' }, h('div', { class: 'row', style: 'align-items:flex-start' }, typeBadge, h('b', {}, i.title)), statusBadge(i))
+    if (i.status === 'no_evidence') {
+      return h('div', { class: 'card stack kcard warn' }, title, h('p', { class: 'meta' }, t('ui.no_evidence_next')),
+        h('div', { class: 'between' }, evidence(i), h('div', { class: 'row' },
+          btn('sm outline', t('ui.regenerate'), () => act(() => call('kms_regenerate', { id: i.id })), { disabled: S.kms?.job?.running }),
+          btn('sm ghost', t('ui.remove'), () => act(() => call('kms_delete', { id: i.id }))))))
+    }
+    const open = i.citations.find((c) => c.n === S.open[i.id])
+    const content = i.kind === 'script'
+      ? h('div', { class: 'list steps' }, i.steps.map((s) => h('div', { class: 'li' }, h('span', { class: 'lab' }, s.label), h('span', { class: 'grow', style: 'font-size:13px' }, s.text, citesOf(i, s.cites)))))
+      : h('p', { class: 'body' }, i.answer.map((s) => [s.text, citesOf(i, s.cites), ' ']))
+    return h('div', { class: 'card stack kcard', style: i.kind === 'script' ? 'gap:10px' : null }, title, content,
+      open ? viewPassage(open, []) : null,
+      h('div', { class: 'between' }, evidence(i), h('div', { class: 'row' },
+        btn('sm ghost', t('ui.edit'), () => startEdit(i)),
+        i.status !== 'saved' ? btn('sm outline', t('ui.save'), () => save(i.id), { disabled: S.busy }) : null,
+        i.task_ref ? badge(t('ui.task_made'), 'ok') : btn('sm outline', t('ui.to_task'), () => act(() => call('kms_to_task', { id: i.id })), { disabled: S.busy }))))
+  }
+  function startEdit(i) {
+    S.edit[i.id] = i.kind === 'script'
+      ? { title: i.title, steps: i.steps.map((s) => ({ label: s.label, text: s.text + s.cites.map((n) => `[${n}]`).join('') })) }
+      : { title: i.title, text: i.text }
+    render()
+  }
+  function editCard(i, ed) {
+    const titleIn = field(t('ui.title'), h('input', { value: ed.title, oninput: (e) => { ed.title = e.target.value } }))
+    const body = i.kind === 'script'
+      ? h('div', { class: 'stack' }, ed.steps.map((s, k) => h('div', { class: 'steprow' },
+          h('input', { value: s.label, 'aria-label': t('ui.step_label'), oninput: (e) => { s.label = e.target.value } }),
+          h('textarea', { 'aria-label': t('ui.step_text'), style: 'min-height:60px', oninput: (e) => { s.text = e.target.value } }, s.text),
+          h('button', { type: 'button', class: 'btn sm ghost', title: t('ui.remove'), onclick: () => { ed.steps.splice(k, 1); render() } }, '×'))),
+          h('div', {}, btn('sm ghost', t('ui.add_step'), () => { ed.steps.push({ label: '', text: '' }); render() })))
+      : field(t('ui.answer'), h('textarea', { oninput: (e) => { ed.text = e.target.value } }, ed.text))
+    return h('div', { class: 'card stack kcard' }, titleIn, body,
+      h('div', { class: 'row', style: 'justify-content:flex-end' },
+        btn('sm ghost', t('ui.cancel'), () => { delete S.edit[i.id]; render() }),
+        btn('sm', t('ui.save'), () => act(async () => {
+          await call('kms_update', i.kind === 'script' ? { id: i.id, title: ed.title, steps: ed.steps } : { id: i.id, title: ed.title, text: ed.text })
+          delete S.edit[i.id]
+          S.kms = await call('kms_items')
+        }), { disabled: S.busy })))
+  }
+
+  // ---------- files ----------
+  async function addFiles() {
+    const el = h('input', { type: 'file', multiple: true, accept: '.md,.markdown,.txt,.csv,.tsv,.html,.htm,.pdf', style: 'display:none', onchange: async () => {
+      const files = [...el.files].slice(0, 20)
+      el.remove()
+      if (!files.length) return
+      try {
+        const r = await request('import_files', { files, x: 0, y: 0 })
+        await useFiles(r.items ?? [])
+      } catch (err) { toast(errorText(err)) }
+    } })
+    document.body.append(el)
+    el.click()
+  }
+  async function useFiles(items) {
+    for (const it of items) {
+      try { await call('add_scope', { kind: 'file', path: it.path, name: it.name }) } catch (err) { toast(`${it.name}: ${errorText(err)}`) }
+    }
+    S.tab = 'ask'
+    await refresh()
+  }
+
+  // ---------- shell ----------
+  window.addEventListener('message', (e) => {
+    const m = e.data || {}
+    if (m.kind === 'init') {
+      lang = m.lang || 'en'
+      messages = m.locale_messages || {}
+      document.documentElement.lang = lang
+      document.documentElement.dir = m.dir || 'ltr'
+      document.documentElement.dataset.theme = m.theme || 'light'
+      setTokens(m.tokens_css)
+      document.title = t('name')
+      $('app').hidden = false
+      if (m.active === false) S.active = false
+      refresh()
+    }
+    if (m.kind === 'theme') { document.documentElement.dataset.theme = m.theme || 'light'; setTokens(m.tokens_css) }
+    if ((m.kind === 'result' || m.kind === 'confirm_result') && waiting.has(m.seq)) {
+      const w = waiting.get(m.seq)
+      waiting.delete(m.seq)
+      if (m.kind === 'confirm_result') w.resolve(!!m.ok)
+      else m.ok ? w.resolve(m.value) : w.reject(new Error(m.error?.message ?? m.error))
+    }
+    if (m.kind === 'files' && m.items?.length) useFiles(m.items)
+    if (m.kind === 'tick') refresh()
+    if (m.kind === 'active') S.active = m.active !== false
+  })
+  function setTokens(css) {
+    if (!css) return
+    const style = $('tokens') || Object.assign(document.createElement('style'), { id: 'tokens' })
+    style.textContent = css
+    document.head.prepend(style)
+  }
+  setInterval(() => {
+    if (S.active === false || S.busy || !S.ov) return
+    const busy = S.ov.index.running || S.ov.scopes.some((s) => s.status === 'indexing' || s.status === 'pending') || S.kms?.job?.running
+    if (busy && !document.activeElement?.matches?.('input, textarea')) refresh()
+  }, 2000)
+
+  parent.postMessage({ kind: 'ready' }, '*')
+</script>
+</body>
+</html>

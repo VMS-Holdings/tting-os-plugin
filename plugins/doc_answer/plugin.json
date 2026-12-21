@@ -1,0 +1,32 @@
+{
+  "id": "doc_answer",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.0",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "productivity",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": { "bin": "bin/doc_answer", "args": [] },
+  "ui": "ui/index.html",
+  "menu": { "section": "tools", "label": "$t:menu" },
+  "slots": [],
+  "settings": [
+    { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto"], "default": "auto" },
+    { "key": "use_app_knowledge", "type": "toggle", "label": "$t:settings.use_app_knowledge", "description": "$t:settings.use_app_knowledge_desc", "default": false },
+    { "key": "auto_index", "type": "toggle", "label": "$t:settings.auto_index", "description": "$t:settings.auto_index_desc", "default": true },
+    { "key": "save_vault", "type": "vault", "label": "$t:settings.save_vault", "description": "$t:settings.save_vault_desc", "default": "default" },
+    { "key": "save_folder", "type": "text", "label": "$t:settings.save_folder", "description": "$t:settings.save_folder_desc", "default": "FAQ", "maxLength": 80 }
+  ],
+  "mcp": { "name": "doc-answer", "args": ["mcp"] },
+  "requires": { "plugins": [], "mcp": [] },
+  "permissions": {
+    "network": [],
+    "filesystem": ["data", "vault:read", "vault:write"],
+    "run": [],
+    "app": ["memory:read", "tasks:write"],
+    "reasons": { "memory:read": "$t:reason.memory" }
+  },
+  "platforms": ["windows-x64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
+}
