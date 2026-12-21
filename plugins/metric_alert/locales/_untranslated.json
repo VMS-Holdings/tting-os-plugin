@@ -1,9 +1,0 @@
-[
-  "dest.slack",
-  "msg.filtered",
-  "msg.item",
-  "notice.alert",
-  "sched.weekly",
-  "ui.tz_local",
-  "ui.webhook_placeholder"
-]

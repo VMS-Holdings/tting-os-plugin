@@ -66,7 +66,8 @@ pub fn resolve_group(
         let n = c["n"].as_f64().unwrap_or(1.0);
         if DATE_OPS.contains(&op) {
             let r = condition_range(op, &values, n, today).ok_or("error.bad_filter")?;
-            out.push(json!({ "field": field, "op": "gte", "values": [format!("{} 00:00:00", ymd(r.from))] }));
+            // A date alone sorts before the same date with a time, so days kept without a time still count.
+            out.push(json!({ "field": field, "op": "gte", "values": [ymd(r.from)] }));
             out.push(json!({ "field": field, "op": "lte", "values": [format!("{} 23:59:59", ymd(r.to))] }));
         } else if AVG_OPS.contains(&op) {
             let a = avg(field)?.ok_or("error.no_average")?;
@@ -212,7 +213,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             f[0],
-            json!({ "field": "접수 시각", "op": "gte", "values": ["2026-12-21 00:00:00"] })
+            json!({ "field": "접수 시각", "op": "gte", "values": ["2026-12-21"] })
         );
         assert_eq!(f[1]["op"], "lte");
         assert_eq!(f[2]["values"][1], "상품 불량");

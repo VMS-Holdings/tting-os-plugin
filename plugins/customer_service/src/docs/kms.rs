@@ -43,7 +43,7 @@ pub fn items(app: &App) -> Value {
         "items": list.iter().map(|i| json!({
             "id": i.id, "kind": i.kind, "object": i.object, "object_name": i.object_name, "title": i.title, "answer": i.answer,
             "steps": i.steps, "citations": i.citations, "records": i.records, "status": i.status, "saved_path": i.saved_path,
-            "edited": i.edited, "at": i.at, "text": answer::marked(&i.answer),
+            "edited": i.edited, "task_ref": i.task_ref, "at": i.at, "text": answer::marked(&i.answer),
         })).collect::<Vec<_>>(),
     })
 }

@@ -626,7 +626,7 @@ impl App {
         let o = objects
             .iter()
             .find(|o| o["id"] == object || o["name"] == object)
-            .ok_or("dl.error.no_object")?;
+            .ok_or("data.error.no_object")?;
         Ok(
             json!({ "object": o["id"], "name": o["name"], "key": o["key"], "time": o["time"], "fields": object_fields(o) }),
         )
@@ -663,7 +663,7 @@ impl App {
         objects
             .into_iter()
             .find(|o| o["id"] == key || o["name"] == key)
-            .ok_or_else(|| "dl.error.no_object".to_string())
+            .ok_or_else(|| "data.error.no_object".to_string())
     }
 
     fn resolved_groups(&self, object: &Value, a: &Value) -> Result<Vec<Vec<Value>>, String> {
@@ -935,7 +935,7 @@ impl App {
     fn analyze(&self, a: &Value) -> Result<Value, String> {
         let per = period_of(a, today());
         let (metrics, objects) = self.catalog()?;
-        let m = find_metric(&metrics, &s(a, "metric")).ok_or("dl.error.no_metric")?;
+        let m = find_metric(&metrics, &s(a, "metric")).ok_or("data.error.no_metric")?;
         let object = objects
             .iter()
             .find(|o| o["id"] == m["object"])
@@ -1035,7 +1035,7 @@ impl App {
     fn drill(&self, a: &Value) -> Result<Value, String> {
         let per = period_of(a, today());
         let (metrics, objects) = self.catalog()?;
-        let m = find_metric(&metrics, &s(a, "metric")).ok_or("dl.error.no_metric")?;
+        let m = find_metric(&metrics, &s(a, "metric")).ok_or("data.error.no_metric")?;
         let object = objects
             .iter()
             .find(|o| o["id"] == m["object"])

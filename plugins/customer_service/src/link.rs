@@ -33,7 +33,7 @@ impl Link {
             if code == USER_ERROR {
                 scoped(section, m)
             } else {
-                format!("{section}.error.internal")
+                "shell.failed".to_string()
             }
         })
     }

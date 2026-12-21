@@ -356,7 +356,7 @@ the expected effect and the main risk. Rest every option on the evidence list: p
 (at least one). Metric evidence covers all of `period`, while an alert covers one bucket at its end, so the two numbers differ by design: \
 never call that a measurement or definition problem. Never write a number that is not in the evidence or the context: no invented counts, rates, amounts or dates in \
 `title`, `why`, `steps` or `risk`. `effect` may give an estimate only when it follows from the evidence; otherwise describe the \
-effect in words. Write every text in the language given in `language`. Plain sentences, no greetings, no markdown, no emojis.";
+effect in words and do not mention that there is no estimate. Write every text in the language given in `language`. Plain sentences, no greetings, no markdown, no emojis.";
 
 pub const IDEAS_SYSTEM: &str = "You suggest ideas for a goal a small team gives, from business metrics and documents. \
 Give 3 to 5 ideas. Each idea is one short sentence that names a concrete action. Put the ids of the evidence each idea rests on in \

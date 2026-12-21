@@ -41,6 +41,7 @@ pub fn ask_system(lang: &str) -> String {
          Write in {} with short, plain sentences, the way a support lead would explain it. \
          After each sentence list the numbers of the passages that support it in `cites`. \
          Every sentence must have at least one citation. Do not add facts, numbers or rules that are not in the passages. \
+         When they answer only part of the question, answer that part and write nothing about the rest: a sentence about what is missing has no passage to cite. \
          When the passages do not answer the question, set found to false and leave paragraphs empty.",
         lang_name(lang)
     )
@@ -169,7 +170,7 @@ pub fn write_system(lang: &str) -> String {
         "You write support answers from policy passages. Each item comes with its own numbered passages. \
          Write in {} in short, polite sentences that an agent can send as they are. \
          For kind faq fill `answer` with 1 to 3 sentences. For kind script fill `steps` with 2 to 4 steps, \
-         each with a short `label` (for example: first reply, after checking, offer) and the `text` to say. \
+         each with a `label` of one to three words in the same language (what the step does: a first reply, a check, an offer) and the `text` to say. \
          List the passage numbers that support each sentence or step in `cites`. Every FAQ sentence and every script step \
          that states a rule, time or amount needs at least one; a greeting step may have none. \
          Use only facts from the item's passages. When they do not answer the item, set found to false.",

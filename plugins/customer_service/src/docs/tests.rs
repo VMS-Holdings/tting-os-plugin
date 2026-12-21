@@ -1,5 +1,5 @@
 use crate::docs::app::App;
-use crate::docs::model::Scope;
+use crate::docs::model::{KmsItem, Scope};
 use crate::docs::search::search;
 use crate::docs::store::Store;
 use serde_json::json;
@@ -249,4 +249,18 @@ fn a_task_is_captured_with_title_and_body() {
         crate::util::capture_args("환불 급증"),
         json!({ "title": "환불 급증" })
     );
+}
+
+#[test]
+fn a_listed_item_keeps_the_task_made_from_it() {
+    let (app, _, _) = app_with_vault("task");
+    let item = KmsItem {
+        id: "a1a1a1a1a1a1a1a1".into(),
+        kind: "faq".into(),
+        task_ref: Some("#1".into()),
+        ..Default::default()
+    };
+    app.store().put_kms(&item).unwrap();
+    let r = app.call("kms_items", &json!({})).unwrap();
+    assert_eq!(r["items"][0]["task_ref"], "#1");
 }
