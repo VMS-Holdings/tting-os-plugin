@@ -63,7 +63,7 @@ pub enum Cell {
     Num(Option<f64>),
 }
 
-/// Runs one query in a read-only transaction. `num_cols` are the column positions read as float8, the rest as text.
+/// Runs one query in a read-only transaction. `num_cols` are the column positions read as numbers, the rest as text.
 pub fn query(
     url: &str,
     sql: &str,
@@ -98,20 +98,32 @@ pub fn query(
         }
     })?;
     let _ = tx.rollback();
-    Ok(rows
-        .iter()
+    rows.iter()
         .map(|r| {
             (0..r.len())
                 .map(|i| {
                     if num_cols.contains(&i) {
-                        Cell::Num(r.try_get::<_, Option<f64>>(i).ok().flatten())
+                        number(r, i).map(Cell::Num)
                     } else {
-                        Cell::Text(r.try_get::<_, Option<String>>(i).ok().flatten())
+                        r.try_get(i).map(Cell::Text)
                     }
                 })
-                .collect()
+                .collect::<Result<_, _>>()
         })
-        .collect())
+        .collect::<Result<_, _>>()
+        .map_err(|e| {
+            eprintln!("postgres read: {e}\n{sql}");
+            "error.pg_query".to_string()
+        })
+}
+
+fn number(r: &postgres::Row, i: usize) -> Result<Option<f64>, postgres::Error> {
+    use postgres::types::Type;
+    Ok(match *r.columns()[i].type_() {
+        Type::INT8 => r.try_get::<_, Option<i64>>(i)?.map(|n| n as f64),
+        Type::INT4 => r.try_get::<_, Option<i32>>(i)?.map(f64::from),
+        _ => r.try_get(i)?,
+    })
 }
 
 fn kind(data_type: &str) -> &'static str {
@@ -203,5 +215,28 @@ mod tests {
         assert_eq!(kind("numeric(10,2)"), "number");
         assert_eq!(kind("character varying"), "text");
         assert!(matches!(connect("not a url at all ::"), Err(e) if e == "error.pg_url"));
+    }
+
+    /// Needs a real server: `CUSTOMER_SERVICE_TEST_PG=postgres://… cargo test reads_counts`.
+    #[test]
+    fn reads_counts_and_reports_unreadable_columns() {
+        let Ok(url) = std::env::var("CUSTOMER_SERVICE_TEST_PG") else {
+            return;
+        };
+        let rows = query(
+            &url,
+            "SELECT count(*), 7::int4, 1.5::float8, 'a' FROM generate_series(1, 3)",
+            &[],
+            &[0, 1, 2],
+        )
+        .unwrap();
+        assert!(matches!(
+            rows[0].as_slice(),
+            [Cell::Num(Some(3.0)), Cell::Num(Some(7.0)), Cell::Num(Some(1.5)), Cell::Text(Some(a))] if a == "a"
+        ));
+        assert_eq!(
+            query(&url, "SELECT count(*)", &[], &[]).err().as_deref(),
+            Some("error.pg_query")
+        );
     }
 }

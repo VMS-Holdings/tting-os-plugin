@@ -32,7 +32,7 @@ const board = (() => {
   function deltaText(d, kind) {
     if (d == null) return '-'
     const a = Math.abs(d)
-    const n = new Intl.NumberFormat(lang, { maximumFractionDigits: a >= 100 ? 0 : 1, minimumFractionDigits: a >= 100 ? 0 : 1 }).format(a)
+    const n = new Intl.NumberFormat(lang, { maximumFractionDigits: a >= 100 ? 0 : 1, minimumFractionDigits: a >= 100 || Number.isInteger(a) ? 0 : 1 }).format(a)
     const s = (d > 0 ? '+' : d < 0 ? '-' : '') + n
     return kind === 'pp' ? s + t('unit.pp') : s + '%'
   }

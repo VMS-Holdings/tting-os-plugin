@@ -254,7 +254,9 @@ impl Engine {
                         r.into_iter()
                             .map(|c| match c {
                                 pg::Cell::Text(s) => s.map(Value::String).unwrap_or(Value::Null),
-                                pg::Cell::Num(n) => n.map(|f| json!(f)).unwrap_or(Value::Null),
+                                pg::Cell::Num(n) => {
+                                    n.map(|f| sql_json(Sql::Real(f))).unwrap_or(Value::Null)
+                                }
                             })
                             .collect()
                     })
@@ -568,14 +570,9 @@ impl Engine {
             .collect();
         let rows = self.run(&t, &rows_sql, &rows_params, &nums)?;
         let total = self
-            .run(&t, &count_sql, &count_params, &[])
-            .ok()
-            .and_then(|r| {
-                r.first()?
-                    .first()?
-                    .as_f64()
-                    .or_else(|| r.first()?.first()?.as_str()?.parse().ok())
-            })
+            .run(&t, &count_sql, &count_params, &[0])?
+            .first()
+            .and_then(|r| r.first()?.as_f64())
             .unwrap_or(0.0);
         let keys: Vec<String> = rows
             .iter()

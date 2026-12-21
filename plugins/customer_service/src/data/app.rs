@@ -5,7 +5,7 @@ use crate::data::query::{self, AggSpec};
 use crate::data::sources;
 use crate::data::store::{Docs, Store};
 use crate::data::suggest;
-use crate::data::util::valid_id;
+use crate::data::util::{ident, valid_id};
 use crate::link::Link;
 use crate::rpc::{NOT_FOUND, Rpc, lock, opt, s, user};
 use crate::util::{clip, new_id, now};
@@ -889,30 +889,14 @@ impl App {
             .iter()
             .find(|c| c.kind == "date")
             .map(|c| c.name.clone());
+        let categories = self.category_columns(&src, &info, &key);
         let mut properties = Vec::new();
         for c in &info.columns {
-            let mut kind = c.kind.clone();
-            if c.kind == "text" && src.kind != "postgres" && c.name != key {
-                let n: i64 = store
-                    .conn()
-                    .ok()
-                    .and_then(|conn| {
-                        conn.query_row(
-                            &format!(
-                                "SELECT count(DISTINCT {}) FROM {}",
-                                crate::data::util::ident(&c.name),
-                                crate::data::util::ident(&info.sql)
-                            ),
-                            [],
-                            |r| r.get(0),
-                        )
-                        .ok()
-                    })
-                    .unwrap_or(i64::MAX);
-                if n <= 30 && info.rows >= 10 && (n as f64) <= (info.rows as f64) * 0.5 {
-                    kind = "category".into();
-                }
-            }
+            let kind = if categories.contains(&c.name) {
+                "category".into()
+            } else {
+                c.kind.clone()
+            };
             properties.push(Property {
                 column: c.name.clone(),
                 name: c.name.clone(),
@@ -931,6 +915,66 @@ impl App {
             ..Default::default()
         };
         Ok(serde_json::to_value(o).unwrap_or_default())
+    }
+
+    /// Text columns with few different values. Postgres tables are judged by their first 5,000 rows.
+    fn category_columns(&self, src: &Source, info: &TableInfo, key: &str) -> Vec<String> {
+        let texts: Vec<&str> = info
+            .columns
+            .iter()
+            .filter(|c| c.kind == "text" && c.name != key)
+            .map(|c| c.name.as_str())
+            .collect();
+        if texts.is_empty() {
+            return vec![];
+        }
+        let pg = src.kind == "postgres";
+        let from = if pg {
+            format!("(SELECT * FROM {} LIMIT 5000) s", info.sql)
+        } else {
+            ident(&info.sql)
+        };
+        let counts: Vec<String> = texts
+            .iter()
+            .map(|c| format!("count(DISTINCT CAST({} AS TEXT))", ident(c)))
+            .collect();
+        let sql = format!("SELECT count(*), {} FROM {from}", counts.join(", "));
+        let n = texts.len() + 1;
+        let row: Vec<f64> = if pg {
+            let url = self.pg_url().unwrap_or_default();
+            match crate::data::pg::query(&url, &sql, &[], &(0..n).collect::<Vec<_>>()) {
+                Ok(rows) => rows
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|c| match c {
+                        crate::data::pg::Cell::Num(v) => v,
+                        _ => None,
+                    })
+                    .collect(),
+                Err(_) => vec![],
+            }
+        } else {
+            self.store()
+                .conn()
+                .and_then(|conn| {
+                    conn.query_row(&sql, [], |r| {
+                        (0..n)
+                            .map(|i| r.get::<_, i64>(i).map(|v| v as f64))
+                            .collect()
+                    })
+                    .map_err(|e| e.to_string())
+                })
+                .unwrap_or_default()
+        };
+        let Some((&rows, counts)) = row.split_first() else {
+            return vec![];
+        };
+        texts
+            .iter()
+            .zip(counts)
+            .filter(|&(_, &d)| rows >= 10.0 && d <= 30.0 && d <= rows * 0.5)
+            .map(|(c, _)| c.to_string())
+            .collect()
     }
 
     fn save_object(&self, a: &Value) -> Rpc {
