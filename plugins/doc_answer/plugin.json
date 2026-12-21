@@ -20,7 +20,7 @@
     { "key": "save_folder", "type": "text", "label": "$t:settings.save_folder", "description": "$t:settings.save_folder_desc", "default": "FAQ", "maxLength": 80 }
   ],
   "mcp": { "name": "doc-answer", "args": ["mcp"] },
-  "requires": { "plugins": [], "mcp": [] },
+  "requires": { "plugins": [{ "id": "data_link", "range": "^0.1" }], "mcp": [] },
   "permissions": {
     "network": [],
     "filesystem": ["data", "vault:read", "vault:write"],

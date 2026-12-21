@@ -458,7 +458,7 @@ impl App {
         let title = w.t("msg.task_title", &[("rule", a.title.clone())]);
         let mut body: Vec<String> = a.summary.clone();
         body.push(w.at_label(at));
-        let mut args = json!({ "text": format!("{title}\n{}", body.join("\n")) });
+        let mut args = crate::util::capture_args(&format!("{title}\n{}", body.join("\n")));
         if !rule.dest.project.is_empty() {
             args["project"] = json!(rule.dest.project);
         }

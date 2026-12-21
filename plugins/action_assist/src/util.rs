@@ -1,4 +1,5 @@
 use chrono::{SecondsFormat, Utc};
+use serde_json::{Value, json};
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -125,6 +126,16 @@ pub fn format_value(v: f64, unit: &str, lang: &str) -> String {
     }
 }
 
+
+/// `app.capture` arguments: the first line is the task title, the rest its body.
+pub fn capture_args(text: &str) -> Value {
+    let (title, body) = text.trim().split_once('\n').unwrap_or((text.trim(), ""));
+    let mut args = json!({ "title": title.trim() });
+    if !body.trim().is_empty() {
+        args["body"] = json!(body.trim());
+    }
+    args
+}
 
 #[cfg(test)]
 mod tests {

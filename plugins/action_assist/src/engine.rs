@@ -272,8 +272,9 @@ fn cited(v: &Value, pool: &[Ev]) -> Vec<Evidence> {
 
 pub const RECOMMEND_SYSTEM: &str = "You suggest responses to a business metric problem for a small team. \
 Give 2 or 3 options. Each option is one concrete response with a short title, why it fits, 2 to 4 steps someone can start today, \
-the expected effect and the main risk. Rest every option on the evidence list: put the ids of the evidence it uses in `evidence` \
-(at least one). Never write a number that is not in the evidence or the context: no invented counts, rates, amounts or dates in \
+the expected effect and the main risk. Rest every option on the evidence list: put the ids of the evidence it uses in `evidence`, never in the sentences \
+(at least one). Metric evidence covers all of `period`, while an alert covers one bucket at its end, so the two numbers differ by design: \
+never call that a measurement or definition problem. Never write a number that is not in the evidence or the context: no invented counts, rates, amounts or dates in \
 `title`, `why`, `steps` or `risk`. `effect` may give an estimate only when it follows from the evidence; otherwise describe the \
 effect in words. Write every text in the language given in `language`. Plain sentences, no greetings, no markdown, no emojis.";
 
@@ -331,6 +332,32 @@ fn line(v: &Value, n: usize) -> String {
     clip(&v.as_str().unwrap_or_default().replace(['\n', '\r'], " "), n)
 }
 
+/// Drops evidence ids the model wrote into a sentence: `(m5)` goes, `(m1, 40.65)` becomes `(40.65)`.
+pub fn without_ids(text: &str, pool: &[Ev]) -> String {
+    let is_id = |x: &str| pool.iter().any(|e| e.id == x);
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find(['(', '[']) {
+        let (open, close) = if rest[i..].starts_with('(') { ('(', ')') } else { ('[', ']') };
+        let Some(end) = rest[i..].find(close).map(|e| i + e) else { break };
+        let parts: Vec<&str> = rest[i + 1..end].split(',').map(str::trim).collect();
+        let kept: Vec<&str> = parts.iter().copied().filter(|p| p.is_empty() || !p.split_whitespace().all(is_id)).collect();
+        if kept.len() == parts.len() {
+            out.push_str(&rest[..=end]);
+        } else if kept.is_empty() {
+            out.push_str(rest[..i].trim_end());
+        } else {
+            out.push_str(&rest[..i]);
+            out.push(open);
+            out.push_str(&kept.join(", "));
+            out.push(close);
+        }
+        rest = &rest[end + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Options the model returned, kept only when they cite evidence and use no number outside it.
 /// Returns the options (numbered from 1) and how many were dropped.
 pub fn options_from(v: &Value, pool: &[Ev], context: &[String]) -> (Vec<Opt>, u32) {
@@ -339,18 +366,19 @@ pub fn options_from(v: &Value, pool: &[Ev], context: &[String]) -> (Vec<Opt>, u3
     let mut out = vec![];
     let mut dropped = 0;
     for o in v["options"].as_array().into_iter().flatten() {
-        let title = line(&o["title"], 120);
+        let clean = |v: &Value, n: usize| clip(&without_ids(&line(v, n * 2), pool), n);
+        let title = clean(&o["title"], 120);
         let evidence = cited(&o["evidence"], pool);
-        let why = line(&o["why"], 600);
-        let steps: Vec<Step> = str_list(&o["steps"]).into_iter().take(6).map(|s| Step { text: clip(&s, 300), on: true }).collect();
-        let risk = line(&o["risk"], 300);
+        let why = clean(&o["why"], 600);
+        let steps: Vec<Step> = str_list(&o["steps"]).into_iter().take(6).map(|s| Step { text: clip(&without_ids(&s, pool), 300), on: true }).collect();
+        let risk = clean(&o["risk"], 300);
         let checked = [title.as_str(), why.as_str(), risk.as_str()].into_iter().chain(steps.iter().map(|s| s.text.as_str()));
         let bad = checked.flat_map(|t| unsupported(t, &allowed)).next().is_some();
         if title.is_empty() || evidence.is_empty() || bad || out.len() >= 3 {
             dropped += 1;
             continue;
         }
-        out.push(Opt { n: out.len() as u32 + 1, title, why, evidence, steps, effect: line(&o["effect"], 300), risk, ..Default::default() });
+        out.push(Opt { n: out.len() as u32 + 1, title, why, evidence, steps, effect: clean(&o["effect"], 300), risk, ..Default::default() });
     }
     (out, dropped)
 }
@@ -361,7 +389,7 @@ pub fn ideas_from(v: &Value, pool: &[Ev], context: &[String]) -> (Vec<Idea>, u32
     let mut out = vec![];
     let mut dropped = 0;
     for o in v["ideas"].as_array().into_iter().flatten() {
-        let idea = line(&o["idea"], 300);
+        let idea = clip(&without_ids(&line(&o["idea"], 600), pool), 300);
         let evidence = cited(&o["evidence"], pool);
         if idea.is_empty() || evidence.is_empty() || !unsupported(&idea, &allowed).is_empty() || out.len() >= 5 {
             dropped += 1;

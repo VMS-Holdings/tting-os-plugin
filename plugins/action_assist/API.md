@@ -74,7 +74,7 @@ Args: `{ "rec", "n", "option": { "title"?, "why"?, "steps"?: [{ "text", "on" }],
 
 ### `make_task`
 
-Args: `{ "rec", "n" }`. Calls `app.capture { text }`: the first line is the title, then why, the checked steps, effect, risk and evidence. Returns the run. Errors: `error.task_forbidden`, `error.task_failed`.
+Args: `{ "rec", "n" }`. Calls `app.capture { title, body }`: the title, then why, the checked steps, effect, risk and evidence. Returns the run. Errors: `error.task_forbidden`, `error.task_failed`.
 
 ### `delete_rec`, `set_scope`
 

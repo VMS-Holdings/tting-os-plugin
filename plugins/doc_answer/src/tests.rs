@@ -160,3 +160,9 @@ fn saved_markdown_lists_sources() {
     assert!(md.starts_with("# 불량 교환 배송비는 누가 내나요?\n\n상품 불량이면 왕복 배송비는 회사가 내요.[1]\n"), "{md}");
     assert!(md.contains("- [1] 회사/CS/정책/반품정책.md (5절 배송비)"), "{md}");
 }
+
+#[test]
+fn a_task_is_captured_with_title_and_body() {
+    assert_eq!(crate::util::capture_args("환불 급증\n환불 문의 21건\n근거: 표"), json!({ "title": "환불 급증", "body": "환불 문의 21건\n근거: 표" }));
+    assert_eq!(crate::util::capture_args("환불 급증"), json!({ "title": "환불 급증" }));
+}

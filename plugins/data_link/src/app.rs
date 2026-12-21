@@ -828,7 +828,8 @@ impl App {
         }
         m.calc = "aggregate".into();
         m.derived = None;
-        let object = store.object(&m.object).ok_or(user("error.no_object"))?;
+        let object = self.find_object(&m.object)?;
+        m.object = object.id.clone();
         if !AGGS.contains(&m.agg.as_str()) {
             // `p90` style names are accepted too.
             if let Some(p) = m.agg.strip_prefix('p').and_then(|p| p.parse::<u32>().ok()) {

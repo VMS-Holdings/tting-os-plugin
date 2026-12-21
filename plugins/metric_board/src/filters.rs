@@ -124,7 +124,14 @@ pub fn clean_groups(v: &Value, fields: &[(String, String)]) -> (Vec<Vec<Value>>,
             let field = c["field"].as_str().unwrap_or_default();
             let field = fields.iter().find(|(f, n)| f == field || n == field).map(|f| f.0.clone());
             let op = c["op"].as_str().unwrap_or_default();
-            let values = strings(&c["values"]);
+            let mut values = strings(&c["values"]);
+            // The model may put the number of a comparison in `n`.
+            if values.is_empty()
+                && matches!(op, "eq" | "ne" | "gt" | "gte" | "lt" | "lte")
+                && let Some(n) = c["n"].as_f64()
+            {
+                values.push(n.to_string());
+            }
             let ok = field.is_some() && known_op(op) && (matches!(op, "empty" | "not_empty") || DATE_OPS.contains(&op) || AVG_OPS.contains(&op) || !values.is_empty());
             if !ok {
                 dropped += 1;
@@ -193,5 +200,12 @@ mod tests {
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0][0]["field"], "ai:abc");
         assert_eq!(dropped, 2);
+    }
+
+    #[test]
+    fn a_comparison_number_in_n_is_kept() {
+        let fields = vec![("만족도".to_string(), "만족도".to_string())];
+        let (groups, dropped) = clean_groups(&json!([{ "conditions": [{ "field": "만족도", "op": "lte", "values": [], "n": 2 }] }]), &fields);
+        assert_eq!((groups[0][0]["values"].clone(), dropped), (json!(["2"]), 0));
     }
 }

@@ -236,3 +236,17 @@ fn mcp_returns_saved_or_queues_once() {
     assert_eq!(st.recs_with_status("queued").len(), 1);
     assert_eq!(crate::mcp::call(&st, "action_assist_recommend", &json!({}))["isError"], true);
 }
+
+#[test]
+fn a_task_is_captured_with_title_and_body() {
+    assert_eq!(crate::util::capture_args("환불 급증\n환불 문의 21건\n근거: 표"), json!({ "title": "환불 급증", "body": "환불 문의 21건\n근거: 표" }));
+    assert_eq!(crate::util::capture_args("환불 급증"), json!({ "title": "환불 급증" }));
+}
+
+#[test]
+fn evidence_ids_do_not_show_in_sentences() {
+    let pool = vec![doc_ev("m1".into(), "a".into(), String::new(), "a".into(), false), doc_ev("m5".into(), "b".into(), String::new(), "b".into(), false)];
+    assert_eq!(without_ids("채널톡(m5)과 전화 (m1, m5)는 늘었다", &pool), "채널톡과 전화는 늘었다");
+    assert_eq!(without_ids("지표 값(m1, 40.65분)과 목표(30분), 기타 [m9]", &pool), "지표 값(40.65분)과 목표(30분), 기타 [m9]");
+    assert_eq!(without_ids("닫지 않은 (m5", &pool), "닫지 않은 (m5");
+}

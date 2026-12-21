@@ -16,7 +16,7 @@
     { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto"], "default": "auto" }
   ],
   "mcp": { "name": "action-assist", "args": ["mcp"] },
-  "requires": { "plugins": [{ "id": "data_link", "range": "^0.1" }], "mcp": [] },
+  "requires": { "plugins": [{ "id": "data_link", "range": "^0.1" }, { "id": "metric_alert", "range": "^0.1" }, { "id": "doc_answer", "range": "^0.1" }], "mcp": [] },
   "permissions": {
     "network": [],
     "filesystem": ["data"],

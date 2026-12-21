@@ -390,3 +390,9 @@ fn webhook_addresses() {
     assert!(!crate::app::valid_webhook("http://hooks.slack.com/services/T000"));
     assert!(!crate::app::valid_webhook("https://example.com/hooks.slack.com/"));
 }
+
+#[test]
+fn a_task_is_captured_with_title_and_body() {
+    assert_eq!(crate::util::capture_args("환불 급증\n환불 문의 21건\n근거: 표"), json!({ "title": "환불 급증", "body": "환불 문의 21건\n근거: 표" }));
+    assert_eq!(crate::util::capture_args("환불 급증"), json!({ "title": "환불 급증" }));
+}

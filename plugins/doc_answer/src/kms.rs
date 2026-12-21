@@ -328,7 +328,7 @@ pub fn to_task(app: &App, id: &str) -> Rpc {
     if item.task_ref.is_some() {
         return Ok(json!(item));
     }
-    let r = app.host.app_call("app.capture", json!({ "text": task_text(&item) })).map_err(|_| user("error.task_failed"))?;
+    let r = app.host.app_call("app.capture", crate::util::capture_args(&task_text(&item))).map_err(|_| user("error.task_failed"))?;
     let task = r["ref"].as_str().or(r["id"].as_str()).or(r["item"]["ref"].as_str()).unwrap_or("made");
     item.task_ref = Some(task.to_string());
     store.put_kms(&item).map_err(|e| (-32603, e))?;

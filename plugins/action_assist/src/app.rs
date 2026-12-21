@@ -653,7 +653,7 @@ impl App {
     }
 
     fn capture(&self, text: String) -> Result<Option<String>, String> {
-        let r = self.host.app("app.capture", json!({ "text": text })).map_err(|e| if e.to_lowercase().contains("forbidden") { "error.task_forbidden".to_string() } else { "error.task_failed".to_string() })?;
+        let r = self.host.app("app.capture", crate::util::capture_args(&text)).map_err(|e| if e.to_lowercase().contains("forbidden") { "error.task_forbidden".to_string() } else { "error.task_failed".to_string() })?;
         Ok(r["ref"].as_str().or(r["id"].as_str()).or(r["item"]["ref"].as_str()).map(String::from))
     }
 
