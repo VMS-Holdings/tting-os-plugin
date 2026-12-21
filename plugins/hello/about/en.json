@@ -4,5 +4,11 @@
       "title": "Greeting",
       "body": "Enter your name and get a hello."
     }
+  },
+  "steps": {
+    "greet": {
+      "title": "Enter a name and click “Send”",
+      "body": "Your greetings are listed below."
+    }
   }
 }
