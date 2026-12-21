@@ -132,8 +132,8 @@ test('registry: lists passing plugins, delists failing or removed ones', () => {
   assert.equal(comparable(reg), comparable({ ...reg, serial: 9, generated_at: 'later' }))
 })
 
-test('registry: repo and asset URLs carry the name the repository has now', () => {
-  assert.equal(currentRepo({ GITHUB_REPOSITORY: 'o/before-rename' }), 'o/before-rename')
+test('registry: repo and asset URLs carry the name of the repository', () => {
+  assert.equal(currentRepo({ GITHUB_REPOSITORY: 'o/plugins' }), 'o/plugins')
   const langs = languages(FIX)
   const gateResult = gate(['good'], { pluginsDir: PLUGINS, root: FIX })
   const build = (repo, urlRepo) => buildRegistry({
@@ -141,10 +141,10 @@ test('registry: repo and asset URLs carry the name the repository has now', () =
     releases: [{ tag: 'good-v0.1.0', assets: [{ name: 'good-0.1.0-any.tar.gz', url: `https://github.com/${urlRepo}/releases/download/good-v0.1.0/good-0.1.0-any.tar.gz`, size: 10, sha256: 'a'.repeat(64) }] }],
     manifestAt: () => readJson(join(PLUGINS, 'good', 'plugin.json')),
   })
-  const reg = build('o/before-rename', 'o/before-rename')
-  assert.equal(reg.repo, 'o/before-rename')
-  assert.ok(reg.plugins[0].versions[0].assets.any.url.startsWith('https://github.com/o/before-rename/releases/download/'))
-  assert.throws(() => build('o/before-rename', 'o/after-rename'), /is not a release of o\/before-rename/)
+  const reg = build('o/plugins', 'o/plugins')
+  assert.equal(reg.repo, 'o/plugins')
+  assert.ok(reg.plugins[0].versions[0].assets.any.url.startsWith('https://github.com/o/plugins/releases/download/'))
+  assert.throws(() => build('o/plugins', 'o/elsewhere'), /is not a release of o\/plugins/)
 })
 
 test('package: builds a tar.gz with a matching sha256 file', () => {

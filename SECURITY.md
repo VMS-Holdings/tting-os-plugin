@@ -14,7 +14,7 @@ Do not open a public issue.
 
 ## Registry signing key
 
-The registry is signed with [minisign](https://jedisct1.github.io/minisign/) (Ed25519, legacy-compatible format). The key pair
+The registry is signed with [minisign](https://jedisct1.github.io/minisign/) (Ed25519 key, the format of minisign 0.x). The key pair
 was created once with:
 
 ```bash

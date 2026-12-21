@@ -23,9 +23,6 @@
    temporary files go in its `tmp/`) and the vaults its `filesystem` permission names, and reach the network only when
    `permissions.network` is not empty. It cannot start programs itself; `host.run` runs the `permissions.run` ones
    outside the sandbox.
-   The app was called tting-os before it became tting-task-manager, and apps from that time set the same variables <!-- keep-legacy-name -->
-   as `TTING_OS_*` only. Read `TTING_TASK_MANAGER_*` first and fall back to `TTING_OS_*`, as `host_env` in <!-- keep-legacy-name -->
-   `plugins/hello/src/main.rs` does, so one bundle runs in both.
 8. A plugin can draw a view in a slot of an app screen with `contributes.views`
    (`{ "slot", "id", "label": "$t:…", "icon", "entry": "ui/…", "order", "replaces"? }`; `entry` lives in the UI folder).
    The app has six slots:

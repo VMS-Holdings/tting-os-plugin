@@ -22,7 +22,7 @@ CREATE TABLE items (
 ) STRICT;
 CREATE INDEX items_fetched ON items (fetched_at DESC, published_at DESC);
 
--- state, settings (snapshot of config · lang · vaults for the MCP server), legacy_imported.
+-- state, settings (snapshot of config · lang · vaults for the MCP server), json_imported.
 CREATE TABLE kv (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

@@ -44,9 +44,8 @@ scripts/                  checks, i18n gate, packaging, publishing, registry (No
 
 Only the signed registry release is marked Latest, because the app finds it that way. Plugin releases are not. Bump `version` in `plugin.json` to release a plugin; merging to `main` does the rest.
 
-`registry.json` carries the name this repository has on GitHub when it is built (`repo` and every bundle URL). An app
-takes a registry and its bundles only when that name is the one in its `plugins.repo` setting, so renaming the
-repository cuts off every app that does not accept the new name yet.
+`registry.json` carries this repository's name on GitHub (`repo` and every bundle URL). An app takes a registry and its
+bundles only when that name is the one in its `plugins.repo` setting.
 
 ## Commands
 

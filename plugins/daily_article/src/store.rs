@@ -137,7 +137,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
 /// Schema changes, numbered like `migrations/NNNN_*.sql`. The app applies them before it starts the plugin;
 /// the plugin applies any still missing so it also runs on its own (tests, older hosts).
 const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
-const LEGACY_SUFFIX: &str = "migrated";
+const MIGRATED_SUFFIX: &str = "migrated";
 
 /// The plugin's own SQLite file: `TTING_TASK_MANAGER_PLUGIN_DB` (or `host.db_path`), else `<data>/daily_article.sqlite`.
 pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
@@ -145,7 +145,8 @@ pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
         .or_else(|| {
-            crate::host_env("TTING_TASK_MANAGER_PLUGIN_DB")
+            std::env::var("TTING_TASK_MANAGER_PLUGIN_DB")
+                .ok()
                 .filter(|s| !s.is_empty())
                 .map(PathBuf::from)
         })
@@ -173,11 +174,11 @@ fn err(e: impl std::fmt::Display) -> String {
 /// Renames a JSON file the plugin used before SQLite to `<name>.migrated`.
 fn retire(path: &Path) {
     let mut to = path.as_os_str().to_owned();
-    to.push(format!(".{LEGACY_SUFFIX}"));
+    to.push(format!(".{MIGRATED_SUFFIX}"));
     let _ = fs::rename(path, to);
 }
 
-fn legacy<T: DeserializeOwned>(path: &Path) -> Option<T> {
+fn read_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
     serde_json::from_str(&fs::read_to_string(path).ok()?).ok()
 }
 
@@ -231,7 +232,7 @@ impl Store {
     /// Moves the JSON files of 0.1.x (`sources.json`, `seen.json`, `state.json`, `settings.json`,
     /// `items/<id>/item.json`) into SQLite once, then renames each to `<name>.migrated`.
     /// Returns how many items were imported.
-    pub fn import_legacy(&self) -> Result<usize, String> {
+    pub fn import_json_files(&self) -> Result<usize, String> {
         let files =
             ["sources.json", "seen.json", "state.json", "settings.json"].map(|n| self.root.join(n));
         let item_files: Vec<PathBuf> = fs::read_dir(self.root.join("items"))
@@ -249,13 +250,13 @@ impl Store {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(err)?;
         let done: bool = tx
-            .query_row("SELECT 1 FROM kv WHERE key = 'legacy_imported'", [], |_| {
+            .query_row("SELECT 1 FROM kv WHERE key = 'json_imported'", [], |_| {
                 Ok(())
             })
             .is_ok();
         let mut imported = 0;
         if !done {
-            if let Some(sources) = legacy::<Vec<Source>>(&files[0]) {
+            if let Some(sources) = read_json::<Vec<Source>>(&files[0]) {
                 for (pos, s) in sources.iter().enumerate() {
                     tx.execute(
                         "INSERT OR IGNORE INTO sources (id, pos, data) VALUES (?1, ?2, ?3)",
@@ -264,12 +265,12 @@ impl Store {
                     .map_err(err)?;
                 }
             }
-            for id in legacy::<Vec<String>>(&files[1]).unwrap_or_default() {
+            for id in read_json::<Vec<String>>(&files[1]).unwrap_or_default() {
                 tx.execute("INSERT OR IGNORE INTO seen (id) VALUES (?1)", [id])
                     .map_err(err)?;
             }
             for (key, file) in [("state", &files[2]), ("settings", &files[3])] {
-                if let Some(v) = legacy::<serde_json::Value>(file) {
+                if let Some(v) = read_json::<serde_json::Value>(file) {
                     tx.execute(
                         "INSERT OR IGNORE INTO kv (key, value) VALUES (?1, ?2)",
                         params![key, v.to_string()],
@@ -278,12 +279,12 @@ impl Store {
                 }
             }
             for file in &item_files {
-                if let Some(item) = legacy::<Item>(file).filter(|i| valid_id(&i.id)) {
+                if let Some(item) = read_json::<Item>(file).filter(|i| valid_id(&i.id)) {
                     imported += insert_item(&tx, &item, true)?;
                 }
             }
             tx.execute(
-                "INSERT INTO kv (key, value) VALUES ('legacy_imported', ?1)",
+                "INSERT INTO kv (key, value) VALUES ('json_imported', ?1)",
                 [now()],
             )
             .map_err(err)?;
@@ -585,7 +586,7 @@ mod tests {
         fs::write(dir.join("items/aaaaaaaaaaaaaaaa/scene-0.mp3"), b"mp3").unwrap();
 
         let store = store_at(&dir);
-        assert_eq!(store.import_legacy().unwrap(), 1);
+        assert_eq!(store.import_json_files().unwrap(), 1);
         let ids: Vec<String> = store.sources().into_iter().map(|s| s.id).collect();
         assert_eq!(ids, ["b", "a"]);
         assert_eq!(store.seen(), ["x", "y"]);
@@ -610,7 +611,7 @@ mod tests {
 
         // A second run, or a stray file reappearing, imports nothing again.
         write("seen.json", serde_json::json!(["z"]));
-        assert_eq!(store.import_legacy().unwrap(), 0);
+        assert_eq!(store.import_json_files().unwrap(), 0);
         assert_eq!(store.seen(), ["x", "y"]);
         let _ = fs::remove_dir_all(&dir);
     }

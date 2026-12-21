@@ -1,10 +1,12 @@
 # Changelog
 
+## 0.2.3
+
+- The plugin reads the files, folders and language the app gives it from the `TTING_TASK_MANAGER_*` variables.
+
 ## 0.2.2
 
-- The app is now called tting-task-manager. The plugin reads the variables the app gives it as `TTING_TASK_MANAGER_*`
-  and falls back to `TTING_OS_*`, so the same bundle runs in apps released before and after the rename. <!-- keep-legacy-name -->
-- The description and the `hello_greet` MCP tool description name the app tting-task-manager.
+- The description and the `hello_greet` MCP tool description are reworded.
 
 ## 0.2.1
 

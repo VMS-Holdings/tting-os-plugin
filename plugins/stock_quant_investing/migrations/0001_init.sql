@@ -13,7 +13,7 @@ CREATE TABLE watchlist (
   data TEXT NOT NULL
 ) STRICT;
 
--- state (last scheduled run per market), quant_registry, quant_paper, legacy_imported.
+-- state (last scheduled run per market), quant_registry, quant_paper, json_imported.
 CREATE TABLE kv (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
