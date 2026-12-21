@@ -714,6 +714,7 @@
       "not_found": "찾지 못했어요.",
       "slack_network": "슬랙에 연결하지 못했어요.",
       "slack_not_set": "슬랙 웹훅 주소가 없어요. 플러그인 설정에서 넣어 주세요.",
+      "slack_rejected": "슬랙이 메시지를 받지 않았어요. 플러그인 설정의 웹훅 주소를 확인해 주세요.",
       "slack_url": "슬랙 웹훅 주소는 https://hooks.slack.com/ 으로 시작해야 해요.",
       "task_failed": "할 일을 만들지 못했어요.",
       "task_forbidden": "할 일 쓰기 권한이 꺼져 있어요. 플러그인 권한을 확인해 주세요."

@@ -147,7 +147,7 @@ pub fn valid_url(url: &str) -> bool {
         .is_some_and(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some())
 }
 
-/// Downloads a CSV address. Errors are `HTTP <code>` or locale keys.
+/// Downloads a CSV address.
 pub fn fetch(url: &str) -> Result<String, String> {
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(15))
@@ -160,7 +160,6 @@ pub fn fetch(url: &str) -> Result<String, String> {
         .call()
     {
         Ok(r) => r,
-        Err(ureq::Error::Status(code, _)) => return Err(format!("HTTP {code}")),
         Err(e) => {
             eprintln!("fetch {url}: {e}");
             return Err("error.fetch".into());

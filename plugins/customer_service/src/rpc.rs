@@ -2,7 +2,7 @@
 use serde_json::Value;
 use std::sync::{Mutex, MutexGuard};
 
-/// A message meant for people: a locale key or `HTTP <code>`.
+/// A message meant for people: a locale key.
 pub const USER_ERROR: i64 = -32000;
 pub const NOT_FOUND: i64 = -32601;
 

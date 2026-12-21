@@ -714,6 +714,7 @@
       "not_found": "Not found.",
       "slack_network": "Could not reach Slack.",
       "slack_not_set": "No Slack webhook address. Add it in the plugin settings.",
+      "slack_rejected": "Slack did not accept the message. Check the webhook address in the plugin settings.",
       "slack_url": "The Slack webhook address must start with https://hooks.slack.com/.",
       "task_failed": "Could not create the task.",
       "task_forbidden": "Task writing is turned off. Check the plugin permissions."

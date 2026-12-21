@@ -714,6 +714,7 @@
       "not_found": "未找到。",
       "slack_network": "无法连接 Slack。",
       "slack_not_set": "没有 Slack Webhook 地址。请在插件设置中填写。",
+      "slack_rejected": "Slack 未接受该消息。请检查插件设置中的 Webhook 地址。",
       "slack_url": "Slack Webhook 地址必须以 https://hooks.slack.com/ 开头。",
       "task_failed": "无法创建任务。",
       "task_forbidden": "任务写入权限已关闭。请检查插件权限。"

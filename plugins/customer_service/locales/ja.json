@@ -714,6 +714,7 @@
       "not_found": "見つかりません。",
       "slack_network": "Slackに接続できませんでした。",
       "slack_not_set": "Slack Webhookのアドレスがありません。プラグイン設定で入れてください。",
+      "slack_rejected": "Slackがメッセージを受け付けませんでした。プラグイン設定のWebhookのアドレスを確認してください。",
       "slack_url": "Slack Webhookのアドレスは https://hooks.slack.com/ で始まる必要があります。",
       "task_failed": "タスクを作成できませんでした。",
       "task_forbidden": "タスクの書き込み権限がオフです。プラグインの権限を確認してください。"

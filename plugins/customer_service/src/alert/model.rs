@@ -31,7 +31,7 @@ pub struct LastRun {
     pub outcome: String,
     pub alert: Option<String>,
     pub error: Option<String>,
-    /// The Slack delivery failed: `HTTP 403`, `error.slack_*`.
+    /// The Slack delivery failed: `error.slack_*`.
     pub slack_error: Option<String>,
 }
 

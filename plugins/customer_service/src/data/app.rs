@@ -222,7 +222,7 @@ impl App {
     pub fn call(self: &Arc<Self>, method: &str, a: &Value) -> Rpc {
         let id = s(a, "id");
         let internal = |e: String| {
-            if e.starts_with("error.") || e.starts_with("HTTP ") {
+            if e.starts_with("error.") {
                 user(e)
             } else {
                 (-32603, e)

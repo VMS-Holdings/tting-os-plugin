@@ -714,6 +714,7 @@
       "not_found": "No se encontró.",
       "slack_network": "No se pudo conectar con Slack.",
       "slack_not_set": "Falta la dirección del webhook de Slack. Añádela en los ajustes del plugin.",
+      "slack_rejected": "Slack no aceptó el mensaje. Revisa la dirección del webhook en los ajustes del plugin.",
       "slack_url": "La dirección del webhook de Slack debe empezar por https://hooks.slack.com/.",
       "task_failed": "No se pudo crear la tarea.",
       "task_forbidden": "La escritura de tareas está desactivada. Revisa los permisos del plugin."

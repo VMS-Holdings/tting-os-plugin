@@ -592,7 +592,10 @@ impl App {
             .send_string(&body.to_string())
         {
             Ok(_) => Ok(()),
-            Err(ureq::Error::Status(code, _)) => Err(format!("HTTP {code}")),
+            Err(ureq::Error::Status(code, _)) => {
+                eprintln!("slack: HTTP {code}");
+                Err("error.slack_rejected".into())
+            }
             Err(_) => Err("error.slack_network".into()),
         }
     }
