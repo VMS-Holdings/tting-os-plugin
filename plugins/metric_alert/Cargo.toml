@@ -1,0 +1,19 @@
+[package]
+name = "metric_alert"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[dependencies]
+chrono = "0.4.46"
+chrono-tz = "0.10"
+iana-time-zone = "0.1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+ureq = { version = "2", default-features = false, features = ["tls"] }
