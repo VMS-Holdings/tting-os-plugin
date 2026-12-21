@@ -240,7 +240,7 @@ impl App {
             env.lang = h["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| crate::host_env("TTING_TASK_MANAGER_LANG"))
+                .or_else(|| std::env::var("TTING_TASK_MANAGER_LANG").ok())
                 .unwrap_or_else(|| "en".into());
             env.config = h["config"].clone();
             env.vaults = h["vaults"].as_object().cloned().unwrap_or_default();
@@ -251,7 +251,7 @@ impl App {
                 .to_string();
         }
         fs::create_dir_all(self.env().data).map_err(|e| (-32603, e.to_string()))?;
-        match self.store().import_legacy() {
+        match self.store().import_json_files() {
             Ok(0) => {}
             Ok(n) => eprintln!("moved {n} items from JSON files to SQLite"),
             Err(e) => return Err((-32603, format!("storage: {e}"))),

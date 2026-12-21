@@ -1,6 +1,6 @@
 {
   "id": "hello",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "manifestVersion": 1,
   "minAppVersion": "0.1.0",
   "name": "$t:name",

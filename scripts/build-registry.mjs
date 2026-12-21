@@ -80,7 +80,7 @@ function gh(args, opts = {}) {
   return r.stdout
 }
 
-/** The name GitHub has for this repository now. The app accepts a registry only when `repo` and the asset URLs carry the name it is set to. */
+/** This repository's `owner/name` on GitHub. The app accepts a registry only when `repo` and the asset URLs carry the name it is set to. */
 export function currentRepo(env = process.env) {
   return env.GITHUB_REPOSITORY ?? gh(['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'], { cwd: ROOT }).trim()
 }

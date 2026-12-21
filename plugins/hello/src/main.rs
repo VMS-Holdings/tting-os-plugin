@@ -9,19 +9,8 @@ use std::path::{Path, PathBuf};
 
 const MCP_PROTOCOLS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const METHOD_NOT_FOUND: i64 = -32601;
-const ENV_PREFIX: &str = "TTING_TASK_MANAGER_";
-const LEGACY_ENV_PREFIX: &str = "TTING_OS_"; // keep-legacy-name
 
 type RpcResult = Result<Value, (i64, String)>;
-
-/// A variable the app sets for the plugin. Apps released before the rename to tting-task-manager set only the legacy prefix.
-fn host_env(name: &str) -> Option<String> {
-    host_var(name, |key| env::var(key).ok())
-}
-
-fn host_var(name: &str, var: impl Fn(&str) -> Option<String>) -> Option<String> {
-    var(name).or_else(|| var(&name.replacen(ENV_PREFIX, LEGACY_ENV_PREFIX, 1)))
-}
 
 struct Messages(Value);
 
@@ -71,7 +60,7 @@ fn greet_text(config: &Value, messages: &Messages, name: &str) -> String {
 
 /// Records one greeting and returns how many were sent. `None` when the app gives no storage file.
 fn record_greeting(name: &str) -> Option<i64> {
-    let db = rusqlite::Connection::open(host_env("TTING_TASK_MANAGER_PLUGIN_DB")?).ok()?;
+    let db = rusqlite::Connection::open(env::var("TTING_TASK_MANAGER_PLUGIN_DB").ok()?).ok()?;
     db.busy_timeout(std::time::Duration::from_secs(5)).ok()?;
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -87,7 +76,7 @@ fn record_greeting(name: &str) -> Option<i64> {
 }
 
 fn plugin_dir() -> PathBuf {
-    if let Some(dir) = host_env("TTING_TASK_MANAGER_PLUGIN_DIR") {
+    if let Ok(dir) = env::var("TTING_TASK_MANAGER_PLUGIN_DIR") {
         return PathBuf::from(dir);
     }
     let exe = env::current_exe().unwrap_or_default();
@@ -225,7 +214,7 @@ fn serve() -> io::Result<()> {
 }
 
 fn mcp_settings() -> Value {
-    let data = host_env("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default();
+    let data = env::var("TTING_TASK_MANAGER_PLUGIN_DATA").unwrap_or_default();
     fs::read_to_string(Path::new(&data).join("settings.json"))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
@@ -240,8 +229,8 @@ fn mcp_handle(msg: &Value) -> Option<Value> {
             let asked = msg["params"]["protocolVersion"]
                 .as_str()
                 .filter(|v| MCP_PROTOCOLS.contains(v));
-            let version = host_env("TTING_TASK_MANAGER_PLUGIN_VERSION")
-                .unwrap_or_else(|| env!("CARGO_PKG_VERSION").into());
+            let version = env::var("TTING_TASK_MANAGER_PLUGIN_VERSION")
+                .unwrap_or_else(|_| env!("CARGO_PKG_VERSION").into());
             Ok(json!({
                 "protocolVersion": asked.unwrap_or(MCP_PROTOCOLS[0]),
                 "capabilities": { "tools": { "listChanged": false } },
@@ -263,7 +252,7 @@ fn mcp_handle(msg: &Value) -> Option<Value> {
             let lang = settings["lang"]
                 .as_str()
                 .map(String::from)
-                .or_else(|| host_env("TTING_TASK_MANAGER_LANG"));
+                .or_else(|| env::var("TTING_TASK_MANAGER_LANG").ok());
             let messages = Messages::load(&plugin_dir(), lang.as_deref().unwrap_or("en"));
             let name = msg["params"]["arguments"]["name"]
                 .as_str()
@@ -362,25 +351,6 @@ mod tests {
         assert_eq!(record_greeting("Ana"), Some(1));
         assert_eq!(record_greeting("Bo"), Some(2));
         fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn reads_app_variables_under_the_new_prefix_then_the_legacy_one() {
-        let old_app = |key: &str| {
-            key.starts_with(LEGACY_ENV_PREFIX)
-                .then(|| format!("old {key}"))
-        };
-        let both = |key: &str| Some(format!("set {key}"));
-        let legacy_db = format!("old {LEGACY_ENV_PREFIX}PLUGIN_DB");
-        assert_eq!(
-            host_var("TTING_TASK_MANAGER_PLUGIN_DB", old_app),
-            Some(legacy_db)
-        );
-        assert_eq!(
-            host_var("TTING_TASK_MANAGER_LANG", both).as_deref(),
-            Some("set TTING_TASK_MANAGER_LANG")
-        );
-        assert_eq!(host_var("TTING_TASK_MANAGER_LANG", |_| None), None);
     }
 
     #[test]

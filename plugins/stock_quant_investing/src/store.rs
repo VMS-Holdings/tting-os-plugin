@@ -52,7 +52,8 @@ pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
         .or_else(|| {
-            crate::host_env("TTING_TASK_MANAGER_PLUGIN_DB")
+            std::env::var("TTING_TASK_MANAGER_PLUGIN_DB")
+                .ok()
                 .filter(|s| !s.is_empty())
                 .map(PathBuf::from)
         })
@@ -135,7 +136,7 @@ impl Store {
     /// Moves the JSON files of 0.1.x (`reports/<date>-<market>.json`, `watchlist.json`, `state.json`,
     /// `quant/registry.json`, `quant/paper.json`) into SQLite once, then renames each to `<name>.migrated`.
     /// Returns how many reports were imported.
-    pub fn import_legacy(&self) -> Result<usize, String> {
+    pub fn import_json_files(&self) -> Result<usize, String> {
         let reports: Vec<(String, String, PathBuf)> = fs::read_dir(self.dir.join("reports"))
             .into_iter()
             .flatten()
@@ -162,7 +163,7 @@ impl Store {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(err)?;
         let done = tx
-            .query_row("SELECT 1 FROM kv WHERE key = 'legacy_imported'", [], |_| {
+            .query_row("SELECT 1 FROM kv WHERE key = 'json_imported'", [], |_| {
                 Ok(())
             })
             .is_ok();
@@ -200,7 +201,7 @@ impl Store {
                 }
             }
             tx.execute(
-                "INSERT INTO kv (key, value) VALUES ('legacy_imported', ?1)",
+                "INSERT INTO kv (key, value) VALUES ('json_imported', ?1)",
                 [json!(chrono::Utc::now().to_rfc3339()).to_string()],
             )
             .map_err(err)?;
@@ -447,7 +448,7 @@ mod tests {
 
     #[test]
     fn json_files_move_into_sqlite_once() {
-        let dir = tmp("legacy");
+        let dir = tmp("json-files");
         let write = |rel: &str, v: Value| {
             let p = dir.join(rel);
             fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -474,7 +475,7 @@ mod tests {
         fs::create_dir_all(dir.join("quant/models/owner-repo/venv")).unwrap();
 
         let s = at(&dir);
-        assert_eq!(s.import_legacy().unwrap(), 2);
+        assert_eq!(s.import_json_files().unwrap(), 2);
         assert_eq!(s.reports()[0], ("2026-12-12".into(), "us".into()));
         assert_eq!(s.find_stock("005930").unwrap().0["name"], "삼성전자");
         let tickers: Vec<Value> = s.watchlist().iter().map(|w| w["ticker"].clone()).collect();
@@ -499,7 +500,7 @@ mod tests {
         assert!(dir.join("quant/models/owner-repo/venv").is_dir());
 
         write("watchlist.json", json!([{ "ticker": "AAPL" }]));
-        assert_eq!(s.import_legacy().unwrap(), 0);
+        assert_eq!(s.import_json_files().unwrap(), 0);
         assert_eq!(s.watchlist().len(), 2);
         // Adding again moves the stock to the end.
         s.watch_add("msft", None, None, "2026-12-14").unwrap();
