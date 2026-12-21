@@ -2,7 +2,7 @@
   "id": "customer_service",
   "version": "0.1.0",
   "manifestVersion": 1,
-  "minAppVersion": "0.1.0",
+  "minAppVersion": "0.1.83",
   "name": "$t:name",
   "description": "$t:description",
   "category": "productivity",
