@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0
+
+- New first tab, To do: every open inquiry becomes a task kept in the plugin, split into your turn, waiting for the customer and done. A task shows the conversation, a reply draft with its source, a memo of your own, and buttons to copy the draft, open the original, finish, reopen or send it to the app's tasks. Finishing a task never closes the conversation.
+- Tasks are no longer added to the app by default. Each rule has a switch for it, and one task can be sent by hand. After an update from 0.2.0 the default rules stay in the plugin, your own rules keep making app tasks, and tasks already made stay linked. The app gets only inquiries whose customer writes after the switch was turned on, or after the update: older ones stay in the plugin. When no rule with the switch takes an inquiry any more, for example because a colleague has it now, its app task is finished and the plugin keeps it. A task sent by hand is not affected.
+- Works without choosing your account. Inquiries without an agent, without a type, with only a photo, or open for days are included.
+- A finished task opens again when the customer writes again, wherever it was finished. The draft follows the newest message and never replaces text you wrote. Text you added to an app task stays, and tasks finished or deleted in the app are noticed.
+- A model that fails no longer stops tasks. Inquiries wait as unclassified, one that keeps failing is skipped after a few tries, and the screen says what stopped.
+- Channel Talk: new messages, new chats and closings are found whichever order the list comes in. Long chats keep their newest messages, and private notes are no longer read as replies. A chat whose messages cannot be found is skipped instead of stopping the sync. Freshdesk works without permission to list agents, and long Freshdesk and Zendesk tickets are read in full.
+- Syncs run every 5 minutes by default, or every 15 minutes or hour.
+- Saturation no longer counts waiting as work. Enter the handling minutes per inquiry for a channel or an agent; until then no saturation or staffing advice is shown. Measured call time is used as before.
+- Risk keywords such as lawsuit or fraud are counted in the customers' own messages, and the list can be changed.
+- Drafts work for messages of several lines. A greeting is no longer used as a title. Order numbers written in one piece can be read in tasks; phone, resident and card numbers and account numbers with hyphens stay hidden. An account number written in one piece cannot be told from an order number and is shown.
+- Zendesk no longer gives out new API tokens, so new connections are marked as coming soon. Existing ones keep working.
+- Faster passes with thousands of finished tasks. Changing the type list sends only the affected recent inquiries back to the model.
+
 ## 0.2.0
 
 - Help desk connections: Channel Talk, Zendesk and Freshdesk sync on a schedule, wait out rate limits and resume where they stopped. Phone call logs come in as CSV.

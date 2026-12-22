@@ -1,6 +1,6 @@
 {
   "id": "customer_service",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "manifestVersion": 1,
   "minAppVersion": "0.1.83",
   "name": "$t:name",

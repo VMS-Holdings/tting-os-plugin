@@ -1211,7 +1211,8 @@
     "copied": "Copié",
     "loading": "Chargement",
     "tab_voc": "VOC",
-    "tab_agents": "Conseillers"
+    "tab_agents": "Conseillers",
+    "tab_todo": "À faire"
   },
   "cx": {
     "template": {
@@ -1226,7 +1227,7 @@
       "frt": "Délai de première réponse",
       "frt_def": "Minutes entre la création et la première réponse du conseiller, conversations répondues uniquement.",
       "handle": "Durée de traitement",
-      "handle_def": "Minutes entre la première réponse et la clôture, ou minutes d’appel pour le téléphone.",
+      "handle_def": "Minutes d’appel pour le téléphone et, pour les autres canaux, les minutes par demande que vous saisissez.",
       "resolve": "Délai de résolution",
       "resolve_def": "Minutes entre la création et la clôture.",
       "cost": "Coût par demande",
@@ -1303,7 +1304,8 @@
       "person": "Personne",
       "kind": "Nature",
       "vendor": "Prestataire",
-      "qa_n": "Contrôles QA"
+      "qa_n": "Contrôles QA",
+      "person_minutes": "Par demande (min)"
     },
     "export": {
       "name": "Échanges",
@@ -1429,7 +1431,8 @@
       "schedule": "Synchronisation",
       "first_days": "Première synchronisation (jours)",
       "synced": "{at}, {n} conversations",
-      "tickets_n": "{n} conversations"
+      "tickets_n": "{n} conversations",
+      "soon": "Bientôt disponible"
     },
     "sched": {
       "5m": "Toutes les 5 minutes",
@@ -1499,7 +1502,9 @@
       "qa_low": "Objectif de qualité",
       "qa_min_checks": "Contrôles minimum",
       "sla_minutes": "Objectif de première réponse (min)",
-      "ltv_days": "Jours avant de considérer un client comme perdu"
+      "ltv_days": "Jours avant de considérer un client comme perdu",
+      "handle_minutes": "Temps de traitement par demande (min)",
+      "risk_words": "Mots-clés à risque"
     },
     "qa": {
       "name": "Critère",
@@ -1562,7 +1567,9 @@
       "task_forbidden": "L’écriture de tâches est désactivée. Activez-la dans les autorisations du plugin.",
       "task_failed": "Impossible de créer la tâche. Nouvelle tentative à la prochaine exécution.",
       "bad_task_rule": "Impossible de lire la règle.",
-      "task_no_ref": "Vérification de la création de la tâche en cours. La prochaine exécution vérifiera de nouveau."
+      "task_no_ref": "Vérification de la création de la tâche en cours. La prochaine exécution vérifiera de nouveau.",
+      "not_ready": "Cette connexion n’est pas encore disponible.",
+      "model_skipped": "Le modèle a ignoré cette demande. Classez-la à nouveau."
     },
     "ui": {
       "no_tickets": "Aucune conversation pour l’instant",
@@ -1662,7 +1669,10 @@
       "no_match": "Aucun agent ne correspond",
       "no_match_hint": "Modifiez ou effacez les conditions.",
       "clear_filter": "Effacer les conditions",
-      "go_line": "Aller à la ligne"
+      "go_line": "Aller à la ligne",
+      "risk": "Risque",
+      "need_minutes": "Saisissez le temps par demande",
+      "enter": "Saisir"
     },
     "task": {
       "title": "{type} : {text}",
@@ -1682,7 +1692,8 @@
       },
       "due_at": "Échéance : {at}",
       "basis": "Source : {doc}",
-      "key": "Clé de lien : {key}"
+      "key": "Clé de lien : {key}",
+      "no_text": "Demande avec photo ou fichier"
     },
     "tk": {
       "tab": "Tâches automatiques",
@@ -1743,7 +1754,63 @@
       "reason": {
         "unmatched": "Hors règles",
         "closed": "Conversation clôturée"
+      },
+      "to_app": "Créer aussi dans l’app",
+      "default_upset": "Clients mécontents",
+      "default_waiting": "Sans réponse depuis plus de 30 minutes",
+      "default_open": "Toutes les demandes ouvertes"
+    },
+    "in": {
+      "reply": "À répondre",
+      "wait": "En attente du client",
+      "done": "Terminées",
+      "synced": "Dernière synchro {at}",
+      "none": "Aucune tâche dans cet état",
+      "pick": "Sélectionnez une tâche",
+      "back": "Retour à la liste",
+      "again": "Nouveau message",
+      "open_source": "Ouvrir la conversation",
+      "finish": "Terminer",
+      "finished": "Tâche terminée",
+      "reopen": "Rouvrir",
+      "send": "Envoyer aux tâches de l’app",
+      "in_app": "Ouvrir la tâche de l’app",
+      "app_pending": "Création de la tâche dans l’app",
+      "classify": "Classer à nouveau",
+      "draft": "Brouillon de réponse",
+      "redraft": "Nouveau brouillon",
+      "copy": "Copier le brouillon",
+      "draft_ph": "Rédigez une réponse",
+      "draft_none": "Aucun document source",
+      "draft_making": "Brouillon en cours",
+      "draft_failed": "Échec du brouillon",
+      "draft_old": "Antérieur au nouveau message",
+      "memo": "Ma note",
+      "file": "Photo ou fichier",
+      "ai_down": "Classement interrompu",
+      "ai_next": "Prochain essai {at}",
+      "ai_failed_n": "{n} en échec de classement",
+      "retry": "Réessayer",
+      "no_agent": "Sans conseiller",
+      "more": "Afficher plus",
+      "due": "Échéance {at}",
+      "by": {
+        "user": "Terminée ici",
+        "app": "Terminée dans l’app",
+        "source": "Conversation close",
+        "rule": "Hors des règles"
       }
+    },
+    "risk": {
+      "words": "avocat, porter plainte, répression des fraudes, signaler, arnaque, fraude, blessé, allergie, brûlure, fuite de données"
+    },
+    "flow": {
+      "title": "Demandes du jour",
+      "came": "Reçues",
+      "typed": "Classées",
+      "tasks": "Tâches",
+      "answered": "Répondues",
+      "done": "Terminées"
     }
   }
 }

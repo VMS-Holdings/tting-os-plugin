@@ -1211,7 +1211,8 @@
     "copied": "Copiado",
     "loading": "Carregando",
     "tab_voc": "VOC",
-    "tab_agents": "Atendentes"
+    "tab_agents": "Atendentes",
+    "tab_todo": "A fazer"
   },
   "cx": {
     "template": {
@@ -1226,7 +1227,7 @@
       "frt": "Tempo da primeira resposta",
       "frt_def": "Minutos desde a criação até a primeira resposta do atendente, apenas em conversas respondidas.",
       "handle": "Tempo de atendimento",
-      "handle_def": "Minutos desde a primeira resposta até o encerramento, ou minutos de ligação no telefone.",
+      "handle_def": "Minutos de ligação no telefone e, nos outros canais, os minutos por atendimento que você informar.",
       "resolve": "Tempo de resolução",
       "resolve_def": "Minutos desde a criação até o encerramento.",
       "cost": "Custo por solicitação",
@@ -1303,7 +1304,8 @@
       "person": "Pessoa",
       "kind": "Espécie",
       "vendor": "Fornecedor",
-      "qa_n": "Verificações de QA"
+      "qa_n": "Verificações de QA",
+      "person_minutes": "Por atendimento (min)"
     },
     "export": {
       "name": "Conversas",
@@ -1429,7 +1431,8 @@
       "schedule": "Sincronização",
       "first_days": "Primeira sincronização (dias)",
       "synced": "{at}, {n} conversas",
-      "tickets_n": "{n} conversas"
+      "tickets_n": "{n} conversas",
+      "soon": "Em breve"
     },
     "sched": {
       "5m": "A cada 5 minutos",
@@ -1499,7 +1502,9 @@
       "qa_low": "Meta de qualidade",
       "qa_min_checks": "Mínimo de avaliações",
       "sla_minutes": "Meta da primeira resposta (min)",
-      "ltv_days": "Dias para considerar um cliente perdido"
+      "ltv_days": "Dias para considerar um cliente perdido",
+      "handle_minutes": "Tempo por atendimento (min)",
+      "risk_words": "Palavras de risco"
     },
     "qa": {
       "name": "Critério",
@@ -1562,7 +1567,9 @@
       "task_forbidden": "A criação de tarefas está desativada. Ative nas permissões do plugin.",
       "task_failed": "Não foi possível criar a tarefa. Uma nova tentativa será feita na próxima execução.",
       "bad_task_rule": "Não foi possível ler a regra.",
-      "task_no_ref": "Verificando se a tarefa foi criada. A próxima execução verifica de novo."
+      "task_no_ref": "Verificando se a tarefa foi criada. A próxima execução verifica de novo.",
+      "not_ready": "Esta conexão ainda não está disponível.",
+      "model_skipped": "O modelo deixou este atendimento de fora. Classifique de novo."
     },
     "ui": {
       "no_tickets": "Ainda não há conversas",
@@ -1662,7 +1669,10 @@
       "no_match": "Nenhum atendente corresponde",
       "no_match_hint": "Altere ou limpe as condições.",
       "clear_filter": "Limpar condições",
-      "go_line": "Ir para a linha"
+      "go_line": "Ir para a linha",
+      "risk": "Risco",
+      "need_minutes": "Informe o tempo por atendimento",
+      "enter": "Informar"
     },
     "task": {
       "title": "{type}: {text}",
@@ -1682,7 +1692,8 @@
       },
       "due_at": "Prazo: {at}",
       "basis": "Origem: {doc}",
-      "key": "Chave de vínculo: {key}"
+      "key": "Chave de vínculo: {key}",
+      "no_text": "Atendimento com foto ou arquivo"
     },
     "tk": {
       "tab": "Tarefas automáticas",
@@ -1743,7 +1754,63 @@
       "reason": {
         "unmatched": "Fora das regras",
         "closed": "Conversa encerrada"
+      },
+      "to_app": "Criar também no app",
+      "default_upset": "Clientes irritados",
+      "default_waiting": "Sem resposta há mais de 30 minutos",
+      "default_open": "Todos os atendimentos abertos"
+    },
+    "in": {
+      "reply": "Responder",
+      "wait": "Aguardando cliente",
+      "done": "Concluídas",
+      "synced": "Última sincronização {at}",
+      "none": "Nenhuma tarefa neste estado",
+      "pick": "Selecione uma tarefa",
+      "back": "Voltar à lista",
+      "again": "Escreveu de novo",
+      "open_source": "Abrir conversa",
+      "finish": "Concluir",
+      "finished": "Tarefa concluída",
+      "reopen": "Reabrir",
+      "send": "Enviar às tarefas do app",
+      "in_app": "Abrir tarefa do app",
+      "app_pending": "Criando tarefa no app",
+      "classify": "Classificar de novo",
+      "draft": "Rascunho de resposta",
+      "redraft": "Novo rascunho",
+      "copy": "Copiar rascunho",
+      "draft_ph": "Escreva uma resposta",
+      "draft_none": "Sem documento de apoio",
+      "draft_making": "Criando rascunho",
+      "draft_failed": "Falha no rascunho",
+      "draft_old": "Anterior à nova mensagem",
+      "memo": "Minha nota",
+      "file": "Foto ou arquivo",
+      "ai_down": "Classificação parada",
+      "ai_next": "Próxima tentativa {at}",
+      "ai_failed_n": "{n} com falha na classificação",
+      "retry": "Tentar de novo",
+      "no_agent": "Sem atendente",
+      "more": "Mostrar mais",
+      "due": "Prazo {at}",
+      "by": {
+        "user": "Concluída aqui",
+        "app": "Concluída no app",
+        "source": "Conversa encerrada",
+        "rule": "Fora das regras"
       }
+    },
+    "risk": {
+      "words": "processo, advogado, procon, denúncia, golpe, fraude, machucou, alergia, queimadura, vazamento de dados"
+    },
+    "flow": {
+      "title": "Atendimentos de hoje",
+      "came": "Recebidos",
+      "typed": "Classificados",
+      "tasks": "Tarefas",
+      "answered": "Respondidos",
+      "done": "Concluídos"
     }
   }
 }

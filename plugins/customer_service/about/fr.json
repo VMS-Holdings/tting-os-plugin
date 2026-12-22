@@ -1,5 +1,9 @@
 {
   "screens": {
+    "todo": {
+      "title": "À faire",
+      "body": "Chaque demande ouverte est classée selon qui doit répondre, avec un brouillon tiré de vos documents."
+    },
     "now": {
       "title": "Aperçu",
       "body": "Les points à vérifier et vos indicateurs, sur un seul écran."

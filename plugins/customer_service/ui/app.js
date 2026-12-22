@@ -1,9 +1,9 @@
-// The one screen: five tabs over the sections, the first tab, and the app's messages.
+// The one screen: the tabs over the sections, the first tab, and the app's messages.
 const app = (() => {
   const { t } = scope('shell')
-  const S = { tab: 'now', today: false, active: true, q: '', asking: '', asked: '' }
-  const TABS = ['now', 'voc', 'agents', 'why', 'act', 'doc', 'data']
-  const SHOWS = { now: ['board', 'alert', 'docs', 'cx'], voc: ['cx'], agents: ['cx'], why: ['board'], act: ['alert', 'assist', 'docs', 'cx'], doc: ['docs'], data: ['data', 'cx'] }
+  const S = { tab: 'todo', today: false, active: true, q: '', asking: '', asked: '' }
+  const TABS = ['todo', 'now', 'voc', 'agents', 'why', 'act', 'doc', 'data']
+  const SHOWS = { todo: ['cx'], now: ['board', 'alert', 'docs', 'cx'], voc: ['cx'], agents: ['cx'], why: ['board'], act: ['alert', 'assist', 'docs', 'cx'], doc: ['docs'], data: ['data', 'cx'] }
   const shows = (section) => S.today ? section === 'board' : SHOWS[S.tab].includes(section)
 
   // ---------- drawing ----------
@@ -36,7 +36,7 @@ const app = (() => {
   function focus(k) { byId('app').querySelector(`[data-k="${k}"]`)?.focus() }
 
   function bar(v) {
-    const label = (k) => k === 'act' && alerts.S.fresh.length ? [t('tab_act'), count(alerts.S.fresh.length)] : t('tab_' + k)
+    const label = (k) => k === 'act' && alerts.S.fresh.length ? [t('tab_act'), count(alerts.S.fresh.length)] : k === 'todo' && cx.replies() ? [t('tab_todo'), count(cx.replies())] : t('tab_' + k)
     return h('div', { class: 'bar' },
       h('div', { class: 'tabs', role: 'tablist' }, TABS.map((k) => h('button', { type: 'button', role: 'tab', class: 'tab' + (S.tab === k ? ' on' : ''), 'aria-selected': String(S.tab === k), onclick: () => open(k) }, label(k)))),
       v.actions?.some(Boolean) ? h('div', { class: 'r' }, v.actions) : null)
@@ -52,7 +52,7 @@ const app = (() => {
     const scroll = window.scrollY
     if (S.today) root.replaceChildren(h('main', {}, board.viewToday()))
     else {
-      const v = { now: viewNow, voc: cx.viewVoc, agents: cx.viewAgents, why: board.viewWhy, act: () => alerts.S.rules && alerts.S.ov ? alerts.viewRulesTab() : assist.view(), doc: docs.view, data: data.view }[S.tab]()
+      const v = { todo: cx.viewInbox, now: viewNow, voc: cx.viewVoc, agents: cx.viewAgents, why: board.viewWhy, act: () => alerts.S.rules && alerts.S.ov ? alerts.viewRulesTab() : assist.view(), doc: docs.view, data: data.view }[S.tab]()
       root.replaceChildren(...[bar(v), h('main', {}, top(v), v.body), v.over].flat(Infinity).filter(Boolean))
     }
     if (mark) focusBack(root, mark)
@@ -80,6 +80,7 @@ const app = (() => {
   /** Reads what the open tab shows. */
   async function load() {
     if (S.today) return board.loadToday()
+    if (S.tab === 'todo') await cx.refreshInbox()
     if (S.tab === 'now') await Promise.all([board.refresh(), alerts.refresh(), docs.refresh(), cx.refreshNow()])
     if (S.tab === 'voc') await Promise.all([board.S.ov ? null : board.refresh(), cx.refreshVoc()])
     if (S.tab === 'agents') await Promise.all([board.S.ov ? null : board.refresh(), cx.refreshAgents()])
@@ -164,7 +165,7 @@ const app = (() => {
     } else docs.useFiles(items)
   }
   const typing = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
-  const sections = () => ({ now: [board, docs, cx], voc: [cx], agents: [cx], why: [board], act: [alerts, assist, cx], doc: [docs], data: [data, cx] })[S.tab]
+  const sections = () => ({ todo: [cx], now: [board, docs, cx], voc: [cx], agents: [cx], why: [board], act: [alerts, assist, cx], doc: [docs], data: [data, cx] })[S.tab]
   const held = () => composing || typing() || cx.editing() || board.editing() || assist.editing() || docs.editing() || alerts.S.edit || data.S.drawer || data.S.adding || data.S.objEdit || data.S.mDraft && S.tab === 'data' || S.asking
   function refreshQuietly() { if (S.active && !held()) load() }
 

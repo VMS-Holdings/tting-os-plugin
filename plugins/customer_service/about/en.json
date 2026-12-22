@@ -1,5 +1,9 @@
 {
   "screens": {
+    "todo": {
+      "title": "To do",
+      "body": "Every open inquiry lines up by whose turn it is, with a reply draft from your documents."
+    },
     "now": {
       "title": "Overview",
       "body": "See your metrics and what needs attention on one screen."

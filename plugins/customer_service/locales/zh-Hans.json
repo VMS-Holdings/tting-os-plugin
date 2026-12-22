@@ -1211,7 +1211,8 @@
     "copied": "已复制",
     "loading": "正在加载",
     "tab_voc": "VOC",
-    "tab_agents": "客服"
+    "tab_agents": "客服",
+    "tab_todo": "待办"
   },
   "cx": {
     "template": {
@@ -1226,7 +1227,7 @@
       "frt": "首次响应时间",
       "frt_def": "从创建到客服首次回复的分钟数，仅统计已应答的会话。",
       "handle": "处理时间",
-      "handle_def": "从首次回复到关闭的分钟数，电话为通话分钟数。",
+      "handle_def": "电话为通话分钟数，其他渠道为您输入的每条处理分钟数。",
       "resolve": "解决时间",
       "resolve_def": "从创建到关闭的分钟数。",
       "cost": "单次咨询成本",
@@ -1303,7 +1304,8 @@
       "person": "人员",
       "kind": "种类",
       "vendor": "供应商",
-      "qa_n": "QA 检查"
+      "qa_n": "QA 检查",
+      "person_minutes": "每条（分钟）"
     },
     "export": {
       "name": "会话",
@@ -1429,7 +1431,8 @@
       "schedule": "同步",
       "first_days": "首次同步（天）",
       "synced": "{at}，{n} 条会话",
-      "tickets_n": "{n} 条会话"
+      "tickets_n": "{n} 条会话",
+      "soon": "即将推出"
     },
     "sched": {
       "5m": "每 5 分钟",
@@ -1499,7 +1502,9 @@
       "qa_low": "质量目标",
       "qa_min_checks": "最少检查数",
       "sla_minutes": "首次响应目标（分钟）",
-      "ltv_days": "判定为流失的天数"
+      "ltv_days": "判定为流失的天数",
+      "handle_minutes": "每条咨询处理时长（分钟）",
+      "risk_words": "风险关键词"
     },
     "qa": {
       "name": "评分项",
@@ -1562,7 +1567,9 @@
       "task_forbidden": "任务写入已关闭。请在插件权限中开启。",
       "task_failed": "无法创建任务。将在下次运行时重试。",
       "bad_task_rule": "无法读取规则。",
-      "task_no_ref": "正在确认任务是否已创建。下次运行时会再次确认。"
+      "task_no_ref": "正在确认任务是否已创建。下次运行时会再次确认。",
+      "not_ready": "此连接暂不可用。",
+      "model_skipped": "模型未对此咨询分类，请重新分类。"
     },
     "ui": {
       "no_tickets": "还没有会话",
@@ -1662,7 +1669,10 @@
       "no_match": "没有符合条件的客服",
       "no_match_hint": "请修改或清除条件。",
       "clear_filter": "清除条件",
-      "go_line": "跳转到对话行"
+      "go_line": "跳转到对话行",
+      "risk": "风险",
+      "need_minutes": "请输入每条咨询的处理时长",
+      "enter": "输入"
     },
     "task": {
       "title": "{type}：{text}",
@@ -1682,7 +1692,8 @@
       },
       "due_at": "截止时间: {at}",
       "basis": "依据: {doc}",
-      "key": "关联键: {key}"
+      "key": "关联键: {key}",
+      "no_text": "图片或文件咨询"
     },
     "tk": {
       "tab": "自动任务",
@@ -1743,7 +1754,63 @@
       "reason": {
         "unmatched": "规则之外",
         "closed": "会话已结束"
+      },
+      "to_app": "同时创建应用任务",
+      "default_upset": "愤怒客户",
+      "default_waiting": "超过 30 分钟未回复",
+      "default_open": "所有未关闭的咨询"
+    },
+    "in": {
+      "reply": "待回复",
+      "wait": "等待客户回复",
+      "done": "已完成",
+      "synced": "上次同步 {at}",
+      "none": "此状态下没有待办",
+      "pick": "请选择一个待办",
+      "back": "返回列表",
+      "again": "再次来信",
+      "open_source": "打开原会话",
+      "finish": "完成",
+      "finished": "已完成",
+      "reopen": "重新打开",
+      "send": "发送到应用任务",
+      "in_app": "打开应用任务",
+      "app_pending": "正在创建应用任务",
+      "classify": "重新分类",
+      "draft": "回复草稿",
+      "redraft": "重新生成草稿",
+      "copy": "复制草稿",
+      "draft_ph": "输入回复",
+      "draft_none": "没有依据文档",
+      "draft_making": "正在生成草稿",
+      "draft_failed": "草稿生成失败",
+      "draft_old": "早于新消息的草稿",
+      "memo": "我的备注",
+      "file": "图片或文件",
+      "ai_down": "分类已停止",
+      "ai_next": "下次重试 {at}",
+      "ai_failed_n": "{n} 条分类失败",
+      "retry": "重试",
+      "no_agent": "无负责人",
+      "more": "显示更多",
+      "due": "截止 {at}",
+      "by": {
+        "user": "在此完成",
+        "app": "在应用中完成",
+        "source": "会话已结束",
+        "rule": "不符合规则"
       }
+    },
+    "risk": {
+      "words": "投诉到, 律师, 起诉, 消费者协会, 12315, 举报, 诈骗, 受伤, 过敏, 烫伤, 隐私泄露"
+    },
+    "flow": {
+      "title": "今日咨询处理",
+      "came": "进入",
+      "typed": "已分类",
+      "tasks": "待办",
+      "answered": "已回复",
+      "done": "已完成"
     }
   }
 }

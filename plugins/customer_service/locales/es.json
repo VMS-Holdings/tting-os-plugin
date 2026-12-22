@@ -1211,7 +1211,8 @@
     "copied": "Copiado",
     "loading": "Cargando",
     "tab_voc": "VOC",
-    "tab_agents": "Agentes"
+    "tab_agents": "Agentes",
+    "tab_todo": "Pendientes"
   },
   "cx": {
     "template": {
@@ -1226,7 +1227,7 @@
       "frt": "Tiempo de primera respuesta",
       "frt_def": "Minutos desde la creación hasta la primera respuesta del agente, solo en conversaciones respondidas.",
       "handle": "Tiempo de gestión",
-      "handle_def": "Minutos desde la primera respuesta hasta el cierre, o minutos de llamada en teléfono.",
+      "handle_def": "Minutos de llamada en teléfono y, en los demás canales, los minutos por consulta que indiques.",
       "resolve": "Tiempo de resolución",
       "resolve_def": "Minutos desde la creación hasta el cierre.",
       "cost": "Coste por consulta",
@@ -1303,7 +1304,8 @@
       "person": "Persona",
       "kind": "Clase",
       "vendor": "Proveedor",
-      "qa_n": "Revisiones de QA"
+      "qa_n": "Revisiones de QA",
+      "person_minutes": "Por consulta (min)"
     },
     "export": {
       "name": "Conversaciones",
@@ -1429,7 +1431,8 @@
       "schedule": "Sincronización",
       "first_days": "Primera sincronización (días)",
       "synced": "{at}, {n} conversaciones",
-      "tickets_n": "{n} conversaciones"
+      "tickets_n": "{n} conversaciones",
+      "soon": "Próximamente"
     },
     "sched": {
       "5m": "Cada 5 minutos",
@@ -1499,7 +1502,9 @@
       "qa_low": "Objetivo de calidad",
       "qa_min_checks": "Mínimo de revisiones",
       "sla_minutes": "Objetivo de primera respuesta (min)",
-      "ltv_days": "Días para considerar perdido a un cliente"
+      "ltv_days": "Días para considerar perdido a un cliente",
+      "handle_minutes": "Tiempo de gestión por consulta (min)",
+      "risk_words": "Palabras de riesgo"
     },
     "qa": {
       "name": "Criterio",
@@ -1562,7 +1567,9 @@
       "task_forbidden": "La escritura de tareas está desactivada. Actívala en los permisos del plugin.",
       "task_failed": "No se pudo crear la tarea. Se reintentará en la próxima ejecución.",
       "bad_task_rule": "No se pudo leer la regla.",
-      "task_no_ref": "Comprobando si se creó la tarea. La próxima ejecución volverá a comprobarlo."
+      "task_no_ref": "Comprobando si se creó la tarea. La próxima ejecución volverá a comprobarlo.",
+      "not_ready": "Esta conexión aún no está disponible.",
+      "model_skipped": "El modelo omitió esta consulta. Clasifícala de nuevo."
     },
     "ui": {
       "no_tickets": "Aún no hay conversaciones",
@@ -1662,7 +1669,10 @@
       "no_match": "Ningún agente coincide",
       "no_match_hint": "Cambia o borra las condiciones.",
       "clear_filter": "Borrar condiciones",
-      "go_line": "Ir a la línea"
+      "go_line": "Ir a la línea",
+      "risk": "Riesgo",
+      "need_minutes": "Indica el tiempo por consulta",
+      "enter": "Indicar"
     },
     "task": {
       "title": "{type}: {text}",
@@ -1682,7 +1692,8 @@
       },
       "due_at": "Vence: {at}",
       "basis": "Origen: {doc}",
-      "key": "Clave de enlace: {key}"
+      "key": "Clave de enlace: {key}",
+      "no_text": "Consulta con foto o archivo"
     },
     "tk": {
       "tab": "Tareas automáticas",
@@ -1743,7 +1754,63 @@
       "reason": {
         "unmatched": "Fuera de reglas",
         "closed": "Conversación cerrada"
+      },
+      "to_app": "Crear también en la app",
+      "default_upset": "Clientes enojados",
+      "default_waiting": "Sin respuesta por más de 30 minutos",
+      "default_open": "Todas las consultas abiertas"
+    },
+    "in": {
+      "reply": "Por responder",
+      "wait": "Esperando al cliente",
+      "done": "Hechas",
+      "synced": "Última sincronización {at}",
+      "none": "No hay tareas en este estado",
+      "pick": "Selecciona una tarea",
+      "back": "Volver a la lista",
+      "again": "Escribió de nuevo",
+      "open_source": "Abrir conversación",
+      "finish": "Marcar como hecha",
+      "finished": "Tarea completada",
+      "reopen": "Reabrir",
+      "send": "Enviar a las tareas de la app",
+      "in_app": "Abrir tarea de la app",
+      "app_pending": "Creando tarea en la app",
+      "classify": "Clasificar de nuevo",
+      "draft": "Borrador de respuesta",
+      "redraft": "Nuevo borrador",
+      "copy": "Copiar borrador",
+      "draft_ph": "Escribe una respuesta",
+      "draft_none": "Sin documento de apoyo",
+      "draft_making": "Escribiendo borrador",
+      "draft_failed": "Falló el borrador",
+      "draft_old": "Anterior al nuevo mensaje",
+      "memo": "Mi nota",
+      "file": "Foto o archivo",
+      "ai_down": "Clasificación detenida",
+      "ai_next": "Próximo intento {at}",
+      "ai_failed_n": "{n} sin clasificar por error",
+      "retry": "Reintentar",
+      "no_agent": "Sin agente",
+      "more": "Ver más",
+      "due": "Vence {at}",
+      "by": {
+        "user": "Hecha aquí",
+        "app": "Hecha en la app",
+        "source": "Conversación cerrada",
+        "rule": "Fuera de las reglas"
       }
+    },
+    "risk": {
+      "words": "demanda, abogado, denuncia, defensa del consumidor, estafa, fraude, lesión, alergia, quemadura, filtración de datos"
+    },
+    "flow": {
+      "title": "Consultas de hoy",
+      "came": "Recibidas",
+      "typed": "Clasificadas",
+      "tasks": "Tareas",
+      "answered": "Respondidas",
+      "done": "Hechas"
     }
   }
 }

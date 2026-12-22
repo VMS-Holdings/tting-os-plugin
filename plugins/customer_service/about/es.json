@@ -1,5 +1,9 @@
 {
   "screens": {
+    "todo": {
+      "title": "Pendientes",
+      "body": "Cada consulta abierta aparece según a quién le toca responder, con un borrador basado en tus documentos."
+    },
     "now": {
       "title": "Resumen",
       "body": "Mira en una sola pantalla tus indicadores y lo que debes revisar."

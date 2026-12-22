@@ -71,12 +71,26 @@ export async function seed(p, s) {
   await p.call('docs.ask', { question: s.question })
 }
 
+/** Conversations of the last minutes, so the to-do tab has rows: nobody has answered them yet. */
+async function conversations(p, s) {
+  const time = (min) => new Date(Date.now() + 9 * 36e5 - min * 6e4).toISOString().slice(0, 16).replace('T', ' ')
+  const rows = s.texts.flatMap((list, i) => list.slice(0, 2).map((text, j) => [`C-${i}${j}`, time(4 + i * 9 + j * 5), text]))
+  const text = [['id', 'at', 'text'], ...rows].map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(',')).join('\n')
+  await p.call('cx.save_types', { q_type: s.types, service_type: [], customer_type: [] })
+  await p.call('cx.import_csv', { text, source: 'csv', map: { id: 'id', created_at: 'at', text: 'text' } })
+  await p.call('cx.classify', { limit: 30 })
+  await p.call('cx.run_tasks')
+}
+
+const TABS = ['todo', 'now', 'voc', 'agents', 'why', 'act', 'doc', 'data']
+
 export async function shoot(b, p, s, lang, out) {
   const { m } = p
-  const tab = (f, n) => f.locator('.tabs .tab').nth(n).click()
+  await conversations(p, s)
+  const tab = (f, k) => f.locator('.tabs .tab').nth(TABS.indexOf(k)).click()
   const part = (f, n) => f.locator('.toolbar .seg').first().locator('button').nth(n).click()
   const alert = async (f, page) => {
-    await tab(f, 2)
+    await tab(f, 'act')
     await page.waitForTimeout(1500)
     await f.locator('.li, .item, [role=button], button').filter({ hasText: s.rules.spike }).first().click()
     await at(f, m('assist.ui.recs')).waitFor()
@@ -85,18 +99,19 @@ export async function shoot(b, p, s, lang, out) {
   const recs = (f) => f.getByText(m('assist.ui.recs'), { exact: true }).last()
   const crop = (locate, dx, width, dy = dx) => async (f) => { const r = await locate(f).boundingBox(); return { x: r.x - dx, y: r.y - dy, width, height: width / 1.6 } }
   await take(b, p.base, lang, out, [
-    { name: 'board', w: 1000, h: 625, go: async (f) => scrollTo(at(f, m('board.ui.metrics')), 20) },
-    { name: 'now' },
-    { name: 'why', go: async (f, page) => { await tab(f, 1); await page.waitForTimeout(1500); await f.getByText(m('board.ui.explaining')).waitFor({ state: 'detached', timeout: 60_000 }) } },
+    { name: 'board', w: 1000, h: 625, go: async (f, page) => { await tab(f, 'now'); await page.waitForTimeout(1500); await scrollTo(at(f, m('board.ui.metrics')), 20) } },
+    { name: 'todo', go: async (f, page) => { await tab(f, 'todo'); await page.waitForTimeout(1500) } },
+    { name: 'now', go: async (f, page) => { await tab(f, 'now'); await page.waitForTimeout(1500) } },
+    { name: 'why', go: async (f, page) => { await tab(f, 'why'); await page.waitForTimeout(1500); await f.getByText(m('board.ui.explaining')).waitFor({ state: 'detached', timeout: 60_000 }) } },
     { name: 'act', go: alert },
-    { name: 'doc', go: async (f, page) => { await tab(f, 3); await page.waitForTimeout(800); await at(f, s.question).click(); await page.waitForTimeout(700) } },
-    { name: 'metrics', go: async (f, page) => { await tab(f, 4); await page.waitForTimeout(800); await part(f, 3); await page.waitForTimeout(900) } },
-    { name: 'good-check', w: 900, h: 700, clip: async (f) => { const r = await at(f, m('shell.to_check')).boundingBox(); return { x: 8, y: r.y - 16, width: 640, height: 400 } } },
-    { name: 'good-why', w: 760, h: 1300, go: async (f, page) => { await tab(f, 1); await page.waitForTimeout(2500) }, clip: crop((f) => at(f, m('board.ui.drivers')), 16, 736) },
+    { name: 'doc', go: async (f, page) => { await tab(f, 'doc'); await page.waitForTimeout(800); await at(f, s.question).click(); await page.waitForTimeout(700) } },
+    { name: 'metrics', go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 3); await page.waitForTimeout(900) } },
+    { name: 'good-check', w: 900, h: 700, go: async (f, page) => { await tab(f, 'now'); await page.waitForTimeout(1500) }, clip: async (f) => { const r = await at(f, m('shell.to_check')).boundingBox(); return { x: 8, y: r.y - 16, width: 640, height: 400 } } },
+    { name: 'good-why', w: 760, h: 1300, go: async (f, page) => { await tab(f, 'why'); await page.waitForTimeout(2500) }, clip: crop((f) => at(f, m('board.ui.drivers')), 16, 736) },
     { name: 'good-act', w: 960, h: 1300, go: alert, clip: crop(recs, 12, 628) },
-    { name: 'step-file', w: 1100, h: 500, go: async (f, page) => { await tab(f, 4); await page.waitForTimeout(900); await f.locator('.bar .r button').last().click(); await page.waitForTimeout(700) }, clip: async () => ({ x: 300, y: 0, width: 800, height: 500 }) },
+    { name: 'step-file', w: 1100, h: 500, go: async (f, page) => { await tab(f, 'data'); await page.waitForTimeout(900); await f.locator('.bar .r button').last().click(); await page.waitForTimeout(700) }, clip: async () => ({ x: 300, y: 0, width: 800, height: 500 }) },
     { name: 'step-metrics', w: 1100, h: 500, go: async (f, page) => {
-      await tab(f, 4); await page.waitForTimeout(800); await part(f, 3); await page.waitForTimeout(700)
+      await tab(f, 'data'); await page.waitForTimeout(800); await part(f, 3); await page.waitForTimeout(700)
       await at(f, m('data.ui.ai_metrics')).click()
       const boxes = f.locator('.li.top input')
       const again = f.getByRole('button', { name: m('data.ui.remake'), exact: true })

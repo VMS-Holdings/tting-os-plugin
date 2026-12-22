@@ -112,23 +112,34 @@ impl Source for Zendesk {
                     wait: 60,
                 });
             }
-            calls += 1;
-            let comments = match check(
-                http.get(&format!("{b}/tickets/{}/comments.json", encode(&id)), &h)?,
-            )? {
-                Ok(v) => v,
-                Err(wait) => {
-                    return Ok(Step::Partial {
-                        batch,
-                        cursor: inside(i),
-                        wait,
-                    });
+            let mut comments: Vec<Value> = vec![];
+            // A page holds up to 100 comments; a long ticket has more.
+            for n in 1..=5 {
+                calls += 1;
+                match check(http.get(
+                    &format!(
+                        "{b}/tickets/{}/comments.json?per_page=100&page={n}",
+                        encode(&id)
+                    ),
+                    &h,
+                )?)? {
+                    Ok(v) => {
+                        comments.extend(v["comments"].as_array().cloned().unwrap_or_default());
+                        if v["next_page"].as_str().is_none() {
+                            break;
+                        }
+                    }
+                    Err(wait) => {
+                        return Ok(Step::Partial {
+                            batch,
+                            cursor: inside(i),
+                            wait,
+                        });
+                    }
                 }
-            };
-            let messages: Vec<Message> = comments["comments"]
-                .as_array()
-                .into_iter()
-                .flatten()
+            }
+            let messages: Vec<Message> = comments
+                .iter()
                 .filter(|m| m["public"].as_bool() != Some(false))
                 .map(|m| {
                     let author = text(&m["author_id"]);

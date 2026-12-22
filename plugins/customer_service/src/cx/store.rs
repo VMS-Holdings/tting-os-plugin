@@ -51,6 +51,16 @@ pub struct Saved {
     pub updated: i64,
 }
 
+/// Model attempts one conversation gets before it is left for a person.
+pub const AI_TRIES: i64 = 3;
+/// Conversations a change of the type lists sends back to the model at most.
+pub const REQUEUE_MAX: i64 = 500;
+
+/// A conversation is a repeat when it was reopened or the same customer wrote within the 7 days before.
+const RECONTACT: &str = "CASE WHEN reopens > 0 OR (customer_key <> '' AND inbound = 1 AND EXISTS (
+  SELECT 1 FROM cx_tickets p WHERE p.customer_key = cx_tickets.customer_key AND p.id <> cx_tickets.id AND p.inbound = 1
+  AND p.created_at < cx_tickets.created_at AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%S', cx_tickets.created_at, '-7 days'))) THEN 1 ELSE 0 END";
+
 impl Store {
     pub fn new(root: &Path, db: &Path) -> Self {
         Store {
@@ -97,6 +107,25 @@ impl Store {
         s
     }
 
+    /// Settings with each account's working minutes looked up, for `derive`.
+    fn derive_settings(&self, conn: &Connection) -> Settings {
+        let mut s = self.settings();
+        if s.person_minutes.is_empty() {
+            return s;
+        }
+        if let Ok(mut st) = conn.prepare("SELECT id, person FROM cx_accounts WHERE person <> ''")
+            && let Ok(rows) =
+                st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        {
+            for (id, person) in rows.flatten() {
+                if let Some(v) = s.person_minutes.get(&person) {
+                    s.account_minutes.insert(id, *v);
+                }
+            }
+        }
+        s
+    }
+
     pub fn types(&self) -> Types {
         self.kv("cx.types")
     }
@@ -114,8 +143,9 @@ impl Store {
         batch: &[(Ticket, Vec<Message>)],
         at: NaiveDateTime,
     ) -> Result<Saved, String> {
-        let s = self.settings();
         let mut conn = self.conn()?;
+        let s = self.derive_settings(&conn);
+        let mut touched: Vec<(String, String)> = vec![];
         let tx = conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(err)?;
@@ -140,8 +170,8 @@ impl Store {
                 "INSERT INTO cx_tickets (id, source, ext_id, channel, status, tags, customer_key, customer_name, customer_email, \
 customer_phone, first_speaker, start_agent, end_agent, created_at, updated_at, first_response_at, resolved_at, closed_at, \
 last_message_at, reopens, work_min, csat, csat_comment, subject, body, product, inbound, answered, frt_min, handle_min, \
-resolve_min, close_eff, sla_met, cost, agent_account) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, \
-?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35) \
+resolve_min, close_eff, sla_met, cost, agent_account, url) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, \
+?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36) \
 ON CONFLICT(id) DO UPDATE SET channel = excluded.channel, status = excluded.status, tags = excluded.tags, \
 customer_key = excluded.customer_key, customer_name = excluded.customer_name, customer_email = excluded.customer_email, \
 customer_phone = excluded.customer_phone, first_speaker = excluded.first_speaker, start_agent = excluded.start_agent, \
@@ -151,17 +181,18 @@ last_message_at = excluded.last_message_at, reopens = excluded.reopens, work_min
 csat_comment = excluded.csat_comment, subject = excluded.subject, body = excluded.body, product = excluded.product, \
 inbound = excluded.inbound, answered = excluded.answered, frt_min = excluded.frt_min, handle_min = excluded.handle_min, \
 resolve_min = excluded.resolve_min, close_eff = excluded.close_eff, sla_met = excluded.sla_met, cost = excluded.cost, \
-agent_account = excluded.agent_account",
+agent_account = excluded.agent_account, url = excluded.url",
                 params![
                     id, t.source, t.ext_id, t.channel, t.status, json!(t.tags).to_string(), t.customer_key,
                     t.customer_name, t.customer_email, t.customer_phone, t.first_speaker, t.start_agent, t.end_agent,
                     t.created_at, t.updated_at, t.first_response_at, t.resolved_at, t.closed_at, t.last_message_at,
                     t.reopens, t.work_min, t.csat, t.csat_comment, t.subject, t.body, t.product, d.inbound as i64,
                     d.answered as i64, d.frt_min, d.handle_min, d.resolve_min, d.close_eff, d.sla_met.map(|b| b as i64),
-                    d.cost, d.agent_account
+                    d.cost, d.agent_account, t.url
                 ],
             )
             .map_err(err)?;
+            touched.push((id.clone(), t.customer_key.clone()));
             if !msgs.is_empty() {
                 tx.execute("DELETE FROM cx_messages WHERE ticket = ?", [&id])
                     .map_err(err)?;
@@ -178,12 +209,30 @@ agent_account = excluded.agent_account",
                 // A changed conversation is read again by the model, except the fields a person fixed.
                 tx.execute("UPDATE cx_ai SET at = '' WHERE ticket = ?", [&id])
                     .map_err(err)?;
+                tx.execute("DELETE FROM cx_ai_tries WHERE ticket = ?", [&id])
+                    .map_err(err)?;
             } else {
                 saved.new += 1;
             }
         }
+        for (id, customer) in &touched {
+            // Only this customer's conversations can change: the whole table took seconds on a long history.
+            tx.execute(
+                &format!("UPDATE cx_tickets SET recontact = {RECONTACT} WHERE id = ?"),
+                [id],
+            )
+            .map_err(err)?;
+            if !customer.is_empty() {
+                tx.execute(
+                    &format!(
+                        "UPDATE cx_tickets SET recontact = {RECONTACT} WHERE customer_key = ?"
+                    ),
+                    [customer],
+                )
+                .map_err(err)?;
+            }
+        }
         tx.commit().map_err(err)?;
-        self.mark_recontacts()?;
         Ok(saved)
     }
 
@@ -195,28 +244,88 @@ agent_account = excluded.agent_account",
                 "DELETE FROM cx_messages WHERE ticket = ?",
                 "DELETE FROM cx_ai WHERE ticket = ?",
                 "DELETE FROM cx_qa WHERE ticket = ?",
+                "DELETE FROM cx_ai_tries WHERE ticket = ?",
             ] {
                 conn.execute(sql, [id]).map_err(err)?;
             }
+            conn.execute(
+                "UPDATE cx_task_links SET closed = 1, done_by = 'source', reason = 'closed', done_at = ?2 WHERE ticket = ?1 AND closed = 0",
+                params![id, crate::cx::util::fmt(crate::cx::util::now_local())],
+            )
+            .map_err(err)?;
         }
         Ok(())
     }
 
-    /// A conversation is a repeat when it was reopened or the same customer wrote within the 7 days before.
-    pub fn mark_recontacts(&self) -> Result<(), String> {
-        self.conn()?
-            .execute_batch(
-                "UPDATE cx_tickets SET recontact = CASE WHEN reopens > 0 OR (customer_key <> '' AND inbound = 1 AND EXISTS (
-  SELECT 1 FROM cx_tickets p WHERE p.customer_key = cx_tickets.customer_key AND p.id <> cx_tickets.id AND p.inbound = 1
-  AND p.created_at < cx_tickets.created_at AND p.created_at >= strftime('%Y-%m-%dT%H:%M:%S', cx_tickets.created_at, '-7 days'))) THEN 1 ELSE 0 END",
+    /// The conversations a scan listed, changed or not.
+    pub fn mark_seen(&self, source: &str, ext_ids: &[String], at: &str) -> Result<(), String> {
+        let mut conn = self.conn()?;
+        let tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(err)?;
+        for id in ext_ids {
+            tx.execute(
+                "UPDATE cx_tickets SET seen_at = ? WHERE id = ?",
+                params![at, format!("{source}:{id}")],
             )
-            .map_err(err)
+            .map_err(err)?;
+        }
+        tx.commit().map_err(err)
+    }
+
+    /// Open conversations of `source` no scan since `at` has listed.
+    pub fn unseen_open(&self, source: &str, at: &str, limit: usize) -> Vec<String> {
+        let Ok(conn) = self.conn() else { return vec![] };
+        conn.prepare(
+            "SELECT ext_id FROM cx_tickets WHERE source = ? AND close_eff IS NULL AND seen_at < ? ORDER BY created_at DESC LIMIT ?",
+        )
+        .and_then(|mut st| {
+            st.query_map(params![source, at, limit as i64], |r| r.get(0))
+                .map(|rows| rows.flatten().collect())
+        })
+        .unwrap_or_default()
+    }
+
+    pub fn updated_at(&self, ticket: &str) -> Option<String> {
+        self.conn()
+            .ok()?
+            .query_row(
+                "SELECT updated_at FROM cx_tickets WHERE id = ?",
+                [ticket],
+                |r| r.get(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+    }
+
+    /// Conversations the source no longer lists as open and has no details of: closed when that was noticed.
+    pub fn end_tickets(
+        &self,
+        source: &str,
+        ext_ids: &[String],
+        at: NaiveDateTime,
+    ) -> Result<(), String> {
+        if ext_ids.is_empty() {
+            return Ok(());
+        }
+        let conn = self.conn()?;
+        let at_s = crate::cx::util::fmt(at);
+        for id in ext_ids {
+            conn.execute(
+                "UPDATE cx_tickets SET status = 'closed', closed_at = coalesce(last_message_at, ?1) \
+WHERE id = ?2 AND close_eff IS NULL",
+                params![at_s, format!("{source}:{id}")],
+            )
+            .map_err(err)?;
+        }
+        self.rederive(at, true).map(|_| ())
     }
 
     /// Derived values again, after a setting they use changed or time closed open conversations.
     pub fn rederive(&self, at: NaiveDateTime, only_open: bool) -> Result<usize, String> {
-        let s = self.settings();
         let mut conn = self.conn()?;
+        let s = self.derive_settings(&conn);
         let list = {
             let sql = format!(
                 "SELECT id, source, ext_id, channel, first_speaker, start_agent, end_agent, created_at, first_response_at, \
@@ -378,18 +487,125 @@ summary = excluded.summary, keywords = excluded.keywords, fixed = excluded.fixed
             .map_err(err)
     }
 
-    /// Conversations the model has not read yet (or read before they changed), oldest first.
+    /// Conversations the model has not read yet (or read before they changed): open ones first, then the newest.
+    /// One that failed `AI_TRIES` times is left out until it changes or a person asks again.
     pub fn unclassified(&self, limit: usize) -> Vec<String> {
         let Ok(conn) = self.conn() else { return vec![] };
         let Ok(mut st) = conn.prepare(
             "SELECT t.id FROM cx_tickets t LEFT JOIN cx_ai a ON a.ticket = t.id WHERE (a.ticket IS NULL OR a.at = '') AND t.body <> '' \
-ORDER BY t.created_at DESC LIMIT ?",
+AND NOT EXISTS (SELECT 1 FROM cx_ai_tries x WHERE x.ticket = t.id AND x.tries >= ?1) \
+ORDER BY t.close_eff IS NOT NULL, t.created_at DESC LIMIT ?2",
         ) else {
             return vec![];
         };
-        st.query_map([limit as i64], |r| r.get(0))
+        st.query_map(params![AI_TRIES, limit as i64], |r| r.get(0))
             .map(|rows| rows.flatten().collect())
             .unwrap_or_default()
+    }
+
+    /// One failed attempt. `down`: nothing else worked either, so the model itself may have been the cause.
+    pub fn ai_failed(&self, ticket: &str, down: bool, error: &str) -> Result<(), String> {
+        self.conn()?
+            .execute(
+                "INSERT INTO cx_ai_tries (ticket, tries, down, error, at) VALUES (?1, 1, ?2, ?3, ?4) \
+ON CONFLICT(ticket) DO UPDATE SET tries = tries + 1, total = total + 1, down = excluded.down, error = excluded.error, at = excluded.at",
+                params![ticket, down as i64, error, now()],
+            )
+            .map(|_| ())
+            .map_err(err)
+    }
+
+    /// The model works again: what failed while it was down gets its attempts back.
+    pub fn ai_recovered(&self) -> Result<(), String> {
+        self.conn()?
+            .execute(
+                "UPDATE cx_ai_tries SET tries = 0, down = 0 WHERE down = 1 AND total < ?",
+                [AI_TRIES * 2],
+            )
+            .map(|_| ())
+            .map_err(err)
+    }
+
+    /// Whether each of these failed before in a run where the model worked: the conversation is the cause, not the model.
+    pub fn ai_known_bad(&self, tickets: &[&str]) -> bool {
+        self.conn()
+            .and_then(|c| {
+                c.query_row(
+                    "SELECT count(*) FROM cx_ai_tries WHERE down = 0 AND ticket IN (SELECT value FROM json_each(?))",
+                    [json!(tickets).to_string()],
+                    |r| r.get::<_, i64>(0),
+                )
+                .map_err(err)
+            })
+            .is_ok_and(|n| n as usize == tickets.len())
+    }
+
+    pub fn clear_ai_tries(&self, ticket: Option<&str>) -> Result<(), String> {
+        let conn = self.conn()?;
+        match ticket {
+            Some(t) => conn.execute("DELETE FROM cx_ai_tries WHERE ticket = ?", [t]),
+            // Kept with no attempts: that it failed while others worked is still known.
+            None => conn.execute("UPDATE cx_ai_tries SET tries = 0, total = 0", []),
+        }
+        .map(|_| ())
+        .map_err(err)
+    }
+
+    /// The ones of `chunk` the model answered start over with no failed attempts.
+    pub fn clear_tried(&self, chunk: &[String], left: &[String]) -> Result<(), String> {
+        let done: Vec<&String> = chunk.iter().filter(|x| !left.contains(x)).collect();
+        self.conn()?
+            .execute(
+                "DELETE FROM cx_ai_tries WHERE ticket IN (SELECT value FROM json_each(?))",
+                [json!(done).to_string()],
+            )
+            .map(|_| ())
+            .map_err(err)
+    }
+
+    /// Conversations given up on.
+    pub fn ai_failures(&self) -> i64 {
+        self.conn()
+            .and_then(|c| {
+                c.query_row(
+                    "SELECT count(*) FROM cx_ai_tries WHERE tries >= ?",
+                    [AI_TRIES],
+                    |r| r.get(0),
+                )
+                .map_err(err)
+            })
+            .unwrap_or(0)
+    }
+
+    /// After the type lists changed, the newest conversations whose value left its list, or that had none on a list
+    /// that grew, go back to the model. Older ones keep the value they were counted with.
+    pub fn requeue_types(&self, old: &Types, new: &Types) -> Result<usize, String> {
+        let conn = self.conn()?;
+        let mut cond: Vec<String> = vec![];
+        for axis in AXES {
+            if old.of(axis) == new.of(axis) {
+                continue;
+            }
+            let list = json!(new.of(axis)).to_string().replace('\'', "''");
+            cond.push(format!(
+                "(a.{axis} IS NOT NULL AND a.{axis} NOT IN (SELECT value FROM json_each('{list}')))"
+            ));
+            if new.of(axis).iter().any(|v| !old.of(axis).contains(v)) {
+                cond.push(format!("a.{axis} IS NULL"));
+            }
+        }
+        if cond.is_empty() {
+            return Ok(0);
+        }
+        conn.execute(
+            &format!(
+                "UPDATE cx_ai SET at = '' WHERE ticket IN (SELECT a.ticket FROM cx_ai a JOIN cx_tickets t ON t.id = a.ticket \
+WHERE a.at <> '' AND ({}) ORDER BY t.created_at DESC LIMIT {REQUEUE_MAX})",
+                cond.join(" OR ")
+            ),
+            [],
+        )
+        .map_err(err)
     }
 
     // ---------- people and accounts ----------

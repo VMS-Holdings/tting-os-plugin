@@ -52,7 +52,7 @@ fn ticket(
 
 #[test]
 fn derived_values_follow_the_definitions() {
-    let s = Settings::default();
+    let mut s = Settings::default();
     let now = crate::cx::util::parse("2026-12-21T12:00:00").unwrap();
     let t = ticket(
         "1",
@@ -65,6 +65,14 @@ fn derived_values_follow_the_definitions() {
     let d = derive(&t, &s, now);
     assert!(d.inbound && d.answered);
     assert_eq!(d.frt_min, Some(4.0));
+    // The 30 minutes between the answer and the close are waiting, not work: nothing until a person enters the minutes.
+    assert_eq!((d.handle_min, d.cost), (None, None));
+    s.handle_minutes.insert("chat".into(), 30.0);
+    s.account_minutes.insert("csv:lee".into(), 12.0);
+    let mut other = t.clone();
+    other.end_agent = "csv:lee".into();
+    assert_eq!(derive(&other, &s, now).handle_min, Some(12.0));
+    let d = derive(&t, &s, now);
     assert_eq!(d.handle_min, Some(30.0));
     assert_eq!(d.resolve_min, Some(34.0));
     assert_eq!(d.sla_met, Some(true)); // chat target 5 minutes
@@ -258,6 +266,11 @@ P4,2026-12-16 14:00,수신,,600,이준호,박영희,010-4444-5555,고객: 환불
 #[test]
 fn every_screen_shows_the_same_numbers() {
     let (app, data, _d) = setup("same");
+    call(
+        &app,
+        "save_settings",
+        json!({ "settings": { "handle_minutes": { "chat": 30, "kakao": 60 } } }),
+    );
     let peek = call(
         &app,
         "import_csv",
@@ -731,6 +744,8 @@ fn channel_talk_pages_waits_on_429_and_resumes() {
         ("/user-chats/b/messages", 200, None, msgs.clone()),
         // The next page is rate limited: the run stops and keeps its place.
         ("since=tok1", 429, Some(7), json!({})),
+        ("state=opened", 200, None, json!({ "userChats": [] })),
+        ("state=snoozed", 200, None, json!({ "userChats": [] })),
     ]);
     let creds = Creds {
         key: "k".into(),
@@ -790,16 +805,14 @@ fn channel_talk_pages_waits_on_429_and_resumes() {
             json!({ "userChats": [chat("c", "2026-12-19T09:00:00", "app")], "next": null }),
         ),
         ("/user-chats/c/messages", 200, None, msgs.clone()),
-        ("state=opened", 200, None, json!({ "userChats": [] })),
-        ("state=snoozed", 200, None, json!({ "userChats": [] })),
     ]);
     c.next_at = None;
     let run = connect::run(&store, &http, &creds, &mut c, false, 10);
     assert_eq!(run.status, "done");
     assert_eq!(run.new_rows, 1);
     assert_eq!(c.status, "ok");
-    assert_eq!(c.cursor["high"], "2026-12-20T09:00:00");
-    // The next sync stops at the first chat it already has.
+    assert_eq!(c.cursor["high"], "2026-12-20T09:10:00");
+    // The next sync lists closed chats until a whole page is older, and reads only the ones that changed.
     let http = FakeHttp::new(vec![
         ("/managers", 200, None, json!({ "managers": [] })),
         (
@@ -808,13 +821,20 @@ fn channel_talk_pages_waits_on_429_and_resumes() {
             None,
             json!({ "userChats": [chat("d", "2026-12-21T09:00:00", "app"), chat("a", "2026-12-20T09:00:00", "app")], "next": "tok9" }),
         ),
+        (
+            "since=tok9",
+            200,
+            None,
+            json!({ "userChats": [chat("c", "2026-12-19T09:00:00", "app")], "next": "tok10" }),
+        ),
         ("/user-chats/d/messages", 200, None, msgs),
         ("state=opened", 200, None, json!({ "userChats": [] })),
         ("state=snoozed", 200, None, json!({ "userChats": [] })),
     ]);
     let run = connect::run(&store, &http, &creds, &mut c, false, 10);
     assert_eq!((run.status.as_str(), run.new_rows), ("done", 1));
-    assert!(!http.urls().iter().any(|u| u.contains("since=tok9")));
+    assert!(!http.urls().iter().any(|u| u.contains("since=tok10")));
+    assert!(!http.urls().iter().any(|u| u.contains("/a/messages")));
     // Bad keys: failed with a key, never the response or the keys.
     let http = FakeHttp::new(vec![(
         "/managers",
@@ -943,7 +963,13 @@ fn freshdesk_moves_updated_since_and_restarts_after_300_pages() {
     for _ in 0..100 {
         answers.push(("/conversations", 200, None, conv.clone()));
     }
-    answers.push(("page=1&", 200, None, json!([t(7, "2026-12-21T00:00:00Z")])));
+    answers.push(("/agents", 200, None, json!([])));
+    answers.push((
+        "updated_since",
+        200,
+        None,
+        json!([t(7, "2026-12-21T00:00:00Z")]),
+    ));
     answers.push(("/tickets/7/conversations", 200, None, conv.clone()));
     let http = FakeHttp::new(answers);
     let mut c = Connector {
@@ -968,7 +994,12 @@ fn freshdesk_moves_updated_since_and_restarts_after_300_pages() {
     assert!(runs > 1);
     assert_eq!(new_rows, 101);
     let urls = http.urls();
-    let restart = urls.iter().find(|u| u.contains("page=1&")).unwrap();
+    let restart = urls
+        .iter()
+        .find(|u| {
+            u.contains("&page=1&") || (u.contains("updated_since") && !u.contains("page=300"))
+        })
+        .unwrap();
     assert!(
         restart.contains("updated_since=2026-12-20T02%3A39%3A00Z"),
         "{restart}"
@@ -1172,13 +1203,18 @@ fn angry_and_keyword_alerts_and_monthly_reports() {
     );
 }
 
+/// The app's task calls, answering in the shapes the app really uses.
 struct FakeTasks {
     calls: Mutex<Vec<(String, Value)>>,
     refuse: Mutex<bool>,
-    /// What the next captures answer instead of a ref.
+    /// What the next captures answer. The task is still made when `kept`.
     capture: Mutex<Option<Result<Value, String>>>,
-    /// What searches answer.
-    search: Mutex<Value>,
+    kept: Mutex<bool>,
+    /// The search index is being built.
+    preparing: Mutex<bool>,
+    /// Only the search index knows the tasks (another workspace).
+    elsewhere: Mutex<bool>,
+    items: Mutex<Vec<Value>>,
 }
 
 impl FakeTasks {
@@ -1187,30 +1223,94 @@ impl FakeTasks {
             calls: Mutex::new(vec![]),
             refuse: Mutex::new(false),
             capture: Mutex::new(None),
-            search: Mutex::new(json!({ "tasks": [] })),
+            kept: Mutex::new(false),
+            preparing: Mutex::new(false),
+            elsewhere: Mutex::new(false),
+            items: Mutex::new(vec![]),
         })
     }
+    /// Calls that change something since the last look.
     fn take(&self) -> Vec<(String, Value)> {
         std::mem::take(&mut *self.calls.lock().unwrap())
+            .into_iter()
+            .filter(|(m, _)| ["app.capture", "app.update", "app.move"].contains(&m.as_str()))
+            .collect()
+    }
+    fn item(&self, i: usize) -> Value {
+        self.items.lock().unwrap()[i].clone()
+    }
+    /// A person changes a task in the app.
+    fn edit(&self, i: usize, k: &str, v: Value) {
+        self.items.lock().unwrap()[i][k] = v;
     }
 }
 
 impl crate::cx::app::TaskHost for FakeTasks {
     fn call(&self, method: &str, args: Value) -> Result<Value, String> {
         if *self.refuse.lock().unwrap() {
-            return Err("Forbidden: tasks:write".into());
+            return Err("forbidden: tasks:write".into());
         }
-        let mut c = self.calls.lock().unwrap();
-        c.push((method.to_string(), args));
-        if method == "app.search" {
-            return Ok(self.search.lock().unwrap().clone());
+        self.calls
+            .lock()
+            .unwrap()
+            .push((method.to_string(), args.clone()));
+        let mut items = self.items.lock().unwrap();
+        let now = chrono::Utc::now().to_rfc3339();
+        let q = args["q"].as_str().unwrap_or_default().to_string();
+        let hits: Vec<Value> = items
+            .iter()
+            .filter(|t| t["body"].as_str().unwrap_or_default().contains(&q))
+            .cloned()
+            .collect();
+        match method {
+            "app.capture" => {
+                let answer = self.capture.lock().unwrap().clone();
+                let mut t = args.clone();
+                t["ref"] = json!(format!("T-{}", items.len() + 1));
+                t["status"] = json!("todo");
+                t["done_at"] = Value::Null;
+                t["updated_at"] = json!(now);
+                if answer.is_none() || *self.kept.lock().unwrap() {
+                    items.push(t.clone());
+                }
+                answer.unwrap_or(Ok(t))
+            }
+            "app.tasks" => {
+                Ok(json!({ "items": if *self.elsewhere.lock().unwrap() { vec![] } else { hits } }))
+            }
+            "app.search" => {
+                let rows: Vec<Value> = hits
+                    .iter()
+                    .map(|t| json!({ "ref": t["ref"], "title": t["title"], "snippet": "본문 앞부분", "route": "/t" }))
+                    .collect();
+                Ok(
+                    json!({ "sections": { "tasks": rows }, "preparing": *self.preparing.lock().unwrap() }),
+                )
+            }
+            _ => {
+                let Some(t) = items.iter_mut().find(|t| t["ref"] == args["ref"]) else {
+                    return Err(format!(
+                        "not found: task {}",
+                        args["ref"].as_str().unwrap_or_default()
+                    ));
+                };
+                if method == "app.item" {
+                    return Ok(json!({ "item": t.clone(), "refs": [], "comments": [] }));
+                }
+                for (k, v) in args.as_object().unwrap() {
+                    t[k] = v.clone();
+                }
+                t["updated_at"] = json!(now);
+                if method == "app.move" {
+                    t["done_at"] = if args["status"] == "done" {
+                        json!(now)
+                    } else {
+                        Value::Null
+                    };
+                }
+                Ok(t.clone())
+            }
         }
-        if method == "app.capture"
-            && let Some(r) = self.capture.lock().unwrap().clone()
-        {
-            return r;
-        }
-        Ok(json!({ "ref": format!("TASK-{}", c.len()) }))
     }
 }
 
@@ -1269,6 +1369,13 @@ fn conversations_become_my_tasks_once_and_follow_their_state() {
             }],
         )
     };
+    // The rules 0.2.0 came with, sent to the app: my open conversation, and the angry one nobody answers.
+    call(
+        &app,
+        "save_task_rules",
+        json!({ "rules": [{ "id": "mine", "mine": true, "to_app": true },
+            { "id": "angry", "unassigned": true, "angry": "yes", "priority": "urgent", "due_hours": 4, "to_app": true }] }),
+    );
     store
         .upsert(
             &[
@@ -1286,7 +1393,6 @@ fn conversations_become_my_tasks_once_and_follow_their_state() {
         json!({ "id": "csv:B", "field": "angry", "value": true }),
     );
 
-    // Default rules: my open conversation, and the angry one nobody answers.
     let r = call(&app, "run_tasks", json!({}));
     let made = tasks.take();
     assert_eq!(made.len(), 2, "{made:?}");
@@ -1305,7 +1411,7 @@ fn conversations_become_my_tasks_once_and_follow_their_state() {
     assert_eq!(r["open"], 2);
     assert_eq!(r["today"], 2);
     let view = call(&app, "task_rules", json!({}));
-    assert_eq!(view["default"], true);
+    assert_eq!(view["default"], false);
     assert_eq!(view["rules"][0]["today"], 1);
     assert!(view["rules"][0]["last_run"].is_string());
 
@@ -1355,11 +1461,12 @@ fn conversations_become_my_tasks_once_and_follow_their_state() {
     call(
         &app,
         "save_task_rules",
-        json!({ "rules": [{ "name": "카카오", "channels": ["kakao"], "priority": "high", "due_hours": 24, "project": "CS" }] }),
+        json!({ "rules": [{ "name": "카카오", "channels": ["kakao"], "priority": "high", "due_hours": 24, "project": "CS", "to_app": true }] }),
     );
-    store
-        .upsert(&[open("E", "", "kakao"), open("F", "", "chat")], at)
-        .unwrap();
+    let mut e = open("E", "", "kakao");
+    e.0.created_at = ago(50);
+    e.1[0].at = ago(50);
+    store.upsert(&[e, open("F", "", "chat")], at).unwrap();
     call(&app, "run_tasks", json!({}));
     let made = tasks.take();
     let caps: Vec<&Value> = made
@@ -1397,6 +1504,11 @@ fn a_refused_task_scope_shows_an_error_and_syncs_go_on() {
     let store = app.store();
     let at = now_local();
     let ago = |m: i64| crate::cx::util::fmt(at - chrono::Duration::minutes(m));
+    call(
+        &app,
+        "save_task_rules",
+        json!({ "rules": [{ "id": "angry", "angry": "yes", "to_app": true }] }),
+    );
     let mut t = ticket("X", &ago(30), None, None, "chat", "");
     t.last_message_at = Some(ago(20));
     store.upsert(&[(t, vec![])], at).unwrap();
@@ -1408,7 +1520,8 @@ fn a_refused_task_scope_shows_an_error_and_syncs_go_on() {
     let r = call(&app, "run_tasks", json!({}));
     assert_eq!(r["state"]["error"], "error.task_forbidden");
     assert_eq!(r["rows"][0]["status"], "error");
-    assert_eq!(r["open"], 0);
+    // The plugin's own list has it all the same.
+    assert_eq!(r["open"], 1);
     // Collecting still works.
     assert_eq!(
         call(
@@ -1481,14 +1594,19 @@ fn tasks_keep_to_their_rules_and_never_make_a_second_task() {
         )
     };
 
-    // A conversation from ten days ago that moved five minutes ago is picked up.
+    call(
+        &app,
+        "save_task_rules",
+        json!({ "rules": [{ "id": "mine", "mine": true, "priority": "urgent", "due_hours": 4, "to_app": true }] }),
+    );
+    // A conversation from two days ago that moved five minutes ago is picked up.
     // The draft rests on the refund passage only when the question is about it.
     store
         .upsert(
             &[
                 conv(
                     "OLD",
-                    14_400,
+                    2_880,
                     5,
                     "김하늘",
                     "부분 환불 금액이 이상해요. 010-1234-5678 로 연락 주세요",
@@ -1498,11 +1616,6 @@ fn tasks_keep_to_their_rules_and_never_make_a_second_task() {
             at,
         )
         .unwrap();
-    call(
-        &app,
-        "save_task_rules",
-        json!({ "rules": [{ "id": "mine", "mine": true, "priority": "urgent", "due_hours": 4 }] }),
-    );
     call(&app, "run_tasks", json!({}));
     let made = tasks.take();
     assert_eq!(made.len(), 2, "{made:?}");
@@ -1547,7 +1660,7 @@ fn tasks_keep_to_their_rules_and_never_make_a_second_task() {
         .unwrap()
         .clone();
     assert_eq!(old["status"], "late", "{old}");
-    assert_eq!(old["at"], ago(14_400));
+    assert_eq!(old["at"], ago(2_880));
     assert_eq!(r["rows"][0]["ticket"], "csv:OLD");
     let ship_row = r["rows"]
         .as_array()
@@ -1601,63 +1714,73 @@ fn tasks_keep_to_their_rules_and_never_make_a_second_task() {
     assert!(!mv.iter().any(|(m, _)| m == "app.capture"));
 
     // The app answers without a ref: the link waits, and the next pass finds the task by its key.
+    let row_of = |id: &str| {
+        call(&app, "auto_tasks", json!({}))["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["ticket"] == id)
+            .unwrap()
+            .clone()
+    };
+    let captures =
+        |list: Vec<(String, Value)>| list.iter().filter(|c| c.0 == "app.capture").count();
     *tasks.capture.lock().unwrap() = Some(Ok(json!({ "ok": true })));
+    *tasks.kept.lock().unwrap() = true;
     store
         .upsert(&[conv("NOREF", 20, 4, "김하늘", "배송 문의")], at)
         .unwrap();
     call(&app, "run_tasks", json!({}));
-    assert_eq!(
-        tasks
-            .take()
-            .iter()
-            .filter(|(m, _)| m == "app.capture")
-            .count(),
-        1
-    );
-    let r = call(&app, "auto_tasks", json!({}));
-    let row = r["rows"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|x| x["ticket"] == "csv:NOREF")
-        .unwrap()
-        .clone();
-    assert_eq!(row["status"], "pending");
+    assert_eq!(captures(tasks.take()), 1);
+    assert_eq!(row_of("csv:NOREF")["status"], "pending");
     *tasks.capture.lock().unwrap() = None;
-    *tasks.search.lock().unwrap() = json!({ "tasks": [{ "ref": "TASK-77", "title": "배송 문의", "snippet": "연결 키: cx:csv:NOREF" }] });
     call(&app, "run_tasks", json!({}));
-    let next = tasks.take();
-    assert!(
-        next.iter()
-            .any(|(m, a)| m == "app.search" && a["q"] == "cx:csv:NOREF"),
-        "{next:?}"
-    );
-    assert!(!next.iter().any(|(m, _)| m == "app.capture"), "{next:?}");
-    let r = call(&app, "auto_tasks", json!({}));
-    let row = r["rows"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|x| x["ticket"] == "csv:NOREF")
-        .unwrap()
-        .clone();
+    assert_eq!(captures(tasks.take()), 0);
+    let row = row_of("csv:NOREF");
     assert_eq!(
         (row["ref"].as_str(), row["status"].as_str()),
-        (Some("TASK-77"), Some("open"))
+        (Some("T-3"), Some("open"))
     );
 
-    // A timeout: the search finds nothing yet, and no second task is made while it may still appear.
+    // A timeout whose task was made in another workspace: only the search knows it, and the snippet does not hold the key.
     *tasks.capture.lock().unwrap() = Some(Err("app.capture timed out".into()));
-    *tasks.search.lock().unwrap() = json!({ "tasks": [] });
+    *tasks.elsewhere.lock().unwrap() = true;
     store
         .upsert(&[conv("SLOW", 20, 4, "김하늘", "배송 문의 둘")], at)
+        .unwrap();
+    call(&app, "run_tasks", json!({}));
+    tasks.take();
+    *tasks.capture.lock().unwrap() = None;
+    call(&app, "run_tasks", json!({}));
+    assert_eq!(captures(tasks.take()), 0);
+    assert_eq!(row_of("csv:SLOW")["ref"], "T-4");
+
+    // A timeout that made nothing: asked again only once ten minutes passed and the search index is complete.
+    *tasks.capture.lock().unwrap() = Some(Err("app.capture timed out".into()));
+    *tasks.kept.lock().unwrap() = false;
+    // `SLO` is the start of another key: that task is not this one.
+    store
+        .upsert(&[conv("SLO", 20, 4, "김하늘", "배송 문의 셋")], at)
         .unwrap();
     call(&app, "run_tasks", json!({}));
     *tasks.capture.lock().unwrap() = None;
     tasks.take();
     call(&app, "run_tasks", json!({}));
-    let again = tasks.take();
-    assert!(!again.iter().any(|(m, _)| m == "app.capture"), "{again:?}");
+    assert_eq!(captures(tasks.take()), 0);
+    assert_eq!(row_of("csv:SLO")["status"], "pending");
+    let conn = store.conn().unwrap();
+    conn.execute(
+        "UPDATE cx_task_links SET pending_at = ? WHERE ticket = 'csv:SLO'",
+        [ago(11)],
+    )
+    .unwrap();
+    *tasks.preparing.lock().unwrap() = true;
+    call(&app, "run_tasks", json!({}));
+    assert_eq!(captures(tasks.take()), 0);
+    *tasks.preparing.lock().unwrap() = false;
+    call(&app, "run_tasks", json!({}));
+    assert_eq!(captures(tasks.take()), 1);
+    assert_eq!(row_of("csv:SLO")["ref"], "T-5");
 }
 
 #[test]
@@ -1911,4 +2034,1161 @@ fn a_new_report_includes_ltv_and_staffing() {
     };
     r.validate().unwrap();
     assert!(r.include.contains(&"ltv".to_string()) && r.include.contains(&"staffing".to_string()));
+}
+
+// ---------- 0.3.0: the plugin's own to-do list ----------
+
+struct Desk {
+    app: Arc<App>,
+    store: crate::cx::store::Store,
+    tasks: Arc<FakeTasks>,
+    now: chrono::NaiveDateTime,
+}
+
+/// Minutes before now.
+fn ago(m: i64) -> String {
+    crate::cx::util::fmt(now_local() - chrono::Duration::minutes(m))
+}
+
+impl Desk {
+    fn new(name: &str) -> Desk {
+        let (app, _data, _d) = setup(name);
+        let tasks = FakeTasks::new();
+        app.set_task_host(tasks.clone());
+        let store = app.store();
+        Desk {
+            app,
+            store,
+            tasks,
+            now: now_local(),
+        }
+    }
+    /// Minutes before one fixed time, so the same message keeps its time when it is written again.
+    fn ago(&self, m: i64) -> String {
+        crate::cx::util::fmt(self.now - chrono::Duration::minutes(m))
+    }
+    /// A conversation of a help desk: `(who, minutes ago, text)`.
+    fn put(&self, id: &str, msgs: &[(&str, i64, &str)], closed: bool) {
+        let first = msgs.iter().find(|m| m.0 == "agent").map(|m| self.ago(m.1));
+        let mut t = ticket(id, &self.ago(msgs[0].1), first.as_deref(), None, "chat", "");
+        t.source = "channeltalk".into();
+        t.first_speaker = msgs[0].0.into();
+        t.last_message_at = msgs.last().map(|m| self.ago(m.1));
+        t.updated_at = self.ago(msgs.last().unwrap().1 - closed as i64);
+        t.closed_at = closed.then(|| self.ago(0));
+        let list: Vec<Message> = msgs
+            .iter()
+            .map(|(who, m, text)| Message {
+                at: self.ago(*m),
+                sender: who.to_string(),
+                account: String::new(),
+                text: text.to_string(),
+            })
+            .collect();
+        t.body = crate::cx::connect::channeltalk::body_of(&list);
+        self.store.upsert(&[(t, list)], now_local()).unwrap();
+    }
+    fn run(&self) {
+        call(&self.app, "run_tasks", json!({}));
+    }
+    fn task(&self, id: &str) -> Value {
+        call(
+            &self.app,
+            "task",
+            json!({ "ticket": format!("channeltalk:{id}") }),
+        )
+    }
+    fn act(&self, id: &str, action: &str) -> Value {
+        call(
+            &self.app,
+            "task_action",
+            json!({ "ticket": format!("channeltalk:{id}"), "action": action }),
+        )
+    }
+    fn counts(&self) -> (i64, i64, i64) {
+        let c = call(&self.app, "inbox", json!({}))["counts"].clone();
+        (
+            c["reply"].as_i64().unwrap(),
+            c["wait"].as_i64().unwrap(),
+            c["done"].as_i64().unwrap(),
+        )
+    }
+}
+
+#[test]
+fn every_open_conversation_is_a_task_without_the_app_or_an_account() {
+    let d = Desk::new("inbox");
+    d.put(
+        "NEW",
+        &[("customer", 10, "안녕하세요\n배송 언제 와요?")],
+        false,
+    );
+    d.put("PHOTO", &[("customer", 5, "")], false);
+    d.put("OLD", &[("customer", 60 * 24 * 20, "오래된 문의")], false);
+    d.put(
+        "ANSWERED",
+        &[("customer", 50, "교환 되나요"), ("agent", 40, "네 됩니다")],
+        false,
+    );
+    d.put("ENDED", &[("customer", 50, "끝난 문의")], true);
+    d.put("OURS", &[("agent", 50, "이벤트 안내예요")], false);
+    d.run();
+    assert_eq!(d.counts(), (3, 1, 0));
+    assert!(d.tasks.calls.lock().unwrap().is_empty());
+    let t = d.task("NEW");
+    assert_eq!(t["title"], "배송 언제 와요?");
+    assert_eq!(t["state"], "reply");
+    assert_eq!(t["type"], "");
+    assert!(!d.task("PHOTO")["title"].as_str().unwrap().is_empty());
+    // Waited half an hour: more urgent than a new one.
+    assert_eq!(d.task("OLD")["priority"], "high");
+    let rows = call(&d.app, "inbox", json!({ "state": "reply" }))["rows"].clone();
+    assert_eq!(rows[0]["ticket"], "channeltalk:OLD");
+    // The customer answers our message: now it is one.
+    d.put(
+        "OURS",
+        &[
+            ("agent", 50, "이벤트 안내예요"),
+            ("customer", 1, "참여할게요"),
+        ],
+        false,
+    );
+    d.run();
+    assert_eq!(d.counts(), (4, 1, 0));
+}
+
+#[test]
+fn a_new_customer_message_reopens_a_finished_task() {
+    let d = Desk::new("again");
+    let first = ("customer", 50, "교환 되나요");
+    let answer = ("agent", 40, "네 됩니다");
+    d.put("A", &[first, answer], false);
+    d.run();
+    call(
+        &d.app,
+        "save_task",
+        json!({ "ticket": "channeltalk:A", "memo": "창고 확인함\n둘째 줄" }),
+    );
+    assert_eq!(d.act("A", "done")["state"], "done");
+    d.run();
+    assert_eq!(d.counts(), (0, 0, 1), "stays finished");
+    // Finishing it left the conversation open.
+    let open: bool = d
+        .store
+        .conn()
+        .unwrap()
+        .query_row(
+            "SELECT close_eff IS NULL FROM cx_tickets WHERE id = 'channeltalk:A'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(open);
+    // An agent's message is not a reason, a customer's is.
+    d.put("A", &[first, answer, ("agent", 30, "더 있으세요?")], false);
+    d.run();
+    assert_eq!(d.counts(), (0, 0, 1));
+    d.put(
+        "A",
+        &[
+            first,
+            answer,
+            ("agent", 30, "더 있으세요?"),
+            ("customer", 2, "색상도요"),
+        ],
+        false,
+    );
+    d.run();
+    let t = d.task("A");
+    assert_eq!(
+        (t["state"].as_str(), t["again"].as_bool()),
+        (Some("reply"), Some(true))
+    );
+    assert_eq!(t["memo"], "창고 확인함\n둘째 줄");
+    // The help desk ends it, then opens it again.
+    d.put("A", &[first, answer, ("customer", 2, "색상도요")], true);
+    d.run();
+    assert_eq!(d.task("A")["done_by"], "source");
+    // A person opens it although the conversation ended: it stays until they finish it.
+    d.act("A", "reopen");
+    d.run();
+    assert_eq!(d.task("A")["state"], "reply");
+}
+
+#[test]
+fn drafts_follow_the_newest_question_and_keep_what_a_person_wrote() {
+    let d = Desk::new("drafts");
+    d.app.set_docs_hook(Arc::new(|_q: &str| {
+        vec![
+            json!({ "source": "FAQ.md", "loc": "환불", "text": "부분 환불 금액은 쿠폰 할인을 뺀 금액이에요." }),
+            json!({ "source": "FAQ.md", "loc": "반품", "text": "반품 접수는 마이페이지에서 해요." }),
+        ]
+    }));
+    let many = "안녕하세요\n지난주에 니트 두 벌을 주문했어요\n그중 하나가 마음에 안 들어요\n부분 환불 금액은 어떻게 되나요?\n감사합니다";
+    d.put("A", &[("customer", 20, many)], false);
+    d.run();
+    let t = d.task("A");
+    assert!(t["draft"]["text"].as_str().unwrap().contains("쿠폰"), "{t}");
+    assert!(t["draft"]["basis"].as_str().unwrap().contains("FAQ.md"));
+    // A newer question gets a new draft.
+    let one = ("customer", 20, many);
+    let ans = ("agent", 15, "안내드렸어요");
+    d.put(
+        "A",
+        &[one, ans, ("customer", 10, "반품 접수는 어디서 하나요?")],
+        false,
+    );
+    d.run();
+    let text = d.task("A")["draft"]["text"].as_str().unwrap().to_string();
+    assert!(text.contains("마이페이지"), "{text}");
+    // Nothing to rest on: no draft, not the old one.
+    d.put(
+        "A",
+        &[
+            one,
+            ans,
+            ("agent", 9, "네"),
+            ("customer", 8, "교환 배송비는 누가 내나요"),
+        ],
+        false,
+    );
+    d.run();
+    assert_eq!(d.task("A")["draft"]["text"], "");
+    // A person's text stays when the customer writes again.
+    call(
+        &d.app,
+        "save_task",
+        json!({ "ticket": "channeltalk:A", "draft": "제가 쓴 답" }),
+    );
+    d.put(
+        "A",
+        &[
+            one,
+            ans,
+            ("agent", 9, "네"),
+            ("customer", 3, "반품 접수는 어디서 하나요?"),
+        ],
+        false,
+    );
+    d.run();
+    let t = d.task("A");
+    assert_eq!(t["draft"]["text"], "제가 쓴 답");
+    assert_eq!(t["draft"]["old"], true);
+    // Asked for: a new one takes its place.
+    assert!(
+        d.act("A", "draft")["draft"]["text"]
+            .as_str()
+            .unwrap()
+            .contains("마이페이지")
+    );
+}
+
+#[test]
+fn the_app_task_and_the_plugin_task_follow_each_other() {
+    let d = Desk::new("app-sync");
+    let q = ("customer", 50, "교환 되나요");
+    let a = ("agent", 40, "네 됩니다");
+    d.put("A", &[q, a], false);
+    d.run();
+    assert!(d.tasks.take().is_empty());
+    assert_eq!(d.act("A", "send")["app"], "made");
+    assert_eq!(d.tasks.take().len(), 1);
+    // A person adds to the body and changes the priority there: neither is lost.
+    let body = d.tasks.item(0)["body"].as_str().unwrap().to_string();
+    d.tasks.edit(
+        0,
+        "body",
+        json!(format!("팀장님 확인 필요\n{body}\n- 전화함")),
+    );
+    d.tasks.edit(0, "priority_level", json!("low"));
+    call(
+        &d.app,
+        "fix_ai",
+        json!({ "id": "channeltalk:A", "field": "angry", "value": true }),
+    );
+    d.run();
+    let item = d.tasks.item(0);
+    let text = item["body"].as_str().unwrap();
+    assert!(
+        text.starts_with("팀장님 확인 필요\n") && text.ends_with("\n- 전화함"),
+        "{text}"
+    );
+    assert_eq!(text.matches("cx:channeltalk:A").count(), 1);
+    assert_eq!(item["priority_level"], "low");
+    d.tasks.take();
+    d.run();
+    assert!(d.tasks.take().is_empty(), "nothing left to send");
+    // Finished in the app: finished here. A new customer message opens both.
+    d.tasks.edit(0, "status", json!("done"));
+    d.tasks
+        .edit(0, "done_at", json!(chrono::Utc::now().to_rfc3339()));
+    d.run();
+    let t = d.task("A");
+    assert_eq!(
+        (t["state"].as_str(), t["done_by"].as_str()),
+        (Some("done"), Some("app"))
+    );
+    d.run();
+    assert_eq!(d.task("A")["state"], "done");
+    d.put("A", &[q, a, ("customer", -1, "하나 더요")], false);
+    d.run();
+    assert_eq!(d.task("A")["state"], "reply");
+    assert_eq!(d.tasks.item(0)["status"], "todo");
+    // Finished here: moved there.
+    d.act("A", "done");
+    assert_eq!(d.tasks.item(0)["status"], "done");
+    d.act("A", "reopen");
+    assert_eq!(d.tasks.item(0)["status"], "todo");
+    // Deleted there: finished here, and not made again by itself.
+    d.tasks.items.lock().unwrap().clear();
+    d.run();
+    let t = d.task("A");
+    assert_eq!(
+        (t["state"].as_str(), t["app"].as_str()),
+        (Some("done"), Some(""))
+    );
+    d.put("A", &[q, a, ("customer", -2, "여보세요?")], false);
+    d.tasks.take();
+    d.run();
+    assert_eq!(d.task("A")["state"], "reply");
+    assert!(d.tasks.take().is_empty());
+}
+
+/// A model that fails on conversations holding a word, or altogether.
+struct Shaky {
+    down: Mutex<bool>,
+    asked: Mutex<usize>,
+}
+impl Model for Shaky {
+    fn json(&self, system: &str, input: &Value, schema: &Value) -> Result<Value, String> {
+        *self.asked.lock().unwrap() += 1;
+        if *self.down.lock().unwrap() || input.to_string().contains("고장") {
+            return Err("error.model".into());
+        }
+        FakeModel.json(system, input, schema)
+    }
+}
+
+#[test]
+fn a_failing_model_stops_neither_the_tasks_nor_the_other_conversations() {
+    let name = "shaky";
+    let d = dir(name);
+    let host = json!({ "host": { "dir": env!("CARGO_MANIFEST_DIR"), "data_dir": d, "db_path": d.join("customer_service.sqlite"), "lang": "ko", "config": { "model": "auto" } } });
+    let model = Arc::new(Shaky {
+        down: Mutex::new(true),
+        asked: Mutex::new(0),
+    });
+    let app = Arc::new(App::with_fakes(
+        crate::link::Link::alone("cx"),
+        Some(model.clone()),
+        None,
+        HashMap::new(),
+    ));
+    app.handle("activate", &host).unwrap();
+    let tasks = FakeTasks::new();
+    app.set_task_host(tasks.clone());
+    let desk = Desk {
+        store: app.store(),
+        app,
+        tasks,
+        now: now_local(),
+    };
+    call(
+        &desk.app,
+        "save_types",
+        json!({ "q_type": ["배송 지연", "환불 요청"], "service_type": [], "customer_type": [] }),
+    );
+    for i in 0..12 {
+        desk.put(
+            &format!("N{i}"),
+            &[("customer", 60 + i, "배송 문의")],
+            false,
+        );
+    }
+    desk.put("BAD", &[("customer", 5, "고장 문의")], false);
+    desk.run();
+    assert_eq!(desk.counts().0, 13);
+    // Down: one group, three alone, then it stops and says so.
+    *model.asked.lock().unwrap() = 0;
+    call_err(&desk.app, "classify", json!({}));
+    assert_eq!(*model.asked.lock().unwrap(), 4);
+    let ai = call(&desk.app, "inbox", json!({}))["ai"].clone();
+    assert_eq!(ai["error"], "error.model");
+    assert!(ai["next_at"].is_string());
+    // Back: everything but the bad one, which is given up on after a few tries.
+    *model.down.lock().unwrap() = false;
+    for _ in 0..4 {
+        call(&desk.app, "retry_ai", json!({}));
+    }
+    for _ in 0..4 {
+        call(&desk.app, "classify", json!({}));
+    }
+    let ai = call(&desk.app, "inbox", json!({}))["ai"].clone();
+    assert_eq!(ai["done"], 12, "{ai}");
+    assert_eq!(ai["failed"], 1);
+    assert_eq!(desk.task("BAD")["ai_failed"], true);
+    let before = *model.asked.lock().unwrap();
+    call(&desk.app, "classify", json!({}));
+    assert_eq!(*model.asked.lock().unwrap(), before, "left alone");
+    // The customer writes something else: read again.
+    desk.put(
+        "BAD",
+        &[("customer", 5, "환불 문의"), ("customer", 1, "환불이요")],
+        false,
+    );
+    call(&desk.app, "classify", json!({}));
+    assert_eq!(desk.task("BAD")["type"], "환불 요청");
+}
+
+#[test]
+fn a_type_list_change_asks_again_only_where_it_matters() {
+    let d = Desk::new("types");
+    let list = |q: Value| json!({ "q_type": q, "service_type": ["배송"], "customer_type": [] });
+    call(
+        &d.app,
+        "save_types",
+        list(json!(["배송 지연", "환불 요청"])),
+    );
+    d.put("A", &[("customer", 9, "환불 문의")], false);
+    d.put("B", &[("customer", 8, "배송 문의")], false);
+    call(&d.app, "classify", json!({}));
+    let left = || d.store.unclassified(50).len();
+    assert_eq!(left(), 0);
+    call(
+        &d.app,
+        "save_types",
+        list(json!(["배송 지연", "환불 요청", "교환"])),
+    );
+    assert_eq!(left(), 0, "a longer list leaves what has a type");
+    call(&d.app, "save_types", list(json!(["배송 지연", "교환"])));
+    assert_eq!(left(), 1, "its type is gone");
+}
+
+#[test]
+fn rules_and_data_of_0_2_0_come_along() {
+    let d = dir("upgrade");
+    let db = d.join("customer_service.sqlite");
+    {
+        let c = crate::db::open_at(&db, 3);
+        c.execute_batch(
+            "INSERT INTO cx_tickets (id, source, ext_id, channel, created_at, updated_at, handle_min, cost, work_min, body, customer_key, first_response_at) VALUES
+ ('channeltalk:a', 'channeltalk', 'a', 'chat', '2026-12-20T09:00:00', '2026-12-21T09:00:00', 90, 5, NULL, 'customer: x', '', '2026-12-20T09:05:00'),
+ ('channeltalk:b', 'channeltalk', 'b', 'chat', '2026-12-20T09:00:00', '2026-12-21T09:00:00', NULL, NULL, NULL, 'customer: x', '', NULL),
+ ('phone:c', 'phone', 'c', 'phone', '2026-12-20T09:00:00', '2026-12-20T09:00:00', 5, 3, 5, '', '', '2026-12-20T09:00:00');
+INSERT INTO cx_messages (ticket, seq, at, sender, account, text) VALUES ('channeltalk:a', 0, '2026-12-20T09:00:00', 'customer', '', '배송 문의'), ('channeltalk:b', 0, '2026-12-20T09:00:00', 'customer', '', '교환 문의');
+INSERT INTO cx_task_links (ticket, rule, task_ref, title, sent, closed, created_at, updated_at) VALUES
+ ('channeltalk:a', 'mine', 'T-1', '배송 문의', '{\"title\":\"x\"}', 0, '2026-12-20T09:01:00', '2026-12-20T09:01:00');",
+        )
+        .unwrap();
+        c.execute(
+            "INSERT INTO kv (key, value) VALUES ('cx.task_rules', ?1)",
+            [json!([{ "id": "mine", "mine": true, "enabled": true }, { "id": "r9", "name": "카카오", "channels": ["kakao"], "enabled": true }]).to_string()],
+        )
+        .unwrap();
+    }
+    let host = json!({ "host": { "dir": env!("CARGO_MANIFEST_DIR"), "data_dir": d, "db_path": db, "lang": "ko", "config": { "model": "auto" } } });
+    let app = Arc::new(App::with_fakes(
+        crate::link::Link::alone("cx"),
+        Some(Arc::new(FakeModel)),
+        None,
+        HashMap::new(),
+    ));
+    app.handle("activate", &host).unwrap();
+    let tasks = FakeTasks::new();
+    tasks.items.lock().unwrap().push(json!({ "ref": "T-1", "title": "x", "body": "사람이 쓴 글", "status": "todo", "priority_level": "medium" }));
+    app.set_task_host(tasks.clone());
+    let rules = call(&app, "task_rules", json!({}))["rules"].clone();
+    let to_app: Vec<(String, bool)> = rules
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["rule"]["id"].as_str().unwrap().into(),
+                r["rule"]["to_app"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        to_app,
+        [
+            ("mine".into(), false),
+            ("r9".into(), true),
+            ("open".into(), false)
+        ]
+    );
+    call(&app, "run_tasks", json!({}));
+    let inbox = call(&app, "inbox", json!({}));
+    assert_eq!(inbox["counts"]["reply"], 2, "{inbox}");
+    // The task 0.2.0 made is the same one, and only it is in the app.
+    assert!(!tasks.take().iter().any(|(m, _)| m == "app.capture"));
+    assert_eq!(
+        call(&app, "task", json!({ "ticket": "channeltalk:a" }))["ref"],
+        "T-1"
+    );
+    assert_eq!(tasks.item(0)["body"], "사람이 쓴 글");
+    let conn = app.store().conn().unwrap();
+    let minutes: Vec<Option<f64>> = conn
+        .prepare("SELECT handle_min FROM cx_tickets ORDER BY id")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .flatten()
+        .collect();
+    assert_eq!(minutes, [None, None, Some(5.0)]);
+}
+
+/// Channel Talk lists built from chats as they are now, in either order.
+struct FakeChannel {
+    chats: Mutex<Vec<Value>>,
+    messages: Mutex<HashMap<String, Vec<Value>>>,
+    by: &'static str,
+    seen: Mutex<Vec<String>>,
+}
+impl Http for FakeChannel {
+    fn get(&self, url: &str, _: &[(String, String)]) -> Result<Resp, String> {
+        self.seen.lock().unwrap().push(url.to_string());
+        let ok = |v: Value| {
+            Ok(Resp {
+                status: 200,
+                retry_after: None,
+                body: v.to_string(),
+            })
+        };
+        let q = |k: &str| {
+            url.split(['?', '&'])
+                .find_map(|p| p.strip_prefix(&format!("{k}=")))
+                .map(String::from)
+        };
+        if url.contains("/managers") {
+            return ok(json!({ "managers": [] }));
+        }
+        let path = url.split('?').next().unwrap();
+        let limit: usize = q("limit").and_then(|x| x.parse().ok()).unwrap_or(25);
+        if let Some(id) = path.strip_suffix("/messages") {
+            let id = id.rsplit('/').next().unwrap();
+            let mut l = self.messages.lock().unwrap()[id].clone();
+            if q("sortOrder").as_deref() == Some("desc") {
+                l.reverse();
+            }
+            l.truncate(limit);
+            return ok(json!({ "messages": l }));
+        }
+        let mut chats = self.chats.lock().unwrap().clone();
+        if !path.ends_with("/user-chats") {
+            let id = path.rsplit('/').next().unwrap();
+            return match chats.iter().find(|c| c["id"] == id) {
+                Some(c) => ok(json!({ "userChat": c })),
+                None => Ok(Resp {
+                    status: 404,
+                    retry_after: None,
+                    body: "{}".into(),
+                }),
+            };
+        }
+        chats.retain(|c| c["state"].as_str() == q("state").as_deref());
+        chats.sort_by_key(|c| -c[self.by].as_i64().unwrap());
+        let from: usize = q("since").and_then(|x| x.parse().ok()).unwrap_or(0);
+        let next = (from + limit < chats.len()).then(|| (from + limit).to_string());
+        let page: Vec<Value> = chats.into_iter().skip(from).take(limit).collect();
+        ok(json!({ "userChats": page, "next": next }))
+    }
+}
+
+#[test]
+fn channel_talk_misses_nothing_in_either_list_order() {
+    for by in ["createdAt", "updatedAt"] {
+        let store = store_in(&format!("ct-{by}"));
+        let t = |m: i64| ms(&ago(m));
+        let chat = |id: &str, state: &str, made: i64, changed: i64| {
+            json!({ "id": id, "channelId": "77", "userId": "u", "state": state, "createdAt": t(made), "updatedAt": t(changed),
+                "closedAt": if state == "closed" { json!(t(changed)) } else { Value::Null } })
+        };
+        let msg = |id: &str, who: &str, m: i64, text: &str| json!({ "id": id, "personType": who, "personId": "m1", "createdAt": t(m), "plainText": text });
+        let http = FakeChannel {
+            chats: Mutex::new(vec![]),
+            messages: Mutex::new(HashMap::new()),
+            by,
+            seen: Mutex::new(vec![]),
+        };
+        // 150 open chats: the oldest is on the second page.
+        for i in 0..150 {
+            let id = format!("o{i}");
+            http.chats
+                .lock()
+                .unwrap()
+                .push(chat(&id, "opened", 5000 + i, 5000 + i));
+            http.messages
+                .lock()
+                .unwrap()
+                .insert(id, vec![msg("1", "user", 5000 + i, "문의")]);
+        }
+        let mut note = msg("2", "manager", 4900, "내부 메모예요");
+        note["options"] = json!(["private"]);
+        http.messages
+            .lock()
+            .unwrap()
+            .get_mut("o0")
+            .unwrap()
+            .push(note);
+        http.messages.lock().unwrap().insert(
+            "o1".into(),
+            (0..450)
+                .map(|i| msg(&i.to_string(), "user", 5001 - i, &format!("글 {i}")))
+                .collect(),
+        );
+        let creds = Creds {
+            key: "k".into(),
+            secret: "s".into(),
+            ..Default::default()
+        };
+        let mut c = Connector {
+            kind: "channeltalk".into(),
+            enabled: true,
+            ..Default::default()
+        };
+        let run = connect::run(&store, &http, &creds, &mut c, true, 50);
+        assert_eq!((run.status.as_str(), run.new_rows), ("done", 150), "{by}");
+        assert_eq!(store.messages("channeltalk:o0").len(), 1, "no private note");
+        let long = store.messages("channeltalk:o1");
+        assert_eq!(long.len(), 220);
+        assert_eq!(
+            (long[0].1.text.as_str(), long[219].1.text.as_str()),
+            ("글 0", "글 449")
+        );
+        assert!(store.updated_at("channeltalk:o0").is_some());
+
+        // Nothing changed: no chat is read.
+        http.seen.lock().unwrap().clear();
+        connect::run(&store, &http, &creds, &mut c, false, 50);
+        assert!(
+            !http
+                .seen
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|u| u.contains("/messages")),
+            "{by}"
+        );
+
+        // Times are kept to the second: put the last scan clearly before the next one.
+        store
+            .conn()
+            .unwrap()
+            .execute("UPDATE cx_tickets SET seen_at = ?", [ago(5)])
+            .unwrap();
+        // The oldest open chat gets a message, another one closes, a third disappears, and one came and went.
+        {
+            let mut l = http.chats.lock().unwrap();
+            l[149] = chat("o149", "opened", 5149, 1);
+            l[148] = chat("o148", "closed", 5148, 1);
+            l.remove(147);
+            l.push(chat("quick", "closed", 3, 2));
+            let mut m = http.messages.lock().unwrap();
+            m.get_mut("o149")
+                .unwrap()
+                .push(msg("9", "user", 1, "답이 없네요"));
+            m.insert("quick".into(), vec![msg("1", "user", 3, "해결됐어요")]);
+        }
+        let run = connect::run(&store, &http, &creds, &mut c, false, 50);
+        assert_eq!(
+            (run.status.as_str(), run.new_rows, run.updated_rows),
+            ("done", 1, 2),
+            "{by}"
+        );
+        assert_eq!(store.messages("channeltalk:o149").len(), 2);
+        let open: i64 = store
+            .conn()
+            .unwrap()
+            .query_row(
+                "SELECT count(*) FROM cx_tickets WHERE close_eff IS NULL",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(open, 148, "{by}");
+        let url: String = store
+            .conn()
+            .unwrap()
+            .query_row(
+                "SELECT url FROM cx_tickets WHERE id = 'channeltalk:quick'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            url,
+            "https://desk.channel.io/#/channels/77/user_chats/quick"
+        );
+    }
+}
+
+#[test]
+fn staffing_waits_for_the_minutes_and_risk_words_come_from_the_messages() {
+    let d = Desk::new("minutes");
+    d.put(
+        "A",
+        &[
+            ("customer", 200, "소비자원에 신고할게요"),
+            ("agent", 190, "죄송합니다"),
+        ],
+        true,
+    );
+    let st = |d: &Desk| {
+        call(&d.app, "staffing", json!({}))["periods"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["staffing"]
+            .clone()
+    };
+    let s = st(&d);
+    assert_eq!(s["needs_input"], json!(["chat"]), "{s}");
+    assert!(s["occupancy"].is_null() && s["needed"].is_null(), "{s}");
+    call(
+        &d.app,
+        "save_settings",
+        json!({ "settings": { "handle_minutes": { "chat": 12 } } }),
+    );
+    assert_eq!(st(&d)["needs_input"], json!([]));
+    // The model gave no keywords at all.
+    let today = now_local().format("%Y-%m-%d").to_string();
+    let from = (now_local() - chrono::Duration::days(1))
+        .format("%Y-%m-%d")
+        .to_string();
+    let k = call(
+        &d.app,
+        "keywords",
+        json!({ "preset": "custom", "from": from, "to": today }),
+    );
+    let row = k["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["keyword"] == "소비자원")
+        .cloned();
+    assert_eq!(
+        row.as_ref().map(|r| (r["cur"].clone(), r["risk"].clone())),
+        Some((json!(1), json!(true))),
+        "{k}"
+    );
+}
+
+#[test]
+fn small_rules_of_the_list() {
+    use crate::cx::tasks::{answers, has_key, headline, is_greeting};
+    assert!(
+        is_greeting("안녕하세요!")
+            && is_greeting("Hi there,")
+            && is_greeting("안녕하세요 문의드립니다")
+    );
+    assert!(!is_greeting("shipping?") && !is_greeting("안녕하세요 배송 언제 와요"));
+    assert_eq!(
+        headline("안녕하세요\n\n반품하고 싶어요"),
+        Some("반품하고 싶어요")
+    );
+    assert_eq!(
+        headline("안녕하세요\n지난주에 니트를 주문했는데요\n교환 되나요?"),
+        Some("교환 되나요?")
+    );
+    // Anger and "when will you answer?" are not what it is about.
+    assert_eq!(
+        headline("밑창이 떨어졌어요\n진짜 최악이네요 화가 나요\n답변 주세요?"),
+        Some("밑창이 떨어졌어요")
+    );
+    assert!(has_key("연결 키: cx:a:1\n끝", "cx:a:1") && !has_key("cx:a:12", "cx:a:1"));
+    assert!(!answers(
+        "니트를 샀어요. 교환 배송비는 누가 내나요",
+        "사이즈 교환은 1회 무료예요."
+    ));
+    let m = crate::cx::util::mask_text;
+    assert!(m("010-1234-5678").contains("****"));
+    assert_eq!(m("주문 202612201234"), "주문 202612201234");
+    let c = Connector {
+        enabled: true,
+        synced_at: Some(ago(6)),
+        ..Default::default()
+    };
+    assert!(connect::due(&c, now_local()));
+    let d = Desk::new("zendesk-new");
+    assert_eq!(
+        call_err(
+            &d.app,
+            "save_connector",
+            json!({ "kind": "zendesk", "domain": "shop", "enabled": true })
+        ),
+        "error.not_ready"
+    );
+}
+
+// ---------- which tasks the app gets, and what is hidden in them ----------
+
+const TWO_AGENTS: &str = "INSERT INTO cx_people (id, pos, name) VALUES ('me', 1, '나'), ('col', 2, '동료');
+INSERT INTO cx_accounts (id, source, ext_id, name, person, kind) VALUES ('ct:me', 'channeltalk', 'me', '나', 'me', 'agent'), ('ct:col', 'channeltalk', 'col', '동료', 'col', 'agent');
+INSERT INTO kv (key, value) VALUES ('cx.me', '\"me\"');";
+
+/// A 0.2.0 database, started by this release.
+fn upgraded(name: &str, sql: &str, rules: Value) -> Desk {
+    let d = dir(name);
+    let db = d.join("customer_service.sqlite");
+    {
+        let c = crate::db::open_at(&db, 3);
+        c.execute_batch(sql).unwrap();
+        if !rules.is_null() {
+            c.execute(
+                "INSERT INTO kv (key, value) VALUES ('cx.task_rules', ?1)",
+                [rules.to_string()],
+            )
+            .unwrap();
+        }
+    }
+    let host = json!({ "host": { "dir": env!("CARGO_MANIFEST_DIR"), "data_dir": d, "db_path": db, "lang": "ko", "config": { "model": "auto" } } });
+    let app = Arc::new(App::with_fakes(
+        crate::link::Link::alone("cx"),
+        Some(Arc::new(FakeModel)),
+        None,
+        HashMap::new(),
+    ));
+    app.handle("activate", &host).unwrap();
+    let tasks = FakeTasks::new();
+    app.set_task_host(tasks.clone());
+    let store = app.store();
+    Desk {
+        app,
+        store,
+        tasks,
+        now: now_local(),
+    }
+}
+
+fn old_ticket(id: &str, minutes: i64, agent: &str) -> String {
+    let at = ago(minutes);
+    format!(
+        "INSERT INTO cx_tickets (id, source, ext_id, channel, created_at, updated_at, body, customer_key, agent_account, end_agent, inbound) VALUES ('channeltalk:{id}', 'channeltalk', '{id}', 'chat', '{at}', '{at}', 'customer: x', '', '{agent}', '{agent}', 1);
+INSERT INTO cx_messages (ticket, seq, at, sender, account, text) VALUES ('channeltalk:{id}', 0, '{at}', 'customer', '', '문의 {id}');\n"
+    )
+}
+
+fn old_link(id: &str, task: &str, rule: &str, reason: &str) -> String {
+    let (at, closed) = (ago(1440), !reason.is_empty() as i64);
+    format!(
+        "INSERT INTO cx_task_links (ticket, rule, task_ref, title, sent, closed, reason, created_at, updated_at) VALUES ('channeltalk:{id}', '{rule}', '{task}', 't', '{{}}', {closed}, '{reason}', '{at}', '{at}');\n"
+    )
+}
+
+impl Desk {
+    fn captures(&self) -> usize {
+        self.tasks
+            .take()
+            .iter()
+            .filter(|(m, _)| m == "app.capture")
+            .count()
+    }
+    fn assign(&self, id: &str, account: &str) {
+        self.store
+            .conn()
+            .unwrap()
+            .execute(
+                "UPDATE cx_tickets SET agent_account = ?1, end_agent = ?1 WHERE ext_id = ?2",
+                [account, id],
+            )
+            .unwrap();
+        self.run();
+    }
+    /// Turns the app switch of one rule.
+    fn to_app(&self, id: &str, on: bool) {
+        let mut rules: Vec<Value> = call(&self.app, "task_rules", json!({}))["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["rule"].clone())
+            .collect();
+        for r in rules.iter_mut().filter(|r| r["id"] == id) {
+            r["to_app"] = json!(on);
+        }
+        call(&self.app, "save_task_rules", json!({ "rules": rules }));
+    }
+    fn there(&self, i: usize) -> String {
+        self.tasks.item(i)["status"].as_str().unwrap().to_string()
+    }
+}
+
+#[test]
+fn an_update_sends_no_older_conversation_to_the_app() {
+    let mut sql = String::new();
+    for i in 0..60 {
+        sql += &old_ticket(&format!("old{i}"), 60 * 100 + i, "");
+    }
+    sql += &old_ticket("recent", 30, "");
+    let d = upgraded(
+        "up-flood",
+        &sql,
+        json!([{ "id": "r9", "name": "전체", "enabled": true, "priority": "medium" }]),
+    );
+    d.run();
+    d.run();
+    assert_eq!(d.captures(), 0);
+    assert_eq!(d.counts(), (61, 0, 0));
+    // One the old release never collected, open for days: here, not in the app.
+    d.put("missed", &[("customer", 60 * 90, "못 가져온 문의")], false);
+    d.run();
+    assert_eq!(d.captures(), 0);
+    // New since the update, and an older one whose customer writes again.
+    d.put("new", &[("customer", 5, "새 문의")], false);
+    d.put(
+        "old3",
+        &[
+            ("customer", 6003, "문의 old3"),
+            ("customer", 2, "아직인가요"),
+        ],
+        false,
+    );
+    d.run();
+    assert_eq!(d.captures(), 2);
+    assert_eq!(d.counts(), (63, 0, 0));
+}
+
+#[test]
+fn turning_the_app_switch_on_sends_only_what_comes_after() {
+    let d = Desk::new("switch");
+    d.put("A", &[("customer", 50, "첫 문의")], false);
+    d.put("B", &[("customer", 60 * 200, "오래된 문의")], false);
+    d.run();
+    d.to_app("open", true);
+    d.run();
+    assert_eq!(d.captures(), 0);
+    d.put("C", &[("customer", 10, "새 문의")], false);
+    // Saving the rules again without changing this one loses nothing.
+    d.to_app("open", true);
+    d.run();
+    assert_eq!(d.captures(), 1);
+    d.put(
+        "A",
+        &[("customer", 50, "첫 문의"), ("customer", 4, "저기요?")],
+        false,
+    );
+    d.run();
+    assert_eq!(d.captures(), 1);
+    // Off: what the rule put there is finished there, and stays here.
+    d.to_app("open", false);
+    d.run();
+    assert_eq!((d.there(0), d.there(1)), ("done".into(), "done".into()));
+    assert_eq!(d.counts(), (3, 0, 0));
+}
+
+#[test]
+fn the_app_task_follows_the_rule_that_sends_it() {
+    let d = Desk::new("reassign");
+    d.store.conn().unwrap().execute_batch(TWO_AGENTS).unwrap();
+    d.to_app("mine", true);
+    d.put("A", &[("customer", 5, "배송 문의")], false);
+    d.put("B", &[("customer", 4, "교환 문의")], false);
+    d.assign("A", "ct:me");
+    assert_eq!(d.captures(), 1);
+    // Given to a colleague: finished in the app, still open here under the rule that takes everything.
+    d.assign("A", "ct:col");
+    d.run();
+    assert_eq!(d.there(0), "done");
+    let t = d.task("A");
+    assert_eq!(
+        (t["state"].as_str(), t["rule"].as_str()),
+        (Some("reply"), Some("open"))
+    );
+    d.assign("A", "ct:me");
+    assert_eq!(d.there(0), "todo");
+    assert_eq!(d.task("A")["state"], "reply");
+    // Sent by hand: no rule finishes it.
+    d.act("B", "send");
+    d.assign("B", "ct:col");
+    d.run();
+    assert_eq!(d.there(1), "todo");
+    // A person opens the finished one in the app: theirs from then on.
+    d.assign("A", "ct:col");
+    assert_eq!(d.there(0), "done");
+    d.tasks.edit(0, "status", json!("todo"));
+    d.run();
+    d.run();
+    assert_eq!(d.there(0), "todo");
+}
+
+#[test]
+fn an_update_keeps_the_state_of_the_tasks_in_the_app() {
+    let sql = [
+        TWO_AGENTS.to_string(),
+        old_ticket("moved", 1440, "ct:col") + &old_link("moved", "T-1", "mine", "unmatched"),
+        old_ticket("open", 1440, "ct:me") + &old_link("open", "T-2", "mine", ""),
+        old_ticket("finished", 1440, "ct:me") + &old_link("finished", "T-3", "mine", ""),
+    ]
+    .concat();
+    let d = upgraded("up-state", &sql, Value::Null);
+    let now = chrono::Utc::now().to_rfc3339();
+    for (r, s) in [("T-1", "done"), ("T-2", "todo"), ("T-3", "done")] {
+        d.tasks.items.lock().unwrap().push(json!({ "ref": r, "title": "t", "body": "b", "status": s, "done_at": now, "priority_level": "medium" }));
+    }
+    for _ in 0..3 {
+        d.run();
+    }
+    assert_eq!(
+        (d.there(0), d.there(1), d.there(2)),
+        ("done".into(), "todo".into(), "done".into())
+    );
+    assert_eq!(d.captures(), 0);
+    let state = |id: &str| d.task(id)["state"].clone();
+    assert_eq!(
+        (state("moved"), state("open"), state("finished")),
+        (json!("reply"), json!("reply"), json!("done"))
+    );
+    // The default rule of 0.2.0 no longer sends tasks, but it still finishes the one it made.
+    d.assign("open", "ct:col");
+    d.run();
+    assert_eq!((d.there(1), state("open")), ("done".into(), json!("reply")));
+}
+
+#[test]
+fn a_task_opened_by_a_person_ends_with_the_next_close() {
+    let d = Desk::new("hold");
+    let q = ("customer", 60, "배송 문의");
+    d.put("A", &[q], false);
+    d.run();
+    d.act("A", "done");
+    d.act("A", "reopen");
+    d.run();
+    assert_eq!(d.task("A")["state"], "reply");
+    d.put("A", &[q, ("agent", 5, "보냈어요")], true);
+    d.run();
+    let t = d.task("A");
+    assert_eq!(
+        (t["state"].as_str(), t["done_by"].as_str()),
+        (Some("done"), Some("source"))
+    );
+    // Opened again although it has ended: that same end does not close it.
+    d.act("A", "reopen");
+    d.run();
+    d.run();
+    assert_ne!(d.task("A")["state"], "done");
+}
+
+#[test]
+fn numbers_of_people_are_hidden_and_order_numbers_are_not() {
+    let m = crate::cx::util::mask_text;
+    for (text, shown) in [
+        ("900101-1234567", "900***-***4567"),
+        ("9001011234567", "900******4567"),
+        ("4111-1111-1111-1111", "411*-****-****-1111"),
+        ("4111111111111111", "411*********1111"),
+        ("378282246310005", "378********0005"),
+        ("110-234-567890", "110-***-**7890"),
+        ("010-1234-5678", "010-****-5678"),
+        ("01012345678", "010****5678"),
+        ("+82-10-1234-5678", "+82-1*-****-5678"),
+        (
+            "주민번호:900101-1234567입니다",
+            "주민번호:900***-***4567입니다",
+        ),
+        ("계좌(110-234-567890)로", "계좌(110-***-**7890)로"),
+    ] {
+        assert_eq!(m(&format!("제 {text} 확인")), format!("제 {shown} 확인"));
+    }
+    for order in [
+        "202612201234",
+        "20261215001",
+        "2026122012345",
+        "주문 987654321",
+        "1588-1234",
+        "2026-12-20",
+    ] {
+        assert_eq!(m(order), order);
+    }
+    let d = Desk::new("mask-task");
+    d.put(
+        "A",
+        &[(
+            "customer",
+            5,
+            "제 주민번호 900101-1234567 카드 4111-1111-1111-1111 환불해주세요",
+        )],
+        false,
+    );
+    d.run();
+    d.act("A", "send");
+    let sent = d.tasks.item(0).to_string();
+    assert!(
+        !sent.contains("1234567") && !sent.contains("4111"),
+        "{sent}"
+    );
+}
+
+/// The chat server with one thing wrong: a chat whose messages are gone, or lists that never end.
+struct Odd {
+    inner: FakeChannel,
+    gone: &'static str,
+    endless: &'static str,
+}
+impl Http for Odd {
+    fn get(&self, url: &str, h: &[(String, String)]) -> Result<Resp, String> {
+        if !self.gone.is_empty() && url.contains(&format!("/{}/messages", self.gone)) {
+            return Ok(Resp {
+                status: 404,
+                retry_after: None,
+                body: "{}".into(),
+            });
+        }
+        let mut r = self.inner.get(url, h)?;
+        if !self.endless.is_empty() && url.contains("/user-chats?") {
+            let mut v: Value = serde_json::from_str(&r.body).unwrap();
+            if self.endless == "empty" && url.contains("since=") {
+                v["userChats"] = json!([]);
+            }
+            v["next"] = if self.endless == "empty" {
+                json!(format!("n{}", self.inner.seen.lock().unwrap().len()))
+            } else {
+                json!("0")
+            };
+            r.body = v.to_string();
+        }
+        Ok(r)
+    }
+}
+
+#[test]
+fn channel_talk_goes_on_after_a_lost_chat_and_stops_on_a_list_without_end() {
+    let creds = Creds {
+        key: "k".into(),
+        secret: "s".into(),
+        ..Default::default()
+    };
+    for (gone, endless, want) in [("o3", "", 29), ("", "empty", 30), ("", "same", 30)] {
+        let store = store_in(&format!("odd-{gone}{endless}"));
+        let inner = FakeChannel {
+            chats: Mutex::new(vec![]),
+            messages: Mutex::new(HashMap::new()),
+            by: "createdAt",
+            seen: Mutex::new(vec![]),
+        };
+        for i in 0..30 {
+            let (id, at) = (format!("o{i}"), ms(&ago(100 + i)));
+            inner.chats.lock().unwrap().push(json!({ "id": id, "channelId": "7", "userId": "u", "state": "opened", "createdAt": at, "updatedAt": at }));
+            inner.messages.lock().unwrap().insert(id, vec![json!({ "id": "1", "personType": "user", "personId": "u", "createdAt": at, "plainText": "문의" })]);
+        }
+        let http = Odd {
+            inner,
+            gone,
+            endless,
+        };
+        let mut c = Connector {
+            kind: "channeltalk".into(),
+            enabled: true,
+            ..Default::default()
+        };
+        for _ in 0..2 {
+            let r = connect::run(&store, &http, &creds, &mut c, false, 20);
+            assert_eq!(
+                (r.status.as_str(), r.error),
+                ("done", None),
+                "{gone}{endless}"
+            );
+        }
+        assert_eq!(store.ticket_count(), want, "{gone}{endless}");
+        assert!(http.inner.seen.lock().unwrap().len() < 80);
+    }
 }

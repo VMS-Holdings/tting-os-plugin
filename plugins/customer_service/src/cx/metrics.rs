@@ -23,7 +23,8 @@ pub struct Derived {
 /// Derived values of one conversation at `now`.
 /// - Closed: the source's close time. CSV files have no state, so theirs is the last message once
 ///   `close_after_hours` have passed since it; a connected help desk's open conversation stays open.
-/// - First response: first agent reply minus received. Handling: the source's own minutes, else closed minus first response.
+/// - First response: first agent reply minus received. Handling: minutes the source measured, else the minutes per
+///   conversation the person entered. The time from first reply to close is not working time and is never used.
 /// - Resolution: resolved (else closed) minus received. Cost: labour cost x handling minutes / monthly work minutes.
 pub fn derive(t: &Ticket, s: &Settings, now: NaiveDateTime) -> Derived {
     let inbound = t.first_speaker != "agent";
@@ -47,14 +48,6 @@ pub fn derive(t: &Ticket, s: &Settings, now: NaiveDateTime) -> Derived {
     } else {
         None
     };
-    let handle_min = nonneg(t.work_min).or_else(|| {
-        // Outbound conversations start with the agent, so their handling starts at creation.
-        let start = t
-            .first_response_at
-            .as_deref()
-            .or((!inbound).then_some(t.created_at.as_str()))?;
-        nonneg(close_eff.as_deref().and_then(|c| minutes(start, c)))
-    });
     let resolve_min = nonneg(
         t.resolved_at
             .as_deref()
@@ -70,12 +63,17 @@ pub fn derive(t: &Ticket, s: &Settings, now: NaiveDateTime) -> Derived {
     } else {
         None
     };
-    let cost = handle_min.map(|h| s.labor_cost * h / s.work_minutes);
     let agent_account = if s.agent_basis == "start" {
         first_nonempty(&t.start_agent, &t.end_agent)
     } else {
         first_nonempty(&t.end_agent, &t.start_agent)
     };
+    let handle_min = nonneg(t.work_min).or_else(|| {
+        (answered || !inbound)
+            .then(|| s.handle_of(&t.channel, &agent_account))
+            .flatten()
+    });
+    let cost = handle_min.map(|h| s.labor_cost * h / s.work_minutes);
     Derived {
         inbound,
         answered,
@@ -106,6 +104,8 @@ pub struct Scope {
     pub types: Vec<(String, String)>,
     pub product: Option<String>,
     pub keyword: Option<String>,
+    /// `keyword` is looked up in what the customer wrote, not in the model's keywords.
+    pub in_text: bool,
     /// Only conversations a person (not a bot or an excluded account) answered.
     pub people_only: bool,
     /// Only conversations the customer started, as the VOC counts are.
@@ -165,7 +165,11 @@ impl Scope {
             w.push("b.inbound = 1".into());
         }
         if let Some(k) = &self.keyword {
-            w.push("EXISTS (SELECT 1 FROM json_each(b.keywords) j WHERE j.value = ?)".into());
+            w.push(if self.in_text {
+                "EXISTS (SELECT 1 FROM cx_messages m WHERE m.ticket = b.id AND m.sender = 'customer' AND instr(lower(m.text), lower(?)) > 0)".into()
+            } else {
+                "EXISTS (SELECT 1 FROM json_each(b.keywords) j WHERE j.value = ?)".into()
+            });
             p.push(Sql::Text(k.clone()));
         }
         (w.join(" AND "), p)
@@ -191,6 +195,8 @@ pub struct Kpis {
     pub handle_total: f64,
     pub cost_total: f64,
     pub closed: i64,
+    /// Answered conversations with neither measured nor entered working minutes.
+    pub handle_missing: i64,
 }
 
 /// The aggregate columns, in `Kpis` order. Kept next to the data-section metric definitions in `template.rs`.
@@ -205,7 +211,8 @@ coalesce(sum(b.inbound * b.angry), 0), avg(CASE WHEN b.inbound = 1 THEN b.angry 
 avg(CASE WHEN b.inbound = 1 THEN b.recontact * 100.0 END), \
 avg(CASE WHEN b.inbound = 1 THEN b.sla_met * 100.0 END), \
 coalesce(sum(CASE WHEN b.inbound = 1 THEN b.handle_min END), 0), coalesce(sum(CASE WHEN b.inbound = 1 THEN b.cost END), 0), \
-count(b.close_eff)";
+count(b.close_eff), \
+coalesce(sum(CASE WHEN b.inbound = 1 AND b.answered = 1 AND b.handle_min IS NULL THEN 1 ELSE 0 END), 0)";
 
 pub fn read_kpis(r: &rusqlite::Row, at: usize) -> rusqlite::Result<Kpis> {
     Ok(Kpis {
@@ -225,6 +232,7 @@ pub fn read_kpis(r: &rusqlite::Row, at: usize) -> rusqlite::Result<Kpis> {
         handle_total: r.get(at + 13)?,
         cost_total: r.get(at + 14)?,
         closed: r.get(at + 15)?,
+        handle_missing: r.get(at + 16)?,
     })
 }
 
@@ -323,6 +331,8 @@ pub struct Staffing {
     pub days: i64,
     /// `in_progress` (the period has not ended) or `partial` (data starts inside it): no band, needed or gap.
     pub partial: String,
+    /// Channels with answered conversations and no working minutes: nothing is worked out until they are filled in.
+    pub needs_input: Vec<String>,
 }
 
 /// Occupancy = total handling time / total available time (CX team size guide).
@@ -348,6 +358,7 @@ pub fn staffing(load_min: f64, agents: i64, days: i64, s: &Settings) -> Staffing
         gap: needed.map(|n| n - agents),
         days,
         partial: String::new(),
+        needs_input: vec![],
     }
 }
 
@@ -380,6 +391,29 @@ pub fn staffing_in(
         st.gap = None;
     }
     st
+}
+
+impl Staffing {
+    /// Without working minutes for some channels there is no load to show: no occupancy, band, needed or gap.
+    pub fn without(mut self, channels: Vec<String>) -> Self {
+        if !channels.is_empty() {
+            self.occupancy = None;
+            self.band.clear();
+            self.tone.clear();
+            self.needed = None;
+            self.gap = None;
+            self.needs_input = channels;
+        }
+        self
+    }
+}
+
+/// Channels whose answered conversations have no working minutes.
+pub fn missing_minutes(rows: &[(String, Kpis)]) -> Vec<String> {
+    rows.iter()
+        .filter(|(_, k)| k.handle_missing > 0)
+        .map(|(c, _)| c.clone())
+        .collect()
 }
 
 /// Totals of a list of rows keyed by channel, for the channel share table.

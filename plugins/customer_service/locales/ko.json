@@ -1211,7 +1211,8 @@
     "copied": "복사했어요",
     "loading": "불러오는 중",
     "tab_voc": "VOC",
-    "tab_agents": "상담원"
+    "tab_agents": "상담원",
+    "tab_todo": "할 일"
   },
   "cx": {
     "template": {
@@ -1226,7 +1227,7 @@
       "frt": "첫 응답 시간",
       "frt_def": "문의 접수부터 상담원 첫 답까지의 분이에요. 답한 문의만 셉니다.",
       "handle": "처리 시간",
-      "handle_def": "첫 답부터 종결까지의 분이에요. 전화는 통화 시간이에요.",
+      "handle_def": "전화는 통화 시간, 다른 채널은 입력한 건당 처리 시간(분)이에요.",
       "resolve": "해결 시간",
       "resolve_def": "문의 접수부터 종결까지의 분이에요.",
       "cost": "문의당 비용",
@@ -1303,7 +1304,8 @@
       "person": "사람",
       "kind": "종류",
       "vendor": "업체",
-      "qa_n": "QA 검사"
+      "qa_n": "QA 검사",
+      "person_minutes": "건당 처리(분)"
     },
     "export": {
       "name": "상담 목록",
@@ -1429,7 +1431,8 @@
       "schedule": "수집 주기",
       "first_days": "처음 가져올 기간(일)",
       "synced": "{at}, 대화 {n}건",
-      "tickets_n": "대화 {n}건"
+      "tickets_n": "대화 {n}건",
+      "soon": "준비 중"
     },
     "sched": {
       "5m": "5분마다",
@@ -1499,7 +1502,9 @@
       "qa_low": "품질 기준 점수",
       "qa_min_checks": "최소 검사 건수",
       "sla_minutes": "첫 응답 목표(분)",
-      "ltv_days": "이탈 판단 기간(일)"
+      "ltv_days": "이탈 판단 기간(일)",
+      "handle_minutes": "건당 처리 시간(분)",
+      "risk_words": "위험 키워드"
     },
     "qa": {
       "name": "항목",
@@ -1562,7 +1567,9 @@
       "task_forbidden": "할 일 쓰기 권한이 꺼져 있어요. 플러그인 권한에서 켜 주세요.",
       "task_failed": "할 일을 만들지 못했어요. 다음 실행 때 다시 시도해요.",
       "bad_task_rule": "규칙을 읽지 못했어요.",
-      "task_no_ref": "할 일이 만들어졌는지 확인 중이에요. 다음 실행에서 다시 확인해요."
+      "task_no_ref": "할 일이 만들어졌는지 확인 중이에요. 다음 실행에서 다시 확인해요.",
+      "not_ready": "아직 연결할 수 없는 도구예요.",
+      "model_skipped": "모델이 이 문의를 분류하지 않았어요. 다시 분류해 주세요."
     },
     "ui": {
       "no_tickets": "아직 상담 대화가 없어요",
@@ -1662,7 +1669,10 @@
       "no_match": "조건에 맞는 상담원이 없어요",
       "no_match_hint": "조건을 바꾸거나 지워 주세요.",
       "clear_filter": "조건 지우기",
-      "go_line": "대화 줄로 이동"
+      "go_line": "대화 줄로 이동",
+      "risk": "위험",
+      "need_minutes": "건당 처리 시간을 입력해 주세요",
+      "enter": "입력"
     },
     "task": {
       "title": "{type}: {text}",
@@ -1682,7 +1692,8 @@
       },
       "due_at": "기한: {at}",
       "basis": "근거: {doc}",
-      "key": "연결 키: {key}"
+      "key": "연결 키: {key}",
+      "no_text": "사진 또는 파일 문의"
     },
     "tk": {
       "tab": "자동 할 일",
@@ -1743,7 +1754,63 @@
       "reason": {
         "unmatched": "규칙 밖",
         "closed": "상담 종료"
+      },
+      "to_app": "앱 할 일로도 만들기",
+      "default_upset": "화난 고객",
+      "default_waiting": "30분 넘게 답 없는 문의",
+      "default_open": "열린 문의 전체"
+    },
+    "in": {
+      "reply": "답할 차례",
+      "wait": "고객 답 기다림",
+      "done": "완료",
+      "synced": "마지막 수집 {at}",
+      "none": "이 상태의 할 일이 없어요",
+      "pick": "할 일을 선택해 주세요",
+      "back": "목록으로",
+      "again": "다시 문의",
+      "open_source": "상담 열기",
+      "finish": "완료",
+      "finished": "완료했어요",
+      "reopen": "다시 열기",
+      "send": "앱 할 일로 보내기",
+      "in_app": "앱 할 일 열기",
+      "app_pending": "앱 할 일 만드는 중",
+      "classify": "다시 분류",
+      "draft": "답변 초안",
+      "redraft": "초안 다시 만들기",
+      "copy": "초안 복사",
+      "draft_ph": "답변 직접 입력",
+      "draft_none": "근거 문서 없음",
+      "draft_making": "초안 만드는 중",
+      "draft_failed": "초안 실패",
+      "draft_old": "새 문의 전 초안",
+      "memo": "내 메모",
+      "file": "사진 또는 파일",
+      "ai_down": "분류 멈춤",
+      "ai_next": "다음 시도 {at}",
+      "ai_failed_n": "분류 실패 {n}건",
+      "retry": "다시 시도",
+      "no_agent": "담당자 없음",
+      "more": "더 보기",
+      "due": "기한 {at}",
+      "by": {
+        "user": "직접 완료",
+        "app": "앱에서 완료",
+        "source": "상담 종료",
+        "rule": "규칙 밖"
       }
+    },
+    "risk": {
+      "words": "소비자원, 소보원, 신고, 고소, 소송, 변호사, 사기, 다쳤, 알레르기, 화상, 개인정보 유출"
+    },
+    "flow": {
+      "title": "오늘 문의 처리",
+      "came": "들어옴",
+      "typed": "분류됨",
+      "tasks": "할 일",
+      "answered": "답변함",
+      "done": "완료"
     }
   }
 }

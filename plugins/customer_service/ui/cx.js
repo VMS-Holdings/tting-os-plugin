@@ -5,12 +5,13 @@ const cx = (() => {
     ov: null, sum: null, voc: null, kw: null, ag: null, staff: null, qa: null, conn: null, tpl: null, people: null,
     vocTab: 'types', agTab: 'people', axis: 'q_type', sort: 'surge', channel: '', grain: 'week',
     open: null, list: null, drawer: null, qaDraft: null, setDraft: null, peek: null, busy: '', edit: null,
-    tk: null, tkRules: null, tkDraft: null, tkTab: 'list',
+    tk: null, tkRules: null, tkDraft: null, tkTab: 'rules',
+    box: null, state: 'reply', limit: 100, sel: '', task: null, detail: false,
     agAff: '', agFlag: '', agSort: 'tickets', agDesc: true,
   }
   const CHANNELS = ['chat', 'kakao', 'email', 'phone', 'web', 'other']
   const CONNECTORS = ['channeltalk', 'zendesk', 'freshdesk']
-  const SCHEDULES = ['5m', '15m', 'hourly', 'daily', 'manual']
+  const SCHEDULES = ['5m', '15m', 'hourly']
   const AXES = ['q_type', 'service_type', 'customer_type']
   const PARTS = ['voc_top', 'keywords', 'ltv', 'staffing', 'long_voc', 'agents', 'quotes', 'qa_fail']
 
@@ -35,7 +36,7 @@ const cx = (() => {
     const bad = good === 'up' ? v < 0 : v > 0
     return h('span', { class: 'delta' + (Math.abs(v) >= 0.05 ? '' : ' muted') }, Math.abs(v) >= 0.05 ? dot(bad ? 'danger' : 'ok') : null, pct(v))
   }
-  const bandTag = (st) => st?.occupancy == null ? badge('-') : st.partial ? badge(`${Math.round(st.occupancy)}% ${t('ui.period_' + st.partial)}`) : badge(`${Math.round(st.occupancy)}% ${t('band.' + st.band)}`, st.tone)
+  const bandTag = (st) => st?.needs_input?.length ? btn('outline sm', t('ui.need_minutes'), () => app.open('agents', 'staffing')) : st?.occupancy == null ? badge('-') : st.partial ? badge(`${Math.round(st.occupancy)}% ${t('ui.period_' + st.partial)}`) : badge(`${Math.round(st.occupancy)}% ${t('band.' + st.band)}`, st.tone)
   const periodTag = (tag) => tag ? badge(t('ui.period_' + tag), 'warn') : null
   const ltvTip = (l) => l ? t('formula.ltv_n', { churned: fmtNum(l.churned), watching: fmtNum(l.watching ?? 0), days: fmtNum(l.days ?? 90) }) : t('formula.ltv')
   const chanName = (c) => t('channel.' + (c || 'other'))
@@ -118,6 +119,8 @@ const cx = (() => {
     const ch = s.inbound.channels.filter((c) => c.n).map((c) => `${chanName(c.channel)} ${fmtNum(c.n)}`).join(', ')
     const costTip = t('formula.cost', { cost: money(s.labor_cost), minutes: fmtNum(s.work_minutes) })
     return h('div', { class: 'stack g12 mb16' },
+      flowLine(),
+      aiLine(),
       taskLine(),
       s.period_tag ? h('div', { class: 'row' }, periodTag(s.period_tag)) : null,
       h('div', { class: 'qgrid' },
@@ -195,11 +198,11 @@ const cx = (() => {
       k.rows.length ? h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' },
         h('tr', {}, h('th', {}, t('col.keyword')), h('th', { class: 'r' }, t('col.now')), h('th', { class: 'r' }, t('col.before')), h('th', { class: 'r' }, t('col.change')),
           h('th', { class: 'r' }, t('col.angry_n')), h('th', { class: 'r' }, t('col.answer_rate')), h('th', { class: 'r' }, t('col.handle')), h('th', {})),
-        k.rows.map((r) => h('tr', { class: 'click', onclick: () => loadList({ keyword: r.keyword, title: r.keyword, inbound_only: true }) },
+        k.rows.map((r) => h('tr', { class: 'click', onclick: () => loadList({ keyword: r.keyword, in_text: r.risk, title: r.keyword, inbound_only: true }) },
           h('td', { class: 'cut' }, h('b', {}, r.keyword)), h('td', { class: 'r' }, fmtNum(r.cur)), h('td', { class: 'r' }, fmtNum(r.prev)),
           h('td', { class: 'r' }, r.delta == null ? badge(t('ui.new')) : change(r.delta, 'down')), h('td', { class: 'r' }, fmtNum(r.angry)),
           h('td', { class: 'r' }, rate(r.answer_rate)), h('td', { class: 'r' }, min(r.handle)),
-          h('td', {}, r.spike ? h('span', { title: tipText }, badge(t('ui.spike'), 'danger')) : null)))))
+          h('td', {}, r.risk ? badge(t('ui.risk'), 'warn') : null, ' ', r.spike ? h('span', { title: tipText }, badge(t('ui.spike'), 'danger')) : null)))))
         : empty(t('ui.no_keywords'), t('ui.no_keywords_hint')),
       viewList(),
     ]
@@ -239,7 +242,7 @@ const cx = (() => {
       label, S.agSort === k ? (S.agDesc ? ' ↓' : ' ↑') : '')
     const head = h('tr', {}, th('name', t('col.agent'), ''), th('tickets', t('col.tickets')), th('answer_rate', t('col.answer_rate')), th('frt', t('col.frt')),
       th('handle', t('col.handle')), th('per_day', t('col.per_day')), th('csat', t('col.csat')), th('qa', t('col.qa')), th('qa_n', t('col.qa_n')),
-      th('angry_n', t('col.angry_n')), th('sla', t('col.sla_pct')), th('occupancy', t('col.occupancy')))
+      th('angry_n', t('col.angry_n')), th('sla', t('col.sla_pct')), th('occupancy', t('col.occupancy')), h('th', { class: 'r' }, t('col.person_minutes')))
     const flagged = (r) => S.agFlag === 'qa_low' ? r.qa != null && r.qa < low : S.agFlag === 'sla_miss' ? r.cur.sla_rate != null && r.cur.sla_rate < 100 : true
     const shown = a.rows.filter((r) => (!S.agAff || (r.affiliation || 'inhouse') === S.agAff) && flagged(r))
     const val = S.agSort === 'name' ? (r) => r.name : by[S.agSort] ?? by.tickets
@@ -274,10 +277,20 @@ const cx = (() => {
         h('td', { class: 'r' }, r.qa == null ? '-' : r.qa_n < enough ? h('span', { class: 'muted', title: t('ui.qa_few', { n: enough }) }, score(r.qa)) : r.qa < low ? badge(score(r.qa), 'warn') : score(r.qa)),
         h('td', { class: 'r num' }, fmtNum(r.qa_n)), h('td', { class: 'r' }, r.cur.angry ? badge(fmtNum(r.cur.angry), 'danger') : '0'),
         h('td', { class: 'r', title: t('formula.sla') }, r.cur.sla_rate == null ? '-' : r.cur.sla_rate < 100 ? badge(rate(r.cur.sla_rate), 'warn') : rate(r.cur.sla_rate)),
-        h('td', { class: 'r' }, r.occupancy == null ? '-' : rate(r.occupancy))))))
+        h('td', { class: 'r' }, r.occupancy == null ? '-' : rate(r.occupancy)),
+        h('td', { class: 'r', onclick: (e) => e.stopPropagation() }, minutesInput(a, r))))))
         : a.rows.length ? null : empty(t('ui.no_people'), t('ui.no_people_hint'), btn('outline sm', t('ui.map_accounts'), () => app.open('data', 'connect'))),
       viewList(),
     ]
+  }
+  /** Handling minutes of one agent, over the channel's. */
+  function minutesInput(a, r) {
+    const save = async (e) => {
+      const all = { ...a.settings.person_minutes }
+      if (Number(e.target.value) > 0) all[r.person] = Number(e.target.value); else delete all[r.person]
+      if (await load(() => call('save_settings', { settings: { person_minutes: all } }))) { S.setDraft = null; toast(t('ui.saved'), 'ok'); reload() }
+    }
+    return r.person ? h('input', { type: 'number', class: 'sm', style: 'width:72px', min: 0, step: 'any', value: a.settings.person_minutes?.[r.person] ?? '', 'aria-label': `${r.name} ${t('col.person_minutes')}`, 'data-k': 'pm-' + r.person, onchange: save }) : '-'
   }
   function setField(label, key, extra = {}) {
     const d = S.setDraft
@@ -285,7 +298,7 @@ const cx = (() => {
   }
   function mapField(label, group, key) {
     const d = S.setDraft
-    return field(label, h('input', { type: 'number', value: d[group][key] == null ? '' : Math.round(d[group][key] * 100) / 100, step: 'any', min: 0, class: 'sm', 'data-k': `set-${group}-${key}`, oninput: (e) => { d[group][key] = Number(e.target.value) } }))
+    return field(label, h('input', { type: 'number', value: d[group][key] == null ? '' : Math.round(d[group][key] * 100) / 100, step: 'any', min: 0, class: 'sm', 'data-k': `set-${group}-${key}`, oninput: (e) => { if (e.target.value === '') delete d[group][key]; else d[group][key] = Number(e.target.value) } }))
   }
   async function saveSettings() {
     const r = await load(() => call('save_settings', { settings: S.setDraft }))
@@ -305,6 +318,7 @@ const cx = (() => {
       h('td', { class: 'r', title: tipText }, bandTag(p.staffing)), h('td', { class: 'r', title: t('formula.needed') }, p.staffing.needed == null ? '-' : fmtNum(p.staffing.needed)),
       h('td', { class: 'r' }, p.staffing.partial ? '-' : p.staffing.gap ? badge((p.staffing.gap > 0 ? '+' : '') + p.staffing.gap, p.staffing.gap > 0 ? 'danger' : 'warn') : '0')))
     return [
+      s.periods.some((p) => p.staffing.needs_input?.length) ? h('div', { class: 'list mb8' }, h('div', { class: 'li' }, dot('warn'), h('span', { class: 'b' }, t('ui.need_minutes')), h('span', { class: 'meta' }, [...new Set(s.periods.flatMap((p) => p.staffing.needs_input ?? []))].map(chanName).join(', ')))) : null,
       h('div', { class: 'row wrap mb8' }, seg(S.grain, [['week', t('grain.week')], ['month', t('grain.month')], ['quarter', t('grain.quarter')]], (g) => { S.grain = g; reload() })),
       h('div', { class: 'card pad0 tablewrap' }, h('table', { class: 'tbl' },
         h('tr', {}, h('th', {}, t('col.period')), h('th', { class: 'r' }, t('col.tickets')), h('th', { class: 'r', title: t('formula.load') }, t('col.load')), h('th', { class: 'r' }, t('col.agents')),
@@ -315,6 +329,8 @@ const cx = (() => {
             setField(t('set.shrinkage_pct'), 'shrinkage_pct'), setField(t('set.headcount'), 'headcount')),
           h('div', { class: 'label' }, t('set.concurrency')),
           h('div', { class: 'g3' }, CHANNELS.slice(0, 6).map((c) => mapField(chanName(c), 'concurrency', c))),
+          h('div', { class: 'label' }, t('set.handle_minutes')),
+          h('div', { class: 'g3' }, CHANNELS.map((c) => mapField(chanName(c), 'handle_minutes', c))),
           h('div', { class: 'row end' }, btn('sm', t('ui.save'), saveSettings))),
         h('div', { class: 'card stack' }, h('h3', {}, t('ui.bands')),
           h('div', { class: 'list' }, s.bands.map((b, i) => h('div', { class: 'li' }, h('span', { class: 'num meta', style: 'width:72px' }, b.from == null ? `< ${s.bands[i - 1]?.from ?? ''}%` : i === 0 ? `≥ ${b.from}%` : `${b.from}~${s.bands[i - 1].from - 1}%`), badge(t('band.' + b.key), b.tone)))))),
@@ -429,7 +445,7 @@ const cx = (() => {
       edits?.length ? h('div', { class: 'stack g4' }, h('div', { class: 'label' }, t('ui.edit_log')), edits.map((e) => h('div', { class: 'meta' }, `${when(e.at)} ${critName(e.criterion)} ${score(e.before)} → ${score(e.after)} ${e.reason}`))) : null,
       sec(t('ui.transcript'), messages.length),
       h('div', { class: 'chat' }, messages.map((m) => h('div', { class: 'line ' + m.sender + (lit.has(m.seq) ? ' lit' : ''), id: 'cx-msg-' + m.seq },
-        h('span', { class: 'meta num' }, String(m.seq)), h('div', { class: 'grow' }, h('div', { class: 'meta' }, m.sender === 'agent' ? (m.name || t('sender.agent')) : t('sender.' + m.sender), ' ', when(m.at)), h('div', { class: 'text' }, m.text))))))
+        h('span', { class: 'meta num' }, String(m.seq)), h('div', { class: 'grow' }, h('div', { class: 'meta' }, m.sender === 'agent' ? (m.name || t('sender.agent')) : t('sender.' + m.sender), ' ', when(m.at)), h('div', { class: 'text' }, m.text || t('in.file')))))))
     return drawer(t('ui.ticket'), close, body)
   }
 
@@ -457,6 +473,8 @@ const cx = (() => {
     const val = (k) => e ? e[k] : c[k]
     const set = (k) => (v) => { if (!S.edit || S.edit.kind !== c.kind) S.edit = { kind: c.kind, domain: c.domain, email: c.email, schedule: c.schedule, first_days: c.first_days }; S.edit[k] = v }
     const missing = c.secrets.filter((s) => !s.set)
+    // No new connections: the tool no longer gives out this kind of key. One made before keeps working.
+    if (c.soon) return h('div', { class: 'card' }, h('div', { class: 'between' }, h('h3', {}, t('conn.' + c.kind)), badge(t('conn.soon'))))
     return h('div', { class: 'card stack g12' },
       h('div', { class: 'between' }, h('h3', {}, t('conn.' + c.kind)), statusTag(c)),
       h('div', { class: 'row wrap' }, c.secrets.map((s) => badge([dot(s.set ? 'ok' : ''), t('secret.' + s.key)], s.set ? '' : 'warn')),
@@ -464,7 +482,7 @@ const cx = (() => {
       c.kind !== 'channeltalk' ? field(t('conn.domain'), h('div', { class: 'row' }, input(val('domain'), set('domain'), { class: 'sm', placeholder: 'mycompany', 'data-k': `cd-${c.kind}` }), h('span', { class: 'meta', style: 'flex:none' }, `.${c.kind}.com`))) : null,
       c.kind === 'zendesk' ? field(t('conn.email'), input(val('email'), set('email'), { class: 'sm', type: 'email', 'data-k': 'cd-email' })) : null,
       h('div', { class: 'cols2' },
-        field(t('conn.schedule'), select(val('schedule'), SCHEDULES.map((k) => [k, t('sched.' + k)]), set('schedule'), { class: 'sm' })),
+        field(t('conn.schedule'), select(val('schedule'), [...SCHEDULES, ...(SCHEDULES.includes(c.schedule) ? [] : [c.schedule])].map((k) => [k, t('sched.' + k)]), set('schedule'), { class: 'sm' })),
         field(t('conn.first_days'), h('input', { type: 'number', min: 1, max: 730, value: val('first_days'), class: 'sm', oninput: (ev) => set('first_days')(ev.target.value) }))),
       c.error ? h('div', { class: 'error' }, t(c.error)) : null,
       h('div', { class: 'between wrap' },
@@ -547,6 +565,13 @@ const cx = (() => {
       h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); const v = add.v.trim(); if (v && !list.includes(v)) { list.push(v); app.render('cx') } } },
         input('', (v) => { add.v = v }, { class: 'sm', style: 'width:140px', maxlength: 40, placeholder: t('ui.add_value'), 'data-k': 'ty-' + axis }))))
   }
+  function riskEditor(d) {
+    const list = d.risk_words ?? t('risk.words').split(',').map((x) => x.trim()).filter(Boolean)
+    const add = { v: '' }
+    return field(t('set.risk_words'), h('div', { class: 'chips' }, list.map((v) => h('span', { class: 'chip' }, v, removeX(t('ui.remove'), () => { d.risk_words = list.filter((x) => x !== v); app.render('cx') }))),
+      h('form', { class: 'row', onsubmit: (e) => { e.preventDefault(); const v = add.v.trim(); if (v && !list.includes(v)) { d.risk_words = [...list, v]; app.render('cx') } } },
+        input('', (v) => { add.v = v }, { class: 'sm', style: 'width:140px', maxlength: 40, placeholder: t('ui.add_value'), 'data-k': 'risk' }))))
+  }
   async function saveTypes() {
     const r = await load(() => call('save_types', S.typeDraft))
     if (r) { S.typeDraft = null; toast(t('ui.saved'), 'ok'); refreshData('template') }
@@ -579,12 +604,123 @@ const cx = (() => {
             setField(t('set.ltv_days'), 'ltv_days', { min: 1, max: 730 })),
           h('div', { class: 'label' }, t('set.sla_minutes')),
           h('div', { class: 'g3' }, CHANNELS.map((c) => mapField(chanName(c), 'sla_minutes', c))),
+          riskEditor(d),
           h('div', { class: 'row end' }, btn('sm', t('ui.save'), saveSettings))),
         h('div', { class: 'card stack g8' }, h('h3', {}, t('ui.metrics')),
           h('div', { class: 'list' }, tp.metrics.map((m) => h('div', { class: 'li' }, h('span', { class: 'grow ellipsis' }, m.name || t('metric.' + m.key)), m.exists ? badge(t('ui.in_use')) : badge(t('ui.removed'), 'warn')))))),
     ]
   }
 
+
+  // ---------- the to-do tab ----------
+  const STATES = ['reply', 'wait', 'done']
+  let saving = Promise.resolve()
+  async function refreshInbox() {
+    if (!S.ov) await refreshOv()
+    const state = S.state
+    const r = await load(() => call('inbox', { state, limit: S.limit }))
+    if (r && state === S.state) S.box = r
+    // On a wide screen the first task is open from the start.
+    if (S.box && !S.box.rows.some((x) => x.ticket === S.sel) && !S.detail) S.sel = S.box.rows[0]?.ticket ?? ''
+    await readTask()
+  }
+  async function readTask() {
+    const id = S.sel
+    if (!id) S.task = null
+    else {
+      const r = await load(() => call('task', { ticket: id }))
+      if (id !== S.sel) return
+      S.task = r
+    }
+    app.render('cx')
+  }
+  function pickTask(id) { S.sel = id; S.detail = true; S.task = S.task?.ticket === id ? S.task : null; app.render('cx'); readTask() }
+  function pickState(k) { S.state = k; S.sel = ''; S.detail = false; S.task = null; S.limit = 100; S.box = S.box ? { ...S.box, rows: null } : null; app.render('cx'); refreshInbox() }
+  function saveTask(patch) {
+    const id = S.task.ticket
+    saving = load(() => call('save_task', { ticket: id, ...patch }))
+  }
+  async function act(action, done) {
+    const k = S.task
+    if (S.busy) return
+    S.busy = 'task-' + action
+    app.render('cx')
+    // A text left just before the button was pressed is saved first.
+    await saving
+    const r = await load(() => call('task_action', { ticket: k.ticket, action, seen: k.last_at }))
+    S.busy = ''
+    if (r && S.sel === k.ticket) S.task = r
+    if (r && done) done(r)
+    refreshInbox()
+  }
+  /** Where the sync and the model stand, only when something is wrong. */
+  function aiLine() {
+    const ai = S.box?.ai ?? S.ov?.ai
+    if (!ai || !(ai.error || ai.failed)) return null
+    const retry = async () => { S.busy = 'ai'; app.render('cx'); await load(() => call('retry_ai')); S.busy = ''; S.box = null; reload() }
+    return h('div', { class: 'list' }, h('div', { class: 'li' }, dot(ai.error ? 'danger' : 'warn'),
+      h('span', { class: 'grow row wrap' }, h('span', { class: 'b' }, ai.error ? t('in.ai_down') : t('in.ai_failed_n', { n: fmtNum(ai.failed) })),
+        ai.error ? h('span', { class: 'meta' }, errorText(ai.error), ' ', ai.next_at ? t('in.ai_next', { at: when(ai.next_at) }) : '') : null),
+      btn('outline sm', t('in.retry'), retry, { disabled: S.busy === 'ai' })))
+  }
+  function flowLine() {
+    const f = S.ov?.flow
+    if (!f?.came) return null
+    return h('div', { class: 'card stack' }, h('div', { class: 'k' }, t('flow.title')), h('div', { class: 'hbars' }, ['came', 'typed', 'tasks', 'answered', 'done'].map((k) =>
+      h('div', { class: 'hbar' }, h('span', {}, t('flow.' + k)), h('div', { class: 'bar-track on' }, h('div', { class: 'bar-fill hi', style: `width:${Math.min(100, f[k] / f.came * 100)}%` })), h('span', { class: 'v' }, fmtNum(f[k], t('unit.count')))))))
+  }
+  const priTag = (p) => p === 'urgent' || p === 'high' ? badge(t('tk.pri.' + p), p === 'urgent' ? 'danger' : 'warn') : null
+  function inboxRow(r) {
+    const done = r.state === 'done'
+    return h('button', { type: 'button', class: 'pick todo' + (r.ticket === S.sel ? ' on' : ''), 'aria-current': r.ticket === S.sel ? 'true' : null, onclick: () => pickTask(r.ticket) },
+      h('div', { class: 'between' }, h('div', { class: 'row wrap g4' }, done ? null : priTag(r.priority), r.angry ? badge(t('ui.angry'), 'danger') : null, badge(r.type || t('ui.unclassified')), r.again && !done ? badge(t('in.again'), 'accent') : null),
+        h('span', { class: 'meta num', style: 'flex:none' }, whenShort(done ? r.done_at : r.last_at))),
+      h('div', { class: 'ellipsis t13 b' }, r.title || '-'),
+      h('div', { class: 'meta ellipsis' }, [r.customer, r.agent || t('in.no_agent'), done ? (r.done_by ? t('in.by.' + r.done_by) : '') : r.late ? t('tk.status.late') : r.due_at ? t('in.due', { at: whenShort(r.due_at) }) : ''].filter(Boolean).join(', ')))
+  }
+  function taskDetail() {
+    const k = S.task
+    if (!S.sel) return h('div', { class: 'card meta' }, t('in.pick'))
+    if (!k) return loading()
+    const d = k.draft, busy = !!S.busy, done = k.state === 'done'
+    const rule = done ? '' : k.rule_name || t('tk.default_' + k.rule)
+    const note = d.pending && !d.text ? t('in.draft_making') : d.failed ? t('in.draft_failed') : d.old ? t('in.draft_old') : d.basis ? t('task.basis', { doc: d.basis }) : t('in.draft_none')
+    return h('div', { class: 'card stack g12' },
+      h('div', { class: 'between' }, h('div', { class: 'row wrap g4' }, done ? null : priTag(k.priority), k.angry ? badge(t('ui.angry'), 'danger') : null, badge(k.type || t('ui.unclassified')), k.ai_failed ? badge(t('conn.error'), 'warn') : null,
+        k.channel ? badge(chanName(k.channel)) : null, badge(t('in.' + k.state))), h('span', { class: 'meta ellipsis' }, done ? (k.done_by ? t('in.by.' + k.done_by) : '') : rule)),
+      h('h2', { style: 'font-size:15px' }, k.title || '-'),
+      h('div', { class: 'chat inbox-chat' }, k.messages.length ? k.messages.map((m) => h('div', { class: 'line ' + m.sender }, h('div', { class: 'grow' },
+        h('div', { class: 'meta' }, m.sender === 'customer' && k.customer ? k.customer : t('sender.' + m.sender), ' ', when(m.at)), h('div', { class: 'text' }, m.text || t('in.file'))))) : h('div', { class: 'meta' }, t('in.file'))),
+      h('div', { class: 'row wrap' },
+        done ? btn('sm', t('in.reopen'), () => act('reopen', () => { S.state = 'reply'; S.box = null }), { disabled: busy })
+          : btn('sm', t('in.finish'), () => act('done', () => { toast(t('in.finished'), 'ok'); S.sel = ''; S.detail = false }), { disabled: busy }),
+        k.url ? btn('outline sm', t('in.open_source'), () => openUrl(k.url)) : null,
+        k.readable && (!k.type || k.ai_failed) ? btn('outline sm', t('in.classify'), () => act('classify'), { disabled: busy }) : null,
+        k.app === 'made' ? btn('outline sm', t('in.in_app'), () => openTask(k.ref)) : k.app ? badge(t('in.app_pending'), 'warn') : done ? null : btn('outline sm', t('in.send'), () => act('send'), { disabled: busy })),
+      k.error ? h('div', { class: 'error' }, t(k.error)) : null,
+      done && !d.text ? null : h('div', { class: 'stack' }, h('div', { class: 'between' }, h('h3', {}, t('in.draft')), h('span', { class: 'meta ellipsis', title: note }, note)),
+        h('textarea', { rows: 5, maxlength: 5000, placeholder: t('in.draft_ph'), 'aria-label': t('in.draft'), 'data-k': 'todo-draft', oninput: (e) => { d.text = e.target.value }, onchange: (e) => saveTask({ draft: e.target.value }) }, d.text),
+        h('div', { class: 'row end' }, btn('ghost sm', t('in.redraft'), () => act('draft'), { disabled: busy }), btn('outline sm', t('in.copy'), () => copyText(d.text), { disabled: !d.text && !d.edited }))),
+      h('div', { class: 'stack' }, h('h3', {}, t('in.memo')),
+        h('textarea', { rows: 2, style: 'min-height:56px', maxlength: 5000, 'aria-label': t('in.memo'), 'data-k': 'todo-memo', oninput: (e) => { k.memo = e.target.value }, onchange: (e) => saveTask({ memo: e.target.value }) }, k.memo)))
+  }
+  function viewInbox() {
+    const b = S.box
+    if (!S.ov || !b) return { body: loading() }
+    if (!b.tickets && !b.connectors.length) return { body: noData() }
+    const last = b.connectors.map((c) => c.synced_at).filter(Boolean).sort().pop()
+    const bad = b.connectors.filter((c) => c.error)
+    return {
+      lead: seg(S.state, STATES.map((k) => [k, [t('in.' + k), count(fmtNum(b.counts[k]))]]), pickState),
+      tools: last ? h('span', { class: 'meta num' }, t('in.synced', { at: whenShort(last) })) : null,
+      body: h('div', { class: 'stack g12' }, aiLine(),
+        bad.length || b.error ? h('div', { class: 'list' }, bad.map((c) => h('div', { class: 'li' }, dot('danger'), h('span', { class: 'b' }, t('conn.' + c.kind)), h('span', { class: 'grow meta' }, t(c.error)), btn('outline sm', t('ui.see'), () => app.open('data', 'connect')))),
+          b.error ? h('div', { class: 'li' }, dot('danger'), h('span', { class: 'grow' }, t(b.error))) : null) : null,
+        !b.rows ? loading() : !b.rows.length && !S.detail ? empty(t('in.none')) : h('div', { class: 'inbox' + (S.detail ? ' open' : '') },
+          h('div', { class: 'list picks' }, b.rows.map(inboxRow), b.rows.length < b.counts[S.state] ? btn('ghost sm', t('in.more'), () => { S.limit += 100; refreshInbox() }) : null),
+          h('div', { class: 'stack' }, h('div', { class: 'back' }, btn('ghost sm', t('in.back'), () => { S.detail = false; app.render('cx') })), taskDetail()))),
+    }
+  }
 
   // ---------- tasks made from conversations ----------
   const PRI = ['urgent', 'high', 'medium', 'low', 'none']
@@ -601,7 +737,7 @@ const cx = (() => {
       h('span', { class: 'b' }, t('tk.list')),
       h('span', { class: 'grow row wrap' }, badge(t('tk.open_n', { n: fmtNum(k.open) })), badge(t('tk.today_n', { n: fmtNum(k.today) })),
         k.late ? badge(t('tk.late_n', { n: fmtNum(k.late) }), 'warn') : null, k.state?.error ? badge(t(k.state.error), 'danger') : null),
-      btn('outline sm', t('ui.see'), () => app.open('act', 'tasks'))))
+      btn('outline sm', t('ui.see'), () => app.open('todo'))))
   }
   const ruleName = (r) => r.name || t('tk.default_' + r.id)
   const taskTag = (st) => badge(t('tk.status.' + st), { error: 'danger', late: 'warn', closed: '', pending: 'warn' }[st] ?? 'ok')
@@ -639,8 +775,9 @@ const cx = (() => {
     const numIn = (key, label) => field(label, h('input', { type: 'number', min: 0, value: r[key] || '', oninput: (e) => { r[key] = Number(e.target.value) || 0 } }))
     const stat = v.rules.find((x) => x.rule.id === r.id)
     return h('div', { class: 'card stack g12' },
-      h('div', { class: 'between' }, h('div', { class: 'row grow' }, sw(r.enabled, () => { r.enabled = !r.enabled; app.render('cx') }),
+      h('div', { class: 'between wrap' }, h('div', { class: 'row grow', style: 'min-width:200px' }, sw(r.enabled, () => { r.enabled = !r.enabled; app.render('cx') }),
         input(r.name, (x) => { r.name = x }, { class: 'grow', maxlength: 80, placeholder: ruleName(r), 'aria-label': t('tk.name') })),
+        h('label', { class: 'row', style: 'flex:none' }, t('tk.to_app'), sw(r.to_app, () => { r.to_app = !r.to_app; app.render('cx') })),
         h('div', { class: 'row' }, stat ? badge(t('tk.today_n', { n: fmtNum(stat.today) })) : null,
           stat?.last_run ? h('span', { class: 'meta num' }, when(stat.last_run)) : null,
           removeX(t('ui.remove'), () => { d.splice(i, 1); app.render('cx') }))),
@@ -668,13 +805,13 @@ const cx = (() => {
       h('div', { class: 'row wrap between' }, me, h('div', { class: 'row' }, v.default ? badge(t('tk.default')) : null)),
       !v.me && d.some((r) => r.mine) ? h('div', { class: 'meta' }, t('tk.me_hint')) : null,
       d.map((r, i) => ruleCard(r, i, v)),
-      h('div', { class: 'row between' }, btn('outline sm', t('tk.add_rule'), () => { d.push({ id: '', name: '', enabled: true, mine: true, unassigned: false, types: [], channels: [], angry: 'any', wait_min: 0, tags: [], priority: 'medium', due_hours: 0, project: '' }); app.render('cx') }),
+      h('div', { class: 'row between' }, btn('outline sm', t('tk.add_rule'), () => { d.push({ id: '', name: '', enabled: true, mine: false, unassigned: false, types: [], channels: [], angry: 'any', wait_min: 0, tags: [], priority: 'medium', due_hours: 0, project: '', to_app: false }); app.render('cx') }),
         btn('sm', t('ui.save'), async () => { const r = await load(() => call('save_task_rules', { rules: d })); if (r) { S.tkRules = r; S.tkDraft = null; toast(t('ui.saved'), 'ok'); app.render('cx') } })))
   }
   /** The tasks sub of the respond tab. */
   function viewTasks() {
     return h('div', { class: 'stack g12' },
-      h('div', { class: 'between' }, seg(S.tkTab, [['list', t('tk.list')], ['rules', t('tk.rules')]], (x) => { S.tkTab = x; app.render('cx') }),
+      h('div', { class: 'between' }, seg(S.tkTab, [['rules', t('tk.rules')], ['list', t('tk.list')]], (x) => { S.tkTab = x; app.render('cx') }),
         btn('outline sm', t('tk.run'), async () => { S.tk = await load(() => call('run_tasks', { limit: 100 })) ?? S.tk; refreshTasks() })),
       S.tkTab === 'rules' ? viewTaskRules() : viewTaskList(), viewDrawer())
   }
@@ -683,6 +820,7 @@ const cx = (() => {
   // ---------- the tabs ----------
   function reload() {
     const tab = app.tab()
+    if (tab === 'todo') return refreshInbox()
     if (tab === 'now') return refreshNow()
     if (tab === 'voc') return refreshVoc()
     if (tab === 'agents') return refreshAgents()
@@ -695,10 +833,11 @@ const cx = (() => {
   }
   function escape() {
     if (S.drawer) S.drawer = null
+    else if (app.tab() === 'todo' && S.detail) S.detail = false
     else if (S.peek) S.peek = null
     else return
     app.render('cx')
   }
   const editing = () => !!(S.edit || S.peek || S.drawer?.edit || S.tkDraft && app.tab() === 'act')
-  return { S, viewTasks, tasksLabel, refreshTasks, viewNowTop, viewVoc, viewAgents, dataSub, refreshNow, refreshVoc, refreshAgents, refreshData, openAgents, reload, escape, editing, openTicket, PARTS }
+  return { S, viewInbox, refreshInbox, replies: () => S.box?.counts.reply ?? 0, viewTasks, tasksLabel, refreshTasks, viewNowTop, viewVoc, viewAgents, dataSub, refreshNow, refreshVoc, refreshAgents, refreshData, openAgents, reload, escape, editing, openTicket, PARTS }
 })()
