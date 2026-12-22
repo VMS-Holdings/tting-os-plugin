@@ -40,6 +40,8 @@ pub struct Ticket {
     pub subject: String,
     pub body: String,
     pub product: String,
+    /// The conversation in its help desk, when the source gives what the address needs.
+    pub url: String,
 }
 
 impl Ticket {
@@ -90,6 +92,10 @@ pub struct Batch {
     pub accounts: Vec<Account>,
     /// Ids the source says were deleted.
     pub deleted: Vec<String>,
+    /// Ids this page listed, changed or not.
+    pub seen: Vec<String>,
+    /// Ids the source no longer has open and gives no details of.
+    pub ended: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -122,7 +128,7 @@ impl Default for Connector {
             enabled: false,
             domain: String::new(),
             email: String::new(),
-            schedule: "hourly".into(),
+            schedule: "5m".into(),
             first_days: 90,
             status: "idle".into(),
             error: None,
@@ -165,6 +171,15 @@ pub struct Settings {
     pub headcount: i64,
     /// Conversations one agent handles at once, by channel.
     pub concurrency: BTreeMap<String, f64>,
+    /// Working minutes one conversation takes, by channel. Empty until the person fills it in.
+    pub handle_minutes: BTreeMap<String, f64>,
+    /// The same for one person (person id), over the channel's value.
+    pub person_minutes: BTreeMap<String, f64>,
+    /// Account id to `person_minutes`; filled in by the store.
+    #[serde(skip)]
+    pub account_minutes: BTreeMap<String, f64>,
+    /// Words counted in what customers wrote. `None`: the list in the texts.
+    pub risk_words: Option<Vec<String>>,
     /// First response target in minutes, by channel.
     pub sla_minutes: BTreeMap<String, f64>,
     /// `end` (closing agent) or `start` (first agent) gets the conversation.
@@ -199,6 +214,10 @@ impl Default for Settings {
                 ("web", 1.0),
                 ("other", 1.0),
             ]),
+            handle_minutes: BTreeMap::new(),
+            person_minutes: BTreeMap::new(),
+            account_minutes: BTreeMap::new(),
+            risk_words: None,
             sla_minutes: m(&[
                 ("chat", 5.0),
                 ("kakao", 5.0),
@@ -226,6 +245,13 @@ impl Settings {
             .filter(|v| *v >= 1.0)
             .unwrap_or(1.0)
     }
+    /// Working minutes of one conversation the source did not measure.
+    pub fn handle_of(&self, channel: &str, account: &str) -> Option<f64> {
+        self.account_minutes
+            .get(account)
+            .or_else(|| self.handle_minutes.get(channel))
+            .copied()
+    }
     pub fn sla_of(&self, channel: &str) -> Option<f64> {
         self.sla_minutes.get(channel).copied().filter(|v| *v > 0.0)
     }
@@ -250,6 +276,22 @@ impl Settings {
         self.headcount = self.headcount.clamp(0, 10_000);
         if !["end", "start"].contains(&self.agent_basis.as_str()) {
             self.agent_basis = "end".into();
+        }
+        self.handle_minutes.retain(|c, v| {
+            CHANNELS.contains(&c.as_str()) && v.is_finite() && *v > 0.0 && *v <= 1440.0
+        });
+        self.person_minutes
+            .retain(|_, v| v.is_finite() && *v > 0.0 && *v <= 1440.0);
+        if let Some(w) = &mut self.risk_words {
+            let mut out: Vec<String> = vec![];
+            for x in w.iter() {
+                let x = crate::util::clip(x.trim(), 30);
+                if !x.is_empty() && !out.contains(&x) {
+                    out.push(x);
+                }
+            }
+            out.truncate(40);
+            *w = out;
         }
         self.qa_min_checks = self.qa_min_checks.clamp(1, 1000);
         self.qa_low = self.qa_low.clamp(0.0, 100.0);

@@ -49,8 +49,23 @@ impl Source for Freshdesk {
             .as_str()
             .map(String::from)
             .unwrap_or_else(|| to_utc_text(since));
-        if page == 1 && cursor["since"].is_null() {
-            match check(http.get(&format!("{b}/agents?per_page=100"), &h)?)? {
+        // The agent list again once a day: people join.
+        let now = now_local();
+        let agents_at = cursor["agents_at"]
+            .as_str()
+            .and_then(crate::cx::util::parse);
+        let mut read_at = cursor["agents_at"].clone();
+        let skip = cursor["skip"].as_u64().unwrap_or(0) as usize;
+        if page == 1 && skip == 0 && agents_at.is_none_or(|t| now - t >= Duration::hours(24)) {
+            read_at = json!(fmt(now));
+            // Only admins may list agents. Without the list, names stay empty and tickets still come in.
+            let r = http.get(&format!("{b}/agents?per_page=100"), &h)?;
+            let r = if r.status == 403 {
+                Ok(Ok(json!([])))
+            } else {
+                check(r)
+            };
+            match r? {
                 Ok(v) => {
                     for a in v.as_array().into_iter().flatten() {
                         batch.accounts.push(Account {
@@ -78,13 +93,12 @@ impl Source for Freshdesk {
         let list = v.as_array().cloned().unwrap_or_default();
         let mut last_update = cursor["last"].as_str().map(String::from);
         // A page left in the middle goes on from ticket `skip`.
-        let skip = cursor["skip"].as_u64().unwrap_or(0) as usize;
         let mut calls = 0;
         for (i, t) in list.iter().enumerate() {
             if i < skip {
                 continue;
             }
-            let inside = |last: &Option<String>| json!({ "since": from, "page": page, "last": last, "skip": i });
+            let inside = |last: &Option<String>| json!({ "since": from, "page": page, "last": last, "skip": i, "agents_at": read_at });
             if calls >= FRESHDESK_CALLS {
                 return Ok(Step::Partial {
                     batch,
@@ -92,20 +106,35 @@ impl Source for Freshdesk {
                     wait: 60,
                 });
             }
-            calls += 1;
             let id = text(&t["id"]);
-            let conv = match check(
-                http.get(&format!("{b}/tickets/{}/conversations", encode(&id)), &h)?,
-            )? {
-                Ok(v) => v,
-                Err(wait) => {
-                    return Ok(Step::Partial {
-                        batch,
-                        cursor: inside(&last_update),
-                        wait,
-                    });
+            let mut conv: Vec<Value> = vec![];
+            // A page holds up to 100 messages; a long ticket has more.
+            for n in 1..=5 {
+                calls += 1;
+                match check(http.get(
+                    &format!(
+                        "{b}/tickets/{}/conversations?per_page=100&page={n}",
+                        encode(&id)
+                    ),
+                    &h,
+                )?)? {
+                    Ok(v) => {
+                        let got = v.as_array().cloned().unwrap_or_default();
+                        let full = got.len() >= 100;
+                        conv.extend(got);
+                        if !full {
+                            break;
+                        }
+                    }
+                    Err(wait) => {
+                        return Ok(Step::Partial {
+                            batch,
+                            cursor: inside(&last_update),
+                            wait,
+                        });
+                    }
                 }
-            };
+            }
             let created = time(&t["created_at"]).unwrap_or_default();
             let mut messages = vec![];
             if let Some(d) = opt_text(&t["description_text"]) {
@@ -125,12 +154,7 @@ impl Source for Freshdesk {
                     text: d,
                 });
             }
-            for m in conv
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|m| m["private"].as_bool() != Some(true))
-            {
+            for m in conv.iter().filter(|m| m["private"].as_bool() != Some(true)) {
                 let incoming = m["incoming"].as_bool().unwrap_or(false);
                 messages.push(Message {
                     at: time(&m["created_at"]).unwrap_or_default(),
@@ -210,13 +234,13 @@ impl Source for Freshdesk {
             if calls >= FRESHDESK_CALLS / 2 {
                 return Ok(Step::Partial {
                     batch,
-                    cursor: json!({ "since": from, "page": page + 1, "last": last_update }),
+                    cursor: json!({ "since": from, "page": page + 1, "last": last_update, "agents_at": read_at }),
                     wait: 60,
                 });
             }
             return Ok(Step::Page {
                 batch,
-                cursor: json!({ "since": from, "page": page + 1, "last": last_update }),
+                cursor: json!({ "since": from, "page": page + 1, "last": last_update, "agents_at": read_at }),
                 done: false,
             });
         }
@@ -224,7 +248,7 @@ impl Source for Freshdesk {
         let next_since = last_update.clone().unwrap_or(from);
         Ok(Step::Page {
             batch,
-            cursor: json!({ "since": next_since, "page": 1, "last": last_update }),
+            cursor: json!({ "since": next_since, "page": 1, "last": last_update, "agents_at": read_at }),
             done: !full,
         })
     }

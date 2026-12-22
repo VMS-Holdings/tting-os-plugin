@@ -1211,7 +1211,8 @@
     "copied": "Copied",
     "loading": "Loading",
     "tab_voc": "VOC",
-    "tab_agents": "Agents"
+    "tab_agents": "Agents",
+    "tab_todo": "To do"
   },
   "cx": {
     "template": {
@@ -1226,7 +1227,7 @@
       "frt": "First response time",
       "frt_def": "Minutes from creation to the first agent reply, answered conversations only.",
       "handle": "Handling time",
-      "handle_def": "Minutes from the first reply to closing, or call minutes for phone.",
+      "handle_def": "Call minutes for phone, and the minutes you enter per inquiry for other channels.",
       "resolve": "Resolution time",
       "resolve_def": "Minutes from creation to closing.",
       "cost": "Cost per inquiry",
@@ -1303,7 +1304,8 @@
       "person": "Person",
       "kind": "Kind",
       "vendor": "Vendor",
-      "qa_n": "QA checks"
+      "qa_n": "QA checks",
+      "person_minutes": "Per inquiry (min)"
     },
     "export": {
       "name": "Conversations",
@@ -1429,7 +1431,8 @@
       "schedule": "Sync",
       "first_days": "First sync (days)",
       "synced": "{at}, {n} conversations",
-      "tickets_n": "{n} conversations"
+      "tickets_n": "{n} conversations",
+      "soon": "Coming soon"
     },
     "sched": {
       "5m": "Every 5 minutes",
@@ -1499,7 +1502,9 @@
       "qa_low": "Quality target",
       "qa_min_checks": "Least checks",
       "sla_minutes": "First response target (min)",
-      "ltv_days": "Days before counting a customer as gone"
+      "ltv_days": "Days before counting a customer as gone",
+      "handle_minutes": "Handling time per inquiry (min)",
+      "risk_words": "Risk keywords"
     },
     "qa": {
       "name": "Criterion",
@@ -1562,7 +1567,9 @@
       "task_forbidden": "Writing tasks is turned off. Turn it on in the plugin's permissions.",
       "task_failed": "Couldn't make the task. It will be tried again on the next run.",
       "bad_task_rule": "Couldn't read the rule.",
-      "task_no_ref": "Checking whether the task was made. The next run checks again."
+      "task_no_ref": "Checking whether the task was made. The next run checks again.",
+      "not_ready": "This connection is not available yet.",
+      "model_skipped": "The model left this inquiry out. Classify it again."
     },
     "ui": {
       "no_tickets": "No conversations yet",
@@ -1662,7 +1669,10 @@
       "no_match": "No agents match",
       "no_match_hint": "Change or clear the conditions.",
       "clear_filter": "Clear conditions",
-      "go_line": "Go to line"
+      "go_line": "Go to line",
+      "risk": "Risk",
+      "need_minutes": "Enter handling time per inquiry",
+      "enter": "Enter"
     },
     "task": {
       "title": "{type}: {text}",
@@ -1682,7 +1692,8 @@
       },
       "due_at": "Due: {at}",
       "basis": "Source: {doc}",
-      "key": "Link key: {key}"
+      "key": "Link key: {key}",
+      "no_text": "Photo or file inquiry"
     },
     "tk": {
       "tab": "Auto tasks",
@@ -1743,7 +1754,63 @@
       "reason": {
         "unmatched": "Out of rules",
         "closed": "Conversation closed"
+      },
+      "to_app": "Also make in the app",
+      "default_upset": "Angry customers",
+      "default_waiting": "No reply for over 30 minutes",
+      "default_open": "All open inquiries"
+    },
+    "in": {
+      "reply": "Your turn",
+      "wait": "Waiting for customer",
+      "done": "Done",
+      "synced": "Last sync {at}",
+      "none": "No tasks in this state",
+      "pick": "Select a task",
+      "back": "Back to list",
+      "again": "Wrote again",
+      "open_source": "Open conversation",
+      "finish": "Mark done",
+      "finished": "Marked done",
+      "reopen": "Reopen",
+      "send": "Send to app tasks",
+      "in_app": "Open app task",
+      "app_pending": "Making app task",
+      "classify": "Classify again",
+      "draft": "Reply draft",
+      "redraft": "New draft",
+      "copy": "Copy draft",
+      "draft_ph": "Write a reply",
+      "draft_none": "No source document",
+      "draft_making": "Writing draft",
+      "draft_failed": "Draft failed",
+      "draft_old": "Before the new message",
+      "memo": "My memo",
+      "file": "Photo or file",
+      "ai_down": "Classification stopped",
+      "ai_next": "Next try {at}",
+      "ai_failed_n": "{n} not classified",
+      "retry": "Try again",
+      "no_agent": "No agent",
+      "more": "Show more",
+      "due": "Due {at}",
+      "by": {
+        "user": "Done here",
+        "app": "Done in the app",
+        "source": "Conversation ended",
+        "rule": "Outside the rules"
       }
+    },
+    "risk": {
+      "words": "lawsuit, lawyer, report you, consumer protection, scam, fraud, injured, allergic, burn, data leak"
+    },
+    "flow": {
+      "title": "Inquiries today",
+      "came": "Came in",
+      "typed": "Classified",
+      "tasks": "Tasks",
+      "answered": "Answered",
+      "done": "Done"
     }
   }
 }

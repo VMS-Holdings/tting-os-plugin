@@ -1,5 +1,9 @@
 {
   "screens": {
+    "todo": {
+      "title": "A fazer",
+      "body": "Cada atendimento aberto aparece conforme de quem é a vez, com um rascunho baseado nos seus documentos."
+    },
     "now": {
       "title": "Visão geral",
       "body": "Veja os indicadores e o que precisa de atenção em uma só tela."

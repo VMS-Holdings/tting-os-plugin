@@ -125,7 +125,45 @@ pub fn mask_phone(s: &str) -> String {
         .collect()
 }
 
-/// Contact details inside free text: emails, phone numbers, and the numbers of street addresses
+/// Whether a run of digits and marks may name a person or an account: phone, resident, card and account numbers.
+/// Only an order number is left as it is: nine digits or more in one piece that are none of those.
+fn personal(run: &str) -> bool {
+    let d: Vec<u32> = run.chars().filter_map(|c| c.to_digit(10)).collect();
+    if d.len() < 9 {
+        return false;
+    }
+    if d.len() != run.chars().count() {
+        return true;
+    }
+    let two = |i: usize| d[i] * 10 + d[i + 1];
+    let phone = d.len() <= 13 && (d[0] == 0 || d[0] == 8 && d[1] == 2);
+    let resident = d.len() == 13 && (1..=12).contains(&two(2)) && (1..=31).contains(&two(4));
+    phone || resident || d.len() == 15 || d.len() == 16
+}
+
+/// Hides the personal numbers of one word, whatever is written right before or after them.
+fn mask_numbers(w: &str) -> String {
+    let mark = |c: char| "-+().".contains(c);
+    let part = |c: char| c.is_ascii_digit() || mark(c);
+    let mut out = String::new();
+    let mut rest = w;
+    while let Some(i) = rest.find(part) {
+        out.push_str(&rest[..i]);
+        let end = rest[i..].find(|c| !part(c)).map_or(rest.len(), |n| i + n);
+        let run = &rest[i..end];
+        // A full stop or bracket around an order number is not part of it. A leading plus is a phone number.
+        let core = run.trim_matches(|c| mark(c) && c != '+');
+        if personal(core) {
+            out.push_str(&mask_phone(run));
+        } else {
+            out.push_str(run);
+        }
+        rest = &rest[end..];
+    }
+    out + rest
+}
+
+/// Contact details inside free text: emails, phone, resident, card and account numbers, and the numbers of street addresses
 /// (`테헤란로 123` → `테헤란로 ***`, `101동 1203호` → `***동 ***호`).
 pub fn mask_text(s: &str) -> String {
     let mut out: Vec<String> = vec![];
@@ -133,17 +171,17 @@ pub fn mask_text(s: &str) -> String {
     for (i, w) in words.iter().enumerate() {
         let prev = if i > 0 { words[i - 1] } else { "" };
         let digits = w.chars().filter(|c| c.is_ascii_digit()).count();
-        let phoneish = w.chars().all(|c| c.is_ascii_digit() || "-+().".contains(c));
         let core = w.trim_end_matches(|c: char| !c.is_alphanumeric());
         let tail = &w[core.len()..];
         let m = if w.contains('@') && w.contains('.') {
             format!("{}{tail}", mask_email(core))
         } else if digits >= 9
-            && (phoneish
-                || w.trim_start_matches(|c: char| !c.is_ascii_digit())
-                    .starts_with("01"))
+            && w.trim_start_matches(|c: char| !c.is_ascii_digit())
+                .starts_with("01")
         {
             mask_phone(w)
+        } else if digits >= 9 && !w.contains("://") {
+            mask_numbers(w)
         } else if digits > 0
             && w.chars()
                 .all(|c| c.is_ascii_digit() || c == '-' || ",.".contains(c))

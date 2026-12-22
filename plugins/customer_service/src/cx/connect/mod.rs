@@ -52,6 +52,35 @@ pub enum Step {
 pub const ZENDESK_CALLS: usize = 150;
 pub const FRESHDESK_CALLS: usize = 40;
 
+/// What is already stored, so a source reads only the conversations that changed.
+pub trait Known {
+    /// The stored update time of a conversation, by its id in the source.
+    fn updated(&self, ext_id: &str) -> Option<String>;
+    /// Conversations stored as open that no scan has listed since `at`.
+    fn unseen(&self, at: &str, limit: usize) -> Vec<String>;
+}
+
+/// Nothing stored yet.
+pub struct Nothing;
+impl Known for Nothing {
+    fn updated(&self, _: &str) -> Option<String> {
+        None
+    }
+    fn unseen(&self, _: &str, _: usize) -> Vec<String> {
+        vec![]
+    }
+}
+
+struct InStore<'a>(&'a Store, &'a str);
+impl Known for InStore<'_> {
+    fn updated(&self, ext_id: &str) -> Option<String> {
+        self.0.updated_at(&format!("{}:{ext_id}", self.1))
+    }
+    fn unseen(&self, at: &str, limit: usize) -> Vec<String> {
+        self.0.unseen_open(self.1, at, limit)
+    }
+}
+
 pub trait Source {
     /// One page after `cursor` (`Null` the first time: start at `since`).
     fn step(
@@ -61,6 +90,18 @@ pub trait Source {
         cursor: &Value,
         since: NaiveDateTime,
     ) -> Result<Step, String>;
+
+    /// `step` for a source that compares its list with what is stored.
+    fn step_with(
+        &self,
+        http: &dyn Http,
+        c: &Creds,
+        cursor: &Value,
+        since: NaiveDateTime,
+        _known: &dyn Known,
+    ) -> Result<Step, String> {
+        self.step(http, c, cursor, since)
+    }
 }
 
 pub fn source(kind: &str) -> Option<Box<dyn Source>> {
@@ -137,8 +178,17 @@ pub fn run(
         return finish(store, conn, run);
     };
     let since = now_local() - Duration::days(conn.first_days.clamp(1, 730) as i64);
+    let kind = conn.kind.clone();
+    let known = InStore(store, &kind);
+    // What a page listed besides its changes.
+    let mark = |b: &Batch| {
+        let at = now_local();
+        let _ = store.mark_seen(&kind, &b.seen, &fmt(at));
+        let _ = store.end_tickets(&kind, &b.ended, at);
+        let _ = store.delete_tickets(&b.deleted);
+    };
     for _ in 0..pages.max(1) {
-        match src.step(http, creds, &conn.cursor, since) {
+        match src.step_with(http, creds, &conn.cursor, since, &known) {
             Ok(Step::Page {
                 batch,
                 cursor,
@@ -160,7 +210,7 @@ pub fn run(
                         return finish(store, conn, run);
                     }
                 }
-                let _ = store.delete_tickets(&batch.deleted);
+                mark(&batch);
                 conn.cursor = cursor;
                 let _ = store.put_connector(conn);
                 if done {
@@ -180,7 +230,7 @@ pub fn run(
                     run.new_rows += s.new;
                     run.updated_rows += s.updated;
                 }
-                let _ = store.delete_tickets(&batch.deleted);
+                mark(&batch);
                 conn.cursor = cursor;
                 run.status = "rate_wait".into();
                 conn.next_at = Some(fmt(now_local() + Duration::seconds(wait as i64)));
@@ -212,6 +262,15 @@ fn finish(store: &Store, conn: &mut Connector, mut run: Run) -> Run {
         _ if conn.next_at.is_some() => "syncing".into(),
         _ => "ok".into(),
     };
+    if run.status == "failed" {
+        // A refused key does not fix itself in a minute; other failures get a few minutes.
+        let mins = if run.error.as_deref() == Some("error.auth") {
+            60
+        } else {
+            5
+        };
+        conn.next_at = Some(fmt(now_local() + Duration::minutes(mins)));
+    }
     conn.error = run.error.clone();
     conn.tickets = store.count_by_source(&conn.kind);
     let _ = store.put_connector(conn);
@@ -220,7 +279,7 @@ fn finish(store: &Store, conn: &mut Connector, mut run: Run) -> Run {
 }
 
 /// Whether a connection is due at `now`: a saved resume time, else its schedule since the last sync.
-pub fn due(c: &Connector, now: NaiveDateTime, fast: bool) -> bool {
+pub fn due(c: &Connector, now: NaiveDateTime) -> bool {
     if !c.enabled || c.status == "syncing" && c.next_at.is_none() {
         return false;
     }
@@ -228,8 +287,8 @@ pub fn due(c: &Connector, now: NaiveDateTime, fast: bool) -> bool {
         return now >= n;
     }
     let every = match c.schedule.as_str() {
-        "5m" if fast => Duration::minutes(5),
-        "5m" | "15m" => Duration::minutes(15),
+        "5m" => Duration::minutes(5),
+        "15m" => Duration::minutes(15),
         "hourly" => Duration::hours(1),
         "daily" => Duration::days(1),
         _ => return false,

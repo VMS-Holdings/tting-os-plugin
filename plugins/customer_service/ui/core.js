@@ -22,6 +22,8 @@ function confirmAsk(title, confirm) {
 }
 function toast(text, level = 'error') { post({ kind: 'toast', text, level }) }
 const go = (route) => post({ kind: 'go', route })
+/** A web address in the person's browser. */
+const openUrl = (url) => post({ kind: 'open', url })
 const openTask = (ref) => post({ kind: 'open_task', ref })
 function settle(m) {
   const w = waiting.get(m.seq)

@@ -2,6 +2,11 @@
   "icon": "headset",
   "screens": [
     {
+      "image": "todo",
+      "title": "$t:screens.todo.title",
+      "body": "$t:screens.todo.body"
+    },
+    {
       "image": "now",
       "title": "$t:screens.now.title",
       "body": "$t:screens.now.body"

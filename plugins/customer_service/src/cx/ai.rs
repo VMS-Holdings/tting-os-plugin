@@ -257,6 +257,17 @@ pub fn keep_edits(new: &mut [QaItem], old: &[QaItem]) {
     }
 }
 
+/// The start and the end of a long conversation: what it is about, and how it stands now.
+pub fn both_ends(s: &str, max: usize) -> String {
+    let n = s.chars().count();
+    if n <= max {
+        return s.trim().to_string();
+    }
+    let head: String = s.chars().take(max / 3).collect();
+    let tail: String = s.chars().skip(n - (max - max / 3)).collect();
+    format!("{head}\n...\n{tail}")
+}
+
 pub fn transcript(messages: &[(i64, crate::cx::model::Message)]) -> String {
     messages
         .iter()

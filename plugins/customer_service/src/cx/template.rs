@@ -186,6 +186,17 @@ pub fn metric_defs(texts: &Texts, lang: &str) -> Vec<Metric> {
         .collect()
 }
 
+/// What 0.2.0 wrote as the description of handling time, in each language.
+const OLD_HANDLE_DEFS: [&str; 7] = [
+    "Minutes from the first reply to closing, or call minutes for phone.",
+    "最初の返信から完了までの分数です。電話は通話時間(分)です。",
+    "从首次回复到关闭的分钟数，电话为通话分钟数。",
+    "첫 답부터 종결까지의 분이에요. 전화는 통화 시간이에요.",
+    "Minutos desde la primera respuesta hasta el cierre, o minutos de llamada en teléfono.",
+    "Minutes entre la première réponse et la clôture, ou minutes d’appel pour le téléphone.",
+    "Minutos desde a primeira resposta até o encerramento, ou minutos de ligação no telefone.",
+];
+
 /// Makes the source, object and metrics the first time, and keeps the row count current after that.
 /// Metrics a person removed are not made again.
 pub fn ensure(store: &Store, texts: &Texts, lang: &str) -> Result<bool, String> {
@@ -250,6 +261,13 @@ pub fn ensure(store: &Store, texts: &Texts, lang: &str) -> Result<bool, String> 
             ..Default::default()
         };
         store.put(Docs::Objects, OBJECT, &o)?;
+    }
+    // Handling time meant something else before 0.3.0. A description a person wrote stays.
+    if let Some(mut m) = store.metric("cx_handle")
+        && OLD_HANDLE_DEFS.contains(&m.description.as_str())
+    {
+        m.description = texts.t(lang, "metric.handle_def", &[]);
+        store.put(Docs::Metrics, "cx_handle", &m)?;
     }
     if created {
         for m in metric_defs(texts, lang) {

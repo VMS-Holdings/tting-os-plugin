@@ -24,7 +24,12 @@ use std::thread;
 #[path = "app_tasks.rs"]
 mod app_tasks;
 
-pub const METHODS: [&str; 49] = [
+pub const METHODS: [&str; 54] = [
+    "inbox",
+    "task",
+    "save_task",
+    "task_action",
+    "retry_ai",
     "task_rules",
     "save_task_rules",
     "auto_tasks",
@@ -129,7 +134,20 @@ pub struct App {
     last_rederive: Mutex<Option<chrono::NaiveDateTime>>,
     task_host: RwLock<Option<Arc<dyn TaskHost>>>,
     docs_hook: RwLock<Option<app_tasks::DocsHook>>,
+    /// One pass at a time over the plugin's list, the drafts and the app's tasks.
+    linking: Mutex<()>,
+    drafting: Mutex<()>,
     tasking: Mutex<()>,
+    checked: std::sync::atomic::AtomicUsize,
+}
+
+/// The model's trouble, kept so the screens can show it and the next pass knows when to try again.
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+struct AiState {
+    error: Option<String>,
+    next_at: Option<String>,
+    streak: u32,
 }
 
 fn today() -> NaiveDate {
@@ -171,6 +189,7 @@ pub fn scope_of(a: &Value, r: &Range) -> Scope {
     sc.inbound_only = a["inbound_only"].as_bool().unwrap_or(false);
     sc.product = opt(a, "product");
     sc.keyword = opt(a, "keyword");
+    sc.in_text = a["in_text"].as_bool().unwrap_or(false);
     for pair in a["types"].as_array().into_iter().flatten() {
         if let (Some(ax), Some(v)) = (pair[0].as_str(), pair[1].as_str())
             && AXES.contains(&ax)
@@ -246,7 +265,10 @@ impl App {
             last_rederive: Mutex::new(None),
             task_host: RwLock::new(None),
             docs_hook: RwLock::new(None),
+            linking: Mutex::new(()),
+            drafting: Mutex::new(()),
             tasking: Mutex::new(()),
+            checked: std::sync::atomic::AtomicUsize::new(0),
         }
     }
 
@@ -389,6 +411,7 @@ impl App {
             .conn()
             .map_err(|e| (-32603, format!("storage: {e}")))?;
         *self.texts.write().unwrap_or_else(|e| e.into_inner()) = Texts::load(&env.dir, "cx");
+        self.upgrade_rules();
         let store = self.store();
         store.fail_open_runs();
         for kind in CONNECTORS {
@@ -407,6 +430,17 @@ impl App {
         let store = self.store();
         match method {
             "overview" => Ok(self.overview()),
+            "inbox" => self.inbox(a),
+            "task" => self.inbox_task(&s(a, "ticket")),
+            "save_task" => self.save_task(a),
+            "task_action" => self.task_action(a),
+            "retry_ai" => {
+                store.clear_ai_tries(None).map_err(internal)?;
+                self.clear_ai_state();
+                let n = self.classify(30).map_err(internal)?;
+                self.sync_links();
+                Ok(json!({ "done": n, "ai": self.ai_view() }))
+            }
             "task_rules" => Ok(self.task_rules_view()),
             "save_task_rules" => self.save_task_rules(a),
             "auto_tasks" => Ok(self.auto_tasks(a)),
@@ -487,6 +521,7 @@ impl App {
                         a["excluded"].as_bool().unwrap_or(false),
                     )
                     .map_err(internal)?;
+                self.rederive_people()?;
                 Ok(json!({ "ok": true }))
             }
             "merge_person" => {
@@ -495,6 +530,7 @@ impl App {
                     return Err(user("error.bad_person"));
                 }
                 store.merge_person(&from, &into).map_err(internal)?;
+                self.rederive_people()?;
                 Ok(json!({ "ok": true }))
             }
             "kpis" => self.kpis(a),
@@ -584,6 +620,7 @@ impl App {
             "first_days": c.first_days, "status": c.status, "error": c.error, "next_at": c.next_at, "synced_at": c.synced_at,
             "tickets": store.count_by_source(kind), "secrets": secrets,
             "running": lock(&self.syncing).contains(kind),
+            "soon": kind == "zendesk" && c.added_at.is_empty(),
             "runs": store.runs(kind, 5),
         })
     }
@@ -592,7 +629,25 @@ impl App {
         let store = self.store();
         let types = store.types();
         let qa = store.qa_criteria();
-        let (ai_done, ai_total) = store
+        let sources: Vec<Value> = ["phone", "csv"]
+            .iter()
+            .map(|k| json!({ "source": k, "tickets": store.count_by_source(k) }))
+            .collect();
+        json!({
+            "tickets": store.ticket_count(), "people": store.people().len(), "orders": store.order_count(),
+            "connectors": CONNECTORS.iter().map(|k| self.connector_view(k)).collect::<Vec<_>>(),
+            "files": sources, "settings": store.settings(), "types": types,
+            "qa": { "version": qa.version, "items": qa.items.len() },
+            "ai": self.ai_view(), "flow": self.flow(),
+            "today": period::ymd(today()),
+            "angry_alert": self.angry_alert_on(),
+        })
+    }
+
+    /// How far the model has read, what it gave up on and why it stopped.
+    fn ai_view(&self) -> Value {
+        let store = self.store();
+        let (done, total) = store
             .conn()
             .ok()
             .and_then(|c| {
@@ -604,19 +659,31 @@ impl App {
                 .ok()
             })
             .unwrap_or((0, 0));
-        let sources: Vec<Value> = ["phone", "csv"]
-            .iter()
-            .map(|k| json!({ "source": k, "tickets": store.count_by_source(k) }))
-            .collect();
-        json!({
-            "tickets": store.ticket_count(), "people": store.people().len(), "orders": store.order_count(),
-            "connectors": CONNECTORS.iter().map(|k| self.connector_view(k)).collect::<Vec<_>>(),
-            "files": sources, "settings": store.settings(), "types": types,
-            "qa": { "version": qa.version, "items": qa.items.len() },
-            "ai": { "done": ai_done, "total": ai_total },
-            "today": period::ymd(today()),
-            "angry_alert": self.angry_alert_on(),
-        })
+        let st: AiState = store.kv("cx.ai_state");
+        json!({ "done": done, "total": total, "failed": store.ai_failures(), "error": st.error, "next_at": st.next_at })
+    }
+
+    /// Conversations that came in today and how far each step got.
+    fn flow(&self) -> Value {
+        let day = period::ymd(today());
+        self.store()
+            .conn()
+            .ok()
+            .and_then(|c| {
+                c.query_row(
+                    "SELECT count(*), coalesce(sum(coalesce(a.q_type, '') <> ''), 0), coalesce(sum(l.ticket IS NOT NULL), 0), \
+coalesce(sum(t.answered), 0), coalesce(sum(coalesce(l.closed, t.close_eff IS NOT NULL)), 0) \
+FROM cx_tickets t LEFT JOIN cx_ai a ON a.ticket = t.id LEFT JOIN cx_task_links l ON l.ticket = t.id \
+WHERE t.inbound = 1 AND t.created_at >= ?1",
+                    [&day],
+                    |r| {
+                        Ok(json!({ "came": r.get::<_, i64>(0)?, "typed": r.get::<_, i64>(1)?, "tasks": r.get::<_, i64>(2)?,
+                            "answered": r.get::<_, i64>(3)?, "done": r.get::<_, i64>(4)? }))
+                    },
+                )
+                .ok()
+            })
+            .unwrap_or(Value::Null)
     }
 
     fn angry_alert_on(&self) -> bool {
@@ -624,6 +691,15 @@ impl App {
             .rules()
             .iter()
             .any(|r| r.enabled && r.kind == "angry")
+    }
+
+    /// Whose conversations they are changed: minutes entered per agent move with them.
+    fn rederive_people(&self) -> Result<(), (i64, String)> {
+        let store = self.store();
+        if !store.settings().person_minutes.is_empty() {
+            store.rederive(now_local(), false).map_err(internal)?;
+        }
+        Ok(())
     }
 
     fn save_settings(&self, a: &Value) -> Rpc {
@@ -651,6 +727,10 @@ impl App {
         }
         let store = self.store();
         let mut c = store.connector(&kind);
+        // Zendesk stopped giving out API tokens: only a connection made before goes on.
+        if kind == "zendesk" && c.added_at.is_empty() {
+            return Err(user("error.not_ready"));
+        }
         let domain = s(a, "domain")
             .trim_start_matches("https://")
             .trim_end_matches('/')
@@ -692,6 +772,9 @@ impl App {
                 c.next_at = None;
             }
             c.enabled = true;
+            if c.status == "error" {
+                c.next_at = None;
+            }
             if c.added_at.is_empty() {
                 c.added_at = now();
             }
@@ -894,12 +977,7 @@ impl App {
         t.suggested = false;
         t.updated_at = now();
         store.put_kv("cx.types", &t).map_err(internal)?;
-        // A list change asks the model again for the conversations whose value is no longer in it.
-        if t != old
-            && let Ok(conn) = store.conn()
-        {
-            let _ = conn.execute("UPDATE cx_ai SET at = '' WHERE at <> ''", []);
-        }
+        store.requeue_types(&old, &t).map_err(internal)?;
         Ok(json!(t))
     }
 
@@ -940,35 +1018,135 @@ impl App {
         }
         let ids = store.unclassified(limit.clamp(1, 200));
         let mut done = 0;
-        for chunk in ids.chunks(10) {
-            let items: Vec<Value> = chunk
-                .iter()
-                .filter_map(|id| {
-                    let body: String = store
-                        .conn()
-                        .ok()?
-                        .query_row("SELECT body FROM cx_tickets WHERE id = ?", [id], |r| {
-                            r.get(0)
-                        })
-                        .ok()?;
-                    Some(json!({ "id": id, "text": clip(&body, 3000) }))
-                })
-                .collect();
-            let v = self
-                .model_json(
-                    &ai::classify_system(&self.lang(), &types),
-                    &json!({ "items": items }),
-                    &ai::classify_schema(),
-                )
-                .map_err(|_| "error.model".to_string())?;
-            for (id, value) in ai::parse_classified(&v, &types) {
-                if chunk.contains(&id) {
-                    store.save_ai(&id, &value)?;
-                    done += 1;
+        // Failed ones, counted at the end: whether anything else worked says if the model itself was down.
+        let mut failed: Vec<(String, String)> = vec![];
+        let mut stop = None;
+        'all: for chunk in ids.chunks(10) {
+            match self.classify_some(&store, &types, chunk) {
+                Ok(left) => {
+                    done += chunk.len() - left.len();
+                    failed.extend(
+                        left.into_iter()
+                            .map(|id| (id, "error.model_skipped".into())),
+                    );
+                }
+                Err(e) if chunk.len() == 1 => {
+                    failed.push((chunk[0].clone(), e.clone()));
+                    stop = Some(e);
+                }
+                // One conversation can fail the whole group: ask for each alone.
+                Err(_) => {
+                    for id in chunk {
+                        match self.classify_some(&store, &types, std::slice::from_ref(id)) {
+                            Ok(left) if left.is_empty() => done += 1,
+                            Ok(_) => failed.push((id.clone(), "error.model_skipped".into())),
+                            Err(e) => {
+                                failed.push((id.clone(), e.clone()));
+                                stop = Some(e);
+                                if done == 0 && failed.len() >= 3 {
+                                    break 'all;
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
+        let ids_failed: Vec<&str> = failed.iter().map(|(id, _)| id.as_str()).collect();
+        let works = done > 0 || (!failed.is_empty() && store.ai_known_bad(&ids_failed));
+        for (id, e) in &failed {
+            store.ai_failed(id, !works, e)?;
+        }
+        let mut st: AiState = store.kv("cx.ai_state");
+        if done > 0 {
+            store.ai_recovered()?;
+            st = AiState::default();
+        } else if works || ids.is_empty() {
+            st = AiState::default();
+        } else if let Some(e) = stop {
+            self.ai_down(&e);
+            return Err(e);
+        }
+        store.put_kv("cx.ai_state", &st)?;
         Ok(done)
+    }
+
+    /// Nothing worked: wait 1, 2, 4 ... up to 30 minutes before the next try.
+    fn ai_down(&self, e: &str) {
+        let store = self.store();
+        let mut st: AiState = store.kv("cx.ai_state");
+        st.streak = (st.streak + 1).min(6);
+        let mins = (1i64 << (st.streak - 1)).min(30);
+        st.next_at = Some(crate::cx::util::fmt(
+            now_local() + chrono::Duration::minutes(mins),
+        ));
+        st.error = Some(e.to_string());
+        let _ = store.put_kv("cx.ai_state", &st);
+    }
+
+    fn clear_ai_state(&self) {
+        let _ = self.store().put_kv("cx.ai_state", &AiState::default());
+    }
+
+    /// Whether the model should be left alone for now after it failed.
+    fn ai_waits(&self, at: chrono::NaiveDateTime) -> bool {
+        let st: AiState = self.store().kv("cx.ai_state");
+        st.next_at.is_some_and(|n| n > crate::cx::util::fmt(at))
+    }
+
+    /// Reads one conversation again because a person asked.
+    pub(super) fn classify_one(&self, id: &str) -> Result<(), String> {
+        let store = self.store();
+        let types = store.types();
+        if types.is_empty() {
+            return Err("error.no_types".into());
+        }
+        store.clear_ai_tries(Some(id))?;
+        match self.classify_some(&store, &types, &[id.to_string()]) {
+            Ok(left) if left.is_empty() => {}
+            Ok(_) => return Err("error.model".into()),
+            Err(e) => return Err(e),
+        }
+        self.sync_links();
+        Ok(())
+    }
+
+    /// One model call. Returns the ids the answer left out.
+    fn classify_some(
+        &self,
+        store: &Store,
+        types: &Types,
+        chunk: &[String],
+    ) -> Result<Vec<String>, String> {
+        let mut left: Vec<String> = chunk.to_vec();
+        let items: Vec<Value> = chunk
+            .iter()
+            .filter_map(|id| {
+                let body: String = store
+                    .conn()
+                    .ok()?
+                    .query_row("SELECT body FROM cx_tickets WHERE id = ?", [id], |r| {
+                        r.get(0)
+                    })
+                    .ok()?;
+                Some(json!({ "id": id, "text": ai::both_ends(&body, 3000) }))
+            })
+            .collect();
+        let v = self
+            .model_json(
+                &ai::classify_system(&self.lang(), types),
+                &json!({ "items": items }),
+                &ai::classify_schema(),
+            )
+            .map_err(|_| "error.model".to_string())?;
+        for (id, value) in ai::parse_classified(&v, types) {
+            if left.contains(&id) {
+                store.save_ai(&id, &value)?;
+                left.retain(|x| *x != id);
+            }
+        }
+        store.clear_tried(chunk, &left)?;
+        Ok(left)
     }
 
     fn fix_ai(&self, a: &Value) -> Rpc {
@@ -997,6 +1175,8 @@ impl App {
             v.at = now();
         }
         store.write_ai(&id, &v).map_err(internal)?;
+        store.clear_ai_tries(Some(&id)).map_err(internal)?;
+        self.sync_links();
         Ok(json!(v))
     }
 
@@ -1179,13 +1359,32 @@ WHERE a.person = (SELECT person FROM cx_accounts WHERE id = ?) AND a.person <> '
             ),
             _ => (r, p),
         };
-        let rows = analysis::keywords(&conn, &with_dates(&sc, &ra), &with_dates(&sc, &rb), &s, 50)
-            .map_err(internal)?;
+        let risk = self.risk_words(&s);
+        let rows = analysis::keywords(
+            &conn,
+            &with_dates(&sc, &ra),
+            &with_dates(&sc, &rb),
+            &s,
+            &risk,
+            50,
+        )
+        .map_err(internal)?;
         let spikes: Vec<_> = rows.iter().filter(|k| k.spike).cloned().collect();
         Ok(
             json!({ "range": range_json(&ra), "prev": range_json(&rb), "rows": rows, "spikes": spikes,
-            "spike_pct": s.spike_pct, "spike_min": s.spike_min }),
+            "spike_pct": s.spike_pct, "spike_min": s.spike_min, "risk_words": risk }),
         )
+    }
+
+    /// Words counted in the customers' own messages: the person's list, else the one in the texts.
+    fn risk_words(&self, s: &Settings) -> Vec<String> {
+        s.risk_words.clone().unwrap_or_else(|| {
+            self.t("risk.words", &[])
+                .split(',')
+                .map(|w| w.trim().to_string())
+                .filter(|w| !w.is_empty())
+                .collect()
+        })
     }
 
     fn agents(&self, a: &Value) -> Rpc {
@@ -1475,7 +1674,10 @@ WHERE a.person = (SELECT person FROM cx_accounts WHERE id = ?) AND a.person <> '
                 json!({ "kind": "ltv", "value": x.value, "loss": x.ltv.as_ref().map(|l| l.loss) }),
             );
         }
-        if let Some(x) = long.first().filter(|x| x.cur.handle_total > 0.0) {
+        if let Some(x) = long
+            .first()
+            .filter(|x| x.cur.handle_total > 0.0 && cur.handle_missing == 0)
+        {
             actions.push(
                 json!({ "kind": "long", "value": x.value, "hours": x.cur.handle_total / 60.0 }),
             );
@@ -1620,14 +1822,19 @@ FROM ({}) b LEFT JOIN cx_qa q ON q.ticket = b.id LEFT JOIN cx_people pp ON pp.id
         match s(a, "kind").as_str() {
             "angry" => {
                 let since = s(a, "since");
+                // Reading an old conversation again (new types, a second try) is not news.
+                let fresh = crate::cx::util::parse(&since)
+                    .map(|t| crate::cx::util::fmt(t - chrono::Duration::hours(24)))
+                    .unwrap_or_default();
                 let mut st = conn
                     .prepare(
                         "SELECT t.id, t.channel, t.created_at, coalesce(json_extract(a.summary, '$.ask'), t.subject), a.at FROM cx_ai a \
-JOIN cx_tickets t ON t.id = a.ticket WHERE a.angry = 1 AND a.at > ? AND t.inbound = 1 ORDER BY a.at LIMIT 50",
+JOIN cx_tickets t ON t.id = a.ticket WHERE a.angry = 1 AND a.at > ?1 AND t.inbound = 1 \
+AND coalesce(t.last_message_at, t.updated_at) >= ?2 ORDER BY a.at LIMIT 50",
                     )
                     .map_err(|e| internal(e.to_string()))?;
                 let list: Vec<Value> = st
-                    .query_map([&since], |r| {
+                    .query_map([&since, &fresh], |r| {
                         Ok(json!({ "id": r.get::<_, String>(0)?, "channel": r.get::<_, String>(1)?, "at": r.get::<_, String>(2)?,
                             "summary": r.get::<_, Option<String>>(3)?.unwrap_or_default(), "seen": r.get::<_, String>(4)? }))
                     })
@@ -1646,15 +1853,21 @@ JOIN cx_tickets t ON t.id = a.ticket WHERE a.angry = 1 AND a.at > ? AND t.inboun
                 if let Some(v) = a["spike_min"].as_i64() {
                     s2.spike_min = v.max(1);
                 }
+                let want = opt(a, "keyword");
+                let mut risk = self.risk_words(&s2);
+                // The word a rule watches is counted in the messages too, whatever the model picked.
+                if let Some(w) = want.as_ref().filter(|w| !risk.contains(w)) {
+                    risk.push(w.clone());
+                }
                 let rows = analysis::keywords(
                     &conn,
                     &Scope::period(&from, &to),
                     &Scope::period(&pf, &pt),
                     &s2,
+                    &risk,
                     200,
                 )
                 .map_err(internal)?;
-                let want = opt(a, "keyword");
                 let rows: Vec<_> = rows
                     .into_iter()
                     .filter(|k| want.as_ref().is_none_or(|w| k.keyword.contains(w.as_str())))
@@ -1720,7 +1933,8 @@ JOIN cx_tickets t ON t.id = a.ticket WHERE a.angry = 1 AND a.at > ? AND t.inboun
                     }
                 }
                 "keywords" => {
-                    let k = analysis::keywords(&conn, &sc, &prev, &s, 100).map_err(internal)?;
+                    let k = analysis::keywords(&conn, &sc, &prev, &s, &self.risk_words(&s), 100)
+                        .map_err(internal)?;
                     let spikes: Vec<String> = k
                         .iter()
                         .filter(|x| x.spike)
@@ -1834,10 +2048,9 @@ JOIN cx_tickets t ON t.id = a.ticket WHERE a.angry = 1 AND a.at > ? AND t.inboun
     fn tick(self: &Arc<Self>) {
         let store = self.store();
         let at = now_local();
-        let fast = self.angry_alert_on();
         for kind in CONNECTORS {
             let c = store.connector(kind);
-            if connect::due(&c, at, fast) && !lock(&self.syncing).contains(kind) {
+            if connect::due(&c, at) && !lock(&self.syncing).contains(kind) {
                 let _ = self.start_sync(kind, false);
             }
         }
@@ -1859,11 +2072,18 @@ JOIN cx_tickets t ON t.id = a.ticket WHERE a.angry = 1 AND a.at > ? AND t.inboun
                 let _ = store.rederive(at, true);
                 let _ = template::ensure(&app.data_store(), &app.texts(), &app.lang());
             }
-            if store.types().is_empty() && store.ticket_count() >= 20 {
-                let _ = app.suggest_types();
-            }
-            if !store.types().is_empty() {
-                let _ = app.classify(30);
+            // New conversations are on the list before the model is asked: it may be slow or failing.
+            app.sync_links();
+            if !app.ai_waits(at) {
+                if store.types().is_empty()
+                    && store.ticket_count() >= 20
+                    && let Err(e) = app.suggest_types()
+                {
+                    app.ai_down(&e);
+                }
+                if !store.types().is_empty() {
+                    let _ = app.classify(30);
+                }
             }
             app.sync_tasks();
             let c = store.qa_criteria();

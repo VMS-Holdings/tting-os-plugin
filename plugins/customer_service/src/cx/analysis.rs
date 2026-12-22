@@ -280,6 +280,8 @@ pub struct KeywordRow {
     pub answer_rate: Option<f64>,
     pub handle: Option<f64>,
     pub spike: bool,
+    /// A word from the watch list, counted in the customers' own messages.
+    pub risk: bool,
 }
 
 fn keyword_counts(
@@ -305,17 +307,82 @@ WHERE {w} AND b.inbound = 1 GROUP BY j.value"
     Ok(out)
 }
 
+/// Conversations of the scope whose customer messages hold each word. A word counts once per conversation.
+fn text_counts(
+    conn: &Connection,
+    scope: &Scope,
+    words: &[String],
+) -> Result<HashMap<String, KeywordCount>, String> {
+    if words.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let lower: Vec<String> = words.iter().map(|w| w.to_lowercase()).collect();
+    let (w, p) = scope.sql();
+    let sql = format!(
+        "SELECT b.id, b.angry, b.answered, b.handle_min, m.text FROM ({BASE}) b JOIN cx_messages m ON m.ticket = b.id \
+WHERE {w} AND b.inbound = 1 AND m.sender = 'customer'"
+    );
+    let mut st = conn.prepare(&sql).map_err(e)?;
+    let mut rows = st.query(rusqlite::params_from_iter(p)).map_err(e)?;
+    // Per word: ticket id to (angry, answered, handling).
+    type Hits = HashMap<String, (i64, i64, Option<f64>)>;
+    let mut hits: Vec<Hits> = vec![HashMap::new(); words.len()];
+    while let Some(r) = rows.next().map_err(e)? {
+        let text = r.get::<_, String>(4).map_err(e)?.to_lowercase();
+        for (i, word) in lower.iter().enumerate() {
+            if text.contains(word.as_str()) {
+                hits[i].insert(
+                    r.get(0).map_err(e)?,
+                    (
+                        r.get(1).map_err(e)?,
+                        r.get(2).map_err(e)?,
+                        r.get(3).map_err(e)?,
+                    ),
+                );
+            }
+        }
+    }
+    Ok(words
+        .iter()
+        .zip(hits)
+        .filter(|(_, h)| !h.is_empty())
+        .map(|(word, h)| {
+            let n = h.len() as i64;
+            let mins: Vec<f64> = h.values().filter_map(|x| x.2).collect();
+            let angry = h.values().map(|x| x.0).sum();
+            let answered: i64 = h.values().map(|x| x.1).sum();
+            (
+                word.clone(),
+                (
+                    n,
+                    angry,
+                    Some(answered as f64 * 100.0 / n as f64),
+                    (!mins.is_empty()).then(|| mins.iter().sum::<f64>() / mins.len() as f64),
+                ),
+            )
+        })
+        .collect())
+}
+
 /// Complaint keywords of `a` against `b`, most frequent first. A spike rises at least `spike_pct` and has at
-/// least `spike_min` conversations; the change uses the same formula as everywhere else.
+/// least `spike_min` conversations; the change uses the same formula as everywhere else. `risk` words come first and
+/// are counted in the customers' messages, so they do not depend on what the model picked.
 pub fn keywords(
     conn: &Connection,
     a: &Scope,
     b: &Scope,
     s: &Settings,
+    risk: &[String],
     limit: usize,
 ) -> Result<Vec<KeywordRow>, String> {
-    let now = keyword_counts(conn, a)?;
-    let before = keyword_counts(conn, b)?;
+    let mut now = keyword_counts(conn, a)?;
+    let mut before = keyword_counts(conn, b)?;
+    for w in risk {
+        now.remove(w);
+        before.remove(w);
+    }
+    now.extend(text_counts(conn, a, risk)?);
+    before.extend(text_counts(conn, b, risk)?);
     let mut keys: BTreeSet<String> = now.keys().cloned().collect();
     keys.extend(before.keys().cloned());
     let mut rows: Vec<KeywordRow> = keys
@@ -326,6 +393,7 @@ pub fn keywords(
             let delta = change_pct(cur as f64, prev as f64);
             KeywordRow {
                 spike: is_spike(cur, prev, s),
+                risk: risk.contains(&k),
                 keyword: k,
                 cur,
                 prev,
@@ -337,8 +405,9 @@ pub fn keywords(
         })
         .collect();
     rows.sort_by(|x, y| {
-        y.cur
-            .cmp(&x.cur)
+        y.risk
+            .cmp(&x.risk)
+            .then(y.cur.cmp(&x.cur))
             .then(y.prev.cmp(&x.prev))
             .then(x.keyword.cmp(&y.keyword))
     });
@@ -449,7 +518,7 @@ pub fn agents(
                 vendor: p.vendor.clone(),
                 prev: before.get(&id).cloned().unwrap_or_default(),
                 per_day: k.closed as f64 / working_days,
-                occupancy: (one.per_agent_min > 0.0)
+                occupancy: (one.per_agent_min > 0.0 && k.handle_missing == 0)
                     .then(|| load.get(&id).copied().unwrap_or(0.0) / one.per_agent_min * 100.0),
                 qa: qa_avg,
                 qa_n,
@@ -510,7 +579,8 @@ pub fn staffing_for(
             first.as_deref(),
             &today,
             s,
-        ),
+        )
+        .without(missing_minutes(&by)),
         by,
     ))
 }
