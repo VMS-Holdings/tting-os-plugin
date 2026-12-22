@@ -117,6 +117,14 @@ pub fn slot(rule: &Rule, local: NaiveDateTime) -> Option<String> {
         "weekly" => {
             (wd == rule.weekday && local.time() >= time_of(&rule.time)).then(|| date.to_string())
         }
+        "instant" => Some(local.format("%Y-%m-%dT%H:%M").to_string()),
+        "monthly" => {
+            (date.day() == 1 && local.time() >= time_of(&rule.time)).then(|| date.to_string())
+        }
+        "quarterly" => (date.day() == 1
+            && date.month0().is_multiple_of(3)
+            && local.time() >= time_of(&rule.time))
+        .then(|| date.to_string()),
         _ => None,
     }
 }
@@ -130,6 +138,11 @@ pub fn bucket_start(grain: &str, local: NaiveDateTime) -> NaiveDateTime {
         "week" => (date - Duration::days(date.weekday().num_days_from_monday() as i64))
             .and_hms_opt(0, 0, 0)
             .expect("valid"),
+        "month" => date
+            .with_day(1)
+            .expect("day 1")
+            .and_hms_opt(0, 0, 0)
+            .expect("valid"),
         _ => date.and_hms_opt(0, 0, 0).expect("valid"),
     }
 }
@@ -138,6 +151,7 @@ pub fn step(grain: &str, at: NaiveDateTime, n: i64) -> NaiveDateTime {
     match grain {
         "hour" => at + Duration::hours(n),
         "week" => at + Duration::days(7 * n),
+        "month" => crate::board::period::shift_months(at.date(), n as i32).and_time(at.time()),
         _ => at + Duration::days(n),
     }
 }

@@ -1,9 +1,33 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub const KINDS: [&str; 4] = ["scheduled", "anomaly", "threshold", "report"];
-pub const CHECKS: [&str; 4] = ["hourly", "daily", "weekdays", "weekly"];
-pub const GRAINS: [&str; 3] = ["hour", "day", "week"];
+pub const KINDS: [&str; 7] = [
+    "scheduled",
+    "anomaly",
+    "threshold",
+    "report",
+    "angry",
+    "keyword_spike",
+    "combo",
+];
+pub const CHECKS: [&str; 7] = [
+    "hourly",
+    "daily",
+    "weekdays",
+    "weekly",
+    "instant",
+    "monthly",
+    "quarterly",
+];
+pub const GRAINS: [&str; 4] = ["hour", "day", "week", "month"];
+/// Kinds that watch conversations through the CX section.
+pub const CX_KINDS: [&str; 3] = ["angry", "keyword_spike", "combo"];
+/// Parts a report can add from the CX section.
+pub const REPORT_PARTS: [&str; 8] = [
+    "voc_top", "keywords", "ltv", "staffing", "long_voc", "agents", "quotes", "qa_fail",
+];
+/// The parts a new report starts with (the screen fills the same list).
+pub const REPORT_DEFAULT: [&str; 5] = ["voc_top", "keywords", "ltv", "staffing", "agents"];
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub struct Filter {
@@ -69,6 +93,12 @@ pub struct Rule {
     /// Hours before the same rule alerts again. 0: every period.
     pub repeat_hours: u32,
     pub dest: Dest,
+    /// Report parts from the CX section (`REPORT_PARTS`).
+    pub include: Vec<String>,
+    /// Keyword spike and combined rules: the keyword to watch (empty: any), the rise in percent and the least count.
+    pub keyword: String,
+    pub kw_pct: f64,
+    pub kw_min: i64,
     pub created_at: String,
     pub updated_at: String,
     /// Check slot already handled, so one slot runs once.
@@ -99,6 +129,10 @@ impl Default for Rule {
             timezone: String::new(),
             repeat_hours: 24,
             dest: Dest::default(),
+            include: vec![],
+            keyword: String::new(),
+            kw_pct: 50.0,
+            kw_min: 10,
             created_at: String::new(),
             updated_at: String::new(),
             last_slot: None,
@@ -116,6 +150,10 @@ impl Rule {
         self.kind == "anomaly" || self.kind == "threshold"
     }
 
+    pub fn is_cx(&self) -> bool {
+        CX_KINDS.contains(&self.kind.as_str())
+    }
+
     /// Checks the definition. Errors are locale keys.
     pub fn validate(&mut self) -> Result<(), String> {
         self.name = self.name.trim().chars().take(120).collect();
@@ -127,8 +165,39 @@ impl Rule {
         }
         self.metrics.retain(|m| !m.trim().is_empty());
         self.metrics.dedup();
-        if self.metrics.is_empty() {
+        self.include.retain(|p| REPORT_PARTS.contains(&p.as_str()));
+        self.include.dedup();
+        if self.kind != "report" {
+            self.include.clear();
+        } else if self.include.is_empty() && self.metrics.is_empty() {
+            self.include = REPORT_DEFAULT.iter().map(|p| p.to_string()).collect();
+        }
+        if matches!(self.kind.as_str(), "angry" | "keyword_spike") {
+            self.metrics.clear();
+        } else if self.metrics.is_empty() && !(self.kind == "report" && !self.include.is_empty()) {
             return Err("error.need_metric".into());
+        }
+        self.keyword = self.keyword.trim().chars().take(40).collect();
+        if !self.kw_pct.is_finite() || self.kw_pct <= 0.0 {
+            self.kw_pct = 50.0;
+        }
+        self.kw_min = self.kw_min.clamp(1, 100_000);
+        if self.kind == "angry" {
+            self.check = "instant".into();
+            self.grain = "day".into();
+        } else if self.check == "instant" {
+            return Err("error.bad_check".into());
+        }
+        if (self.check == "monthly" || self.check == "quarterly")
+            && !matches!(self.kind.as_str(), "report" | "scheduled")
+        {
+            return Err("error.bad_check".into());
+        }
+        if self.kind == "combo" {
+            self.metrics.truncate(1);
+            if !["gt", "lt"].contains(&self.op.as_str()) {
+                return Err("error.bad_op".into());
+            }
         }
         if self.watches_one() {
             self.metrics.truncate(1);
@@ -136,10 +205,16 @@ impl Rule {
             self.metrics.truncate(12);
             self.filters.clear();
         }
+        if matches!(self.check.as_str(), "monthly" | "quarterly") {
+            self.grain = "month".into();
+        } else if self.grain == "month" {
+            self.grain = "week".into();
+        }
         if !GRAINS.contains(&self.grain.as_str()) || (!self.watches_one() && self.grain == "hour") {
             return Err("error.bad_grain".into());
         }
-        if !CHECKS.contains(&self.check.as_str()) || (!self.watches_one() && self.check == "hourly")
+        if !CHECKS.contains(&self.check.as_str())
+            || (!self.watches_one() && self.kind != "combo" && self.check == "hourly")
         {
             return Err("error.bad_check".into());
         }

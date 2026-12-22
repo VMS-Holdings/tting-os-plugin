@@ -437,6 +437,7 @@ const assist = (() => {
     if (tab === 'repeat') { S.jdata = null; loadJudgments(true).then(render) }
     if (tab === 'ideas') loadIdeas().then(render)
     if (tab === 'alerts') watchRec()
+    if (tab === 'tasks') cx.refreshTasks()
   }
   /** Asks about a metric from another tab. */
   function about(metric) {
@@ -447,11 +448,11 @@ const assist = (() => {
     if (!S.ov || !alerts.S.ov) return { body: loading() }
     const d = decisions().find((x) => x.id === S.dsel)
     return {
-      subs: [['alerts', [t('ui.tab_alerts'), alerts.S.fresh.length ? count(alerts.S.fresh.length) : null]], ['repeat', t('ui.tab_repeat')], ['ideas', t('ui.tab_ideas')]],
+      subs: [['alerts', [t('ui.tab_alerts'), alerts.S.fresh.length ? count(alerts.S.fresh.length) : null]], ['tasks', cx.tasksLabel()], ['repeat', t('ui.tab_repeat')], ['ideas', t('ui.tab_ideas')]],
       sub: S.tab,
       actions: S.tab === 'repeat' ? [d ? btn('outline', t('ui.edit_decision'), () => openDecision(d)) : null, decisions().length ? btn('', t('ui.add_decision'), () => openDecision(null)) : null]
         : S.tab === 'alerts' ? [btn('outline', [t('ui.rules'), count(alerts.S.ov.rules.length)], () => alerts.openRules())] : [],
-      body: S.tab === 'repeat' ? viewRepeat() : S.tab === 'ideas' ? viewIdeas() : viewAlerts(),
+      body: S.tab === 'tasks' ? cx.viewTasks() : S.tab === 'repeat' ? viewRepeat() : S.tab === 'ideas' ? viewIdeas() : viewAlerts(),
       over: S.dEdit ? viewDecision() : null,
     }
   }

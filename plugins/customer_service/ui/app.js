@@ -2,8 +2,8 @@
 const app = (() => {
   const { t } = scope('shell')
   const S = { tab: 'now', today: false, active: true, q: '', asking: '', asked: '' }
-  const TABS = ['now', 'why', 'act', 'doc', 'data']
-  const SHOWS = { now: ['board', 'alert', 'docs'], why: ['board'], act: ['alert', 'assist', 'docs'], doc: ['docs'], data: ['data'] }
+  const TABS = ['now', 'voc', 'agents', 'why', 'act', 'doc', 'data']
+  const SHOWS = { now: ['board', 'alert', 'docs', 'cx'], voc: ['cx'], agents: ['cx'], why: ['board'], act: ['alert', 'assist', 'docs', 'cx'], doc: ['docs'], data: ['data', 'cx'] }
   const shows = (section) => S.today ? section === 'board' : SHOWS[S.tab].includes(section)
 
   // ---------- drawing ----------
@@ -52,7 +52,7 @@ const app = (() => {
     const scroll = window.scrollY
     if (S.today) root.replaceChildren(h('main', {}, board.viewToday()))
     else {
-      const v = { now: viewNow, why: board.viewWhy, act: () => alerts.S.rules && alerts.S.ov ? alerts.viewRulesTab() : assist.view(), doc: docs.view, data: data.view }[S.tab]()
+      const v = { now: viewNow, voc: cx.viewVoc, agents: cx.viewAgents, why: board.viewWhy, act: () => alerts.S.rules && alerts.S.ov ? alerts.viewRulesTab() : assist.view(), doc: docs.view, data: data.view }[S.tab]()
       root.replaceChildren(...[bar(v), h('main', {}, top(v), v.body), v.over].flat(Infinity).filter(Boolean))
     }
     if (mark) focusBack(root, mark)
@@ -60,7 +60,7 @@ const app = (() => {
   }
 
   // ---------- moving between tabs ----------
-  const FIRST = { why: 'analysis', act: 'alerts', doc: 'ask', data: 'sources' }
+  const FIRST = { agents: 'people', why: 'analysis', act: 'alerts', doc: 'ask', data: 'connect' }
   const at = { ...FIRST }
   function open(tab, sub) {
     const moved = S.tab !== tab
@@ -70,20 +70,23 @@ const app = (() => {
     if (moved) window.scrollTo(0, 0)
     if (tab === 'now') { board.S.tab = 'board'; board.S.explain = null }
     if (tab === 'why') board.open(at.why)
+    if (tab === 'agents') cx.openAgents(at.agents)
     if (tab === 'act') assist.open(at.act)
     if (tab === 'doc') docs.open(at.doc)
     if (tab === 'data') data.open(at.data)
     draw()
-    if (moved) load()
+    if (moved || tab === 'agents' || tab === 'data') load()
   }
   /** Reads what the open tab shows. */
   async function load() {
     if (S.today) return board.loadToday()
-    if (S.tab === 'now') await Promise.all([board.refresh(), alerts.refresh(), docs.refresh()])
+    if (S.tab === 'now') await Promise.all([board.refresh(), alerts.refresh(), docs.refresh(), cx.refreshNow()])
+    if (S.tab === 'voc') await Promise.all([board.S.ov ? null : board.refresh(), cx.refreshVoc()])
+    if (S.tab === 'agents') await Promise.all([board.S.ov ? null : board.refresh(), cx.refreshAgents()])
     if (S.tab === 'why') await board.refresh()
-    if (S.tab === 'act') { await Promise.all([alerts.refresh(), docs.S.ov ? null : docs.refresh()]); await assist.refresh() }
+    if (S.tab === 'act') { await Promise.all([alerts.refresh(), docs.S.ov ? null : docs.refresh(), cx.refreshTasks()]); await assist.refresh() }
     if (S.tab === 'doc') await docs.refresh()
-    if (S.tab === 'data') await data.refresh()
+    if (S.tab === 'data') await Promise.all([data.refresh(), ['connect', 'template'].includes(at.data) ? cx.refreshData(at.data) : null])
   }
 
   // ---------- the first tab ----------
@@ -132,8 +135,8 @@ const app = (() => {
     return {
       actions: board.boardActions(),
       lead: canAsk ? h('form', { class: 'row grow', onsubmit: ask }, input(S.q, (v) => { S.q = v }, { class: 'askbox', 'data-k': 'ask', placeholder: hasDocs() ? t('ask_both') : t('ask_metrics'), 'aria-label': t('ask_both') })) : null,
-      tools: hasMetrics() ? board.periodBar(board.loadBoard) : null,
-      body: [viewAnswer(), viewToCheck(), hasMetrics() ? board.viewBoard() : board.noMetrics()],
+      tools: hasMetrics() || cx.S.ov?.tickets ? board.periodBar(() => { board.loadBoard(); cx.refreshNow() }) : null,
+      body: [viewAnswer(), viewToCheck(), cx.viewNowTop(), hasMetrics() ? board.viewBoard() : board.noMetrics()],
       over: board.S.explain ? board.viewExplain() : null,
     }
   }
@@ -161,8 +164,8 @@ const app = (() => {
     } else docs.useFiles(items)
   }
   const typing = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
-  const sections = () => ({ now: [board, docs], why: [board], act: [alerts, assist], doc: [docs], data: [data] })[S.tab]
-  const held = () => composing || typing() || board.editing() || assist.editing() || docs.editing() || alerts.S.edit || data.S.drawer || data.S.adding || data.S.objEdit || data.S.mDraft && S.tab === 'data' || S.asking
+  const sections = () => ({ now: [board, docs, cx], voc: [cx], agents: [cx], why: [board], act: [alerts, assist, cx], doc: [docs], data: [data, cx] })[S.tab]
+  const held = () => composing || typing() || cx.editing() || board.editing() || assist.editing() || docs.editing() || alerts.S.edit || data.S.drawer || data.S.adding || data.S.objEdit || data.S.mDraft && S.tab === 'data' || S.asking
   function refreshQuietly() { if (S.active && !held()) load() }
 
   window.addEventListener('message', (e) => {
@@ -195,6 +198,6 @@ const app = (() => {
   }, 2500)
   setInterval(refreshQuietly, 60000)
 
-  return { render, open, shows, focus }
+  return { render, open, shows, focus, tab: () => S.tab }
 })()
 post({ kind: 'ready' })

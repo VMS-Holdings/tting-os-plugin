@@ -564,6 +564,9 @@ impl App {
     fn remove_source(&self, id: &str) -> Rpc {
         let store = self.store();
         let src = store.source(id).ok_or(user("error.not_found"))?;
+        if src.kind == "cx" {
+            return Err(user("error.cx_source"));
+        }
         let _guard = lock(&self.write);
         let objects: Vec<Object> = store
             .objects()

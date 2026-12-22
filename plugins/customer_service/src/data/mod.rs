@@ -1,7 +1,7 @@
-mod ai;
+pub mod ai;
 pub mod app;
 pub mod engine;
-mod ingest;
+pub mod ingest;
 pub mod mcp;
 pub mod model;
 mod pg;
@@ -11,4 +11,4 @@ pub mod store;
 mod suggest;
 #[cfg(test)]
 mod tests;
-mod util;
+pub mod util;

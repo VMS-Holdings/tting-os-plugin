@@ -3,6 +3,7 @@
 mod alert;
 mod assist;
 mod board;
+mod cx;
 mod data;
 mod db;
 mod docs;

@@ -1,4 +1,4 @@
-use crate::alert::engine::{self, Metrics, Summarizer, Writer, Zone};
+use crate::alert::engine::{self, Metrics, Outcome, Summarizer, Writer, Zone};
 use crate::alert::model::*;
 use crate::alert::store::{AlertQuery, Store};
 use crate::link::Link;
@@ -58,6 +58,18 @@ impl Metrics for Data<'_> {
     }
     fn metric(&self, id: &str) -> Result<Value, String> {
         self.0.call("data", "metric", json!({ "id": id }))
+    }
+}
+
+/// Conversation facts and report lines from the CX section.
+struct CxFacts<'a>(&'a Link);
+
+impl crate::alert::cx::Facts for CxFacts<'_> {
+    fn facts(&self, args: Value) -> Result<Value, String> {
+        self.0.call("cx", "alert_facts", args)
+    }
+    fn report(&self, args: Value) -> Result<Value, String> {
+        self.0.call("cx", "report_lines", args)
     }
 }
 
@@ -273,7 +285,53 @@ impl App {
                     texts: &texts,
                     lang: &lang,
                 };
-                engine::preview(&rule, &Data(&self.host), &w, Utc::now()).map_err(user)
+                let now_utc = Utc::now();
+                let zone = Zone::parse(&rule.timezone);
+                let facts = CxFacts(&self.host);
+                if matches!(rule.kind.as_str(), "angry" | "keyword_spike")
+                    || (rule.kind == "report" && rule.metrics.is_empty())
+                {
+                    let lines = if rule.kind == "report" {
+                        crate::alert::cx::report_lines(&rule, &facts, &lang, zone.local(now_utc))
+                    } else {
+                        struct NoSum;
+                        impl Summarizer for NoSum {
+                            fn summarize(
+                                &self,
+                                _: &Rule,
+                                _: &[Item],
+                                _: &str,
+                            ) -> Option<Vec<String>> {
+                                None
+                            }
+                        }
+                        let out = crate::alert::cx::evaluate(
+                            &rule,
+                            &facts,
+                            &Data(&self.host),
+                            &w,
+                            &NoSum,
+                            now_utc,
+                            "preview",
+                        );
+                        out.alert.map(|a| a.summary).unwrap_or_default()
+                    };
+                    return Ok(json!({ "series": [], "bounds": [], "hits": [], "count": 0,
+                        "sample": { "lines": lines, "at": w.at_label(zone.local(now_utc)) } }));
+                }
+                let mut base = rule.clone();
+                if base.kind == "combo" {
+                    base.kind = "threshold".into();
+                }
+                let mut v = engine::preview(&base, &Data(&self.host), &w, now_utc).map_err(user)?;
+                if rule.kind == "report" {
+                    let extra =
+                        crate::alert::cx::report_lines(&rule, &facts, &lang, zone.local(now_utc));
+                    if let Some(lines) = v["sample"]["lines"].as_array_mut() {
+                        lines.extend(extra.into_iter().map(Value::String));
+                    }
+                }
+                Ok(v)
             }
             "filter_options" => self.filter_options(&s(a, "metric")),
             "alerts" => Ok(self.alerts(a)),
@@ -470,7 +528,52 @@ impl App {
             host: &self.host,
             model: self.model(),
         };
-        let out = engine::evaluate(&rule, &Data(&self.host), &w, &sum, now_utc, &slot_key);
+        let out = if rule.is_cx() {
+            crate::alert::cx::evaluate(
+                &rule,
+                &CxFacts(&self.host),
+                &Data(&self.host),
+                &w,
+                &sum,
+                now_utc,
+                &slot_key,
+            )
+        } else if rule.kind == "report" && rule.metrics.is_empty() {
+            Outcome {
+                outcome: "sent".into(),
+                period: slot_key.clone(),
+                alert: Some(Alert {
+                    rule: rule.id.clone(),
+                    rule_name: rule.name.clone(),
+                    kind: rule.kind.clone(),
+                    at: now_utc.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                    period: slot_key.clone(),
+                    status: "new".into(),
+                    grain: rule.grain.clone(),
+                    title: rule.name.clone(),
+                    timezone: zone.name(),
+                    ..Default::default()
+                }),
+                error: None,
+            }
+        } else {
+            engine::evaluate(&rule, &Data(&self.host), &w, &sum, now_utc, &slot_key)
+        };
+        let mut out = out;
+        if rule.kind == "report"
+            && let Some(a) = out.alert.as_mut()
+        {
+            let extra = crate::alert::cx::report_lines(
+                &rule,
+                &CxFacts(&self.host),
+                &lang,
+                zone.local(now_utc),
+            );
+            a.summary.extend(extra);
+            if a.text.is_empty() {
+                a.text = a.summary.first().cloned().unwrap_or_default();
+            }
+        }
         let mut last = LastRun {
             at: now_utc.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
             outcome: out.outcome.clone(),

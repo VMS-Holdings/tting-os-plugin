@@ -19,12 +19,13 @@ pub fn ymd(d: NaiveDate) -> String {
     d.format("%Y-%m-%d").to_string()
 }
 
+/// The day grain starts on the last seven days that have ended, so a new screen compares whole days.
 pub fn default_preset(grain: &str) -> &'static str {
     match grain {
         "hour" => "today",
         "week" => "last8w",
         "month" => "last6m",
-        _ => "last7",
+        _ => "last7_done",
     }
 }
 
@@ -132,6 +133,7 @@ pub fn resolve(preset: &str, from: &str, to: &str, grain: &str, today: NaiveDate
             monday(today) - Duration::days(1),
         ),
         "last7" => r(d(6), today),
+        "last7_done" => r(d(7), d(1)),
         "last14" => r(d(13), today),
         "last30" => r(d(29), today),
         "last90" => r(d(89), today),

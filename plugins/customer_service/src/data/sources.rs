@@ -83,6 +83,8 @@ pub fn sync(store: &Store, s: &mut Source, pg_url: Option<&str>) -> Result<(), S
             out
         }
         "manual" => old.clone(),
+        // Conversations of the CX section: the table is a view over them, only its size is read again.
+        "cx" => vec![crate::cx::template::table(store)?],
         "postgres" => {
             let url = pg_url
                 .filter(|u| !u.trim().is_empty())
@@ -93,7 +95,7 @@ pub fn sync(store: &Store, s: &mut Source, pg_url: Option<&str>) -> Result<(), S
         _ => return Err("error.bad_kind".into()),
     };
     for t in &old {
-        if s.kind != "postgres" && !tables.iter().any(|n| n.sql == t.sql) {
+        if s.kind != "postgres" && s.kind != "cx" && !tables.iter().any(|n| n.sql == t.sql) {
             store.drop_table(&t.sql);
         }
     }
@@ -165,7 +167,7 @@ pub fn keep_text(store: &Store, id: &str, text: &str) -> Result<String, String> 
 }
 
 pub fn forget(store: &Store, s: &Source) {
-    if s.kind != "postgres" {
+    if s.kind != "postgres" && s.kind != "cx" {
         for t in &s.tables {
             store.drop_table(&t.sql);
         }

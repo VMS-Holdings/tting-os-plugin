@@ -924,8 +924,10 @@ const data = (() => {
     if (!S.ov) return { body: loading() }
     const none = !objects().length
     const pending = S.ov.approvals.pending
+    const subs = [['connect', t('ui.tab_connect')], ['template', t('ui.tab_template')], ['sources', t('ui.tab_sources')], ['ontology', t('ui.objects')], ['ai', t('ui.tab_ai')], ['metrics', t('ui.tab_metrics')], ['approvals', [t('ui.tab_approvals'), pending ? count(pending) : null]]]
+    if (S.tab === 'connect' || S.tab === 'template') return { subs, sub: S.tab, ...cx.dataSub(S.tab) }
     return {
-      subs: [['sources', t('ui.tab_sources')], ['ontology', t('ui.objects')], ['ai', t('ui.tab_ai')], ['metrics', t('ui.tab_metrics')], ['approvals', [t('ui.tab_approvals'), pending ? count(pending) : null]]],
+      subs: [['connect', t('ui.tab_connect')], ['template', t('ui.tab_template')], ['sources', t('ui.tab_sources')], ['ontology', t('ui.objects')], ['ai', t('ui.tab_ai')], ['metrics', t('ui.tab_metrics')], ['approvals', [t('ui.tab_approvals'), pending ? count(pending) : null]]],
       sub: S.tab,
       actions: {
         sources: S.ov.sources.length ? [btn('outline', t('ui.sync_all'), () => act(() => call('refresh_source'))), btn('', t('ui.add_source'), addingSource)] : [],
