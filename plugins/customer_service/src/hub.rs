@@ -1,8 +1,8 @@
-//! Host JSON-RPC: one process for the five sections. `data.query` is `query` of the data section.
+//! Host JSON-RPC: one process for the six sections. `data.query` is `query` of the data section.
 use crate::host::Host;
 use crate::link::Link;
 use crate::rpc::{NOT_FOUND, Rpc, USER_ERROR, scoped};
-use crate::{alert, assist, board, data, docs};
+use crate::{alert, assist, board, cx, data, docs};
 use serde_json::{Value, json};
 use std::io::{self, BufRead};
 use std::sync::Arc;
@@ -15,6 +15,7 @@ pub struct Hub {
     alert: Arc<alert::app::App>,
     assist: Arc<assist::app::App>,
     docs: Arc<docs::app::App>,
+    cx: Arc<cx::app::App>,
 }
 
 impl Hub {
@@ -28,6 +29,7 @@ impl Hub {
                 alert: Arc::new(alert::app::App::new(link("alert"))),
                 assist: Arc::new(assist::app::App::new(link("assist"))),
                 docs: Arc::new(docs::app::App::new(link("docs"))),
+                cx: Arc::new(cx::app::App::new(link("cx"))),
                 host,
             }
         })
@@ -40,6 +42,7 @@ impl Hub {
             "alert" => self.alert.call(method, args),
             "assist" => self.assist.call(method, args),
             "docs" => self.docs.call(method, args),
+            "cx" => self.cx.call(method, args),
             _ => Err((NOT_FOUND, format!("method not found: {section}.{method}"))),
         }
     }
@@ -53,6 +56,7 @@ impl Hub {
             self.alert.handle(method, p),
             self.assist.handle(method, p),
             self.docs.handle(method, p),
+            self.cx.handle(method, p),
         ];
         sent.into_iter()
             .collect::<Result<Vec<_>, _>>()
@@ -71,6 +75,7 @@ impl Hub {
             of("alert", &alert::app::METHODS),
             of("assist", &assist::app::METHODS),
             of("docs", &docs::app::METHODS),
+            of("cx", &cx::app::METHODS),
         ]
         .concat()
     }

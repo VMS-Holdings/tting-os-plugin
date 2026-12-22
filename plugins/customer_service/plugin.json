@@ -1,6 +1,6 @@
 {
   "id": "customer_service",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "manifestVersion": 1,
   "minAppVersion": "0.1.83",
   "name": "$t:name",
@@ -19,6 +19,10 @@
     { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto"], "default": "auto" },
     { "key": "postgres_url", "type": "secret", "label": "$t:settings.postgres_url", "description": "$t:settings.postgres_url_desc" },
     { "key": "slack_webhook", "type": "secret", "label": "$t:settings.slack_webhook", "description": "$t:settings.slack_webhook_desc" },
+    { "key": "channeltalk_access_key", "type": "secret", "label": "$t:settings.channeltalk_access_key", "description": "$t:settings.channeltalk_access_key_desc" },
+    { "key": "channeltalk_access_secret", "type": "secret", "label": "$t:settings.channeltalk_access_secret", "description": "$t:settings.channeltalk_access_secret_desc" },
+    { "key": "zendesk_token", "type": "secret", "label": "$t:settings.zendesk_token", "description": "$t:settings.zendesk_token_desc" },
+    { "key": "freshdesk_key", "type": "secret", "label": "$t:settings.freshdesk_key", "description": "$t:settings.freshdesk_key_desc" },
     { "key": "use_app_knowledge", "type": "toggle", "label": "$t:settings.use_app_knowledge", "description": "$t:settings.use_app_knowledge_desc", "default": false },
     { "key": "auto_index", "type": "toggle", "label": "$t:settings.auto_index", "description": "$t:settings.auto_index_desc", "default": true },
     { "key": "save_vault", "type": "vault", "label": "$t:settings.save_vault", "description": "$t:settings.save_vault_desc", "default": "default" },

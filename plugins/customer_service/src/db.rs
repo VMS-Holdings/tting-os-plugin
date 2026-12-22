@@ -4,7 +4,11 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Numbered like `migrations/NNNN_*.sql`. The app applies them before it starts the plugin; the plugin applies any still missing.
-const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0001_init.sql")];
+const MIGRATIONS: [&str; 3] = [
+    include_str!("../migrations/0001_init.sql"),
+    include_str!("../migrations/0002_cx.sql"),
+    include_str!("../migrations/0003_cx_tasks.sql"),
+];
 
 /// `TTING_TASK_MANAGER_PLUGIN_DB` (or `host.db_path`), else `<data>/customer_service.sqlite`.
 pub fn db_path(data: &Path, given: Option<&str>) -> PathBuf {

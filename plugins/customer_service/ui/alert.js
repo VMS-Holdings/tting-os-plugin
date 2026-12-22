@@ -6,7 +6,8 @@ const alerts = (() => {
     ov: null, busy: false, list: null, fresh: [], range: '30',
     rules: false, kind: 'all', edit: null, editError: '', filterOpts: null, preview: null, previewError: '', previewTimer: null, projects: null,
   }
-  const KINDS = ['scheduled', 'anomaly', 'threshold', 'report']
+  const KINDS = ['scheduled', 'anomaly', 'threshold', 'report', 'angry', 'keyword_spike', 'combo']
+  const CX = ['angry', 'keyword_spike', 'combo']
   const watches = (k) => k === 'anomaly' || k === 'threshold'
   function trend(series, lines, marks, target, targetLabel) {
     return board.chartBox((w, hh) => board.chart({ w, h: hh, label: t('ui.preview'), labels: series.map((p) => p.t), series: [{ values: series.map((p) => p.value) }, ...lines], kind: 'line', marks, target, showTarget: target != null, targetLabel }), 170, 'chart mt12')
@@ -60,10 +61,16 @@ const alerts = (() => {
     }
     if (r.kind === 'threshold') return t('cond.' + (r.op === 'lt' ? 'lt' : 'gt'), { value: fmtNum(r.value, unitOf(r.metrics[0])) })
     if (r.kind === 'report') return t('cond.report')
+    if (r.kind === 'angry') return t('cond.angry')
+    if (r.kind === 'keyword_spike') return t('cond.keyword_spike', { keyword: r.keyword || t('ui.any_keyword'), value: pct(r.kw_pct), n: r.kw_min })
+    if (r.kind === 'combo') return t('cond.combo', { metric: t('cond.' + (r.op === 'lt' ? 'lt' : 'gt'), { value: fmtNum(r.value, unitOf(r.metrics[0])) }), keyword: r.keyword || t('ui.any_keyword') })
     return t('cond.scheduled_' + r.grain)
   }
   function scheduleText(r) {
     if (r.check === 'hourly') return t('sched.hourly')
+    if (r.check === 'instant') return t('sched.instant')
+    if (r.check === 'monthly') return t('sched.monthly', { time: r.time })
+    if (r.check === 'quarterly') return t('sched.quarterly', { time: r.time })
     if (r.check === 'weekdays') return t('sched.weekdays', { time: r.time })
     if (r.check === 'weekly') return t('sched.weekly', { day: weekdayName(r.weekday), time: r.time })
     return t('sched.daily', { time: r.time })
@@ -130,6 +137,7 @@ const alerts = (() => {
       id: '', name: '', kind: 'anomaly', enabled: true, metrics: m ? [m.id] : [], filters: [], grain: 'day', baseline: 14,
       method: 'percent', direction: 'both', op: 'gt', value: -10, check: 'hourly', time: '09:00', weekday: 1,
       window_from: '09:00', window_to: '22:00', timezone: '', repeat_hours: 24, dest: { slack: false, task: false, project: '' },
+      include: [], keyword: '', kw_pct: 50, kw_min: 10,
     }
   }
   function openEdit(r, metric) {
@@ -174,7 +182,8 @@ const alerts = (() => {
   }
   async function loadPreview() {
     const e = S.edit
-    if (!e || !e.metrics.length) { S.preview = null; render(); return }
+    const needsMetric = !['angry', 'keyword_spike'].includes(e?.kind) && !(e?.kind === 'report' && e.include?.length)
+    if (!e || (needsMetric && !e.metrics.length)) { S.preview = null; render(); return }
     const sent = JSON.stringify(e)
     try {
       const p = await call('preview_rule', { rule: { ...e, name: e.name || t('ui.new_rule') } })
@@ -186,6 +195,20 @@ const alerts = (() => {
   function setKind(e, k) {
     const was = watches(e.kind)
     e.kind = k
+    e.include = k === 'report' ? (e.include?.length ? e.include : ['voc_top', 'keywords', 'ltv', 'staffing', 'agents']) : []
+    if (CX.includes(k)) {
+      e.filters = []
+      if (k === 'angry') { e.metrics = []; e.check = 'instant'; e.grain = 'day'; return }
+      if (k === 'keyword_spike') { e.metrics = []; e.check = 'daily'; if (!['day', 'week'].includes(e.grain)) e.grain = 'day'; return }
+      e.metrics = e.metrics.slice(0, 1)
+      if (!e.metrics.length && metrics()[0]) e.metrics = [metrics()[0].id]
+      if (e.op !== 'lt' && e.op !== 'gt') e.op = 'gt'
+      if (['instant', 'monthly', 'quarterly'].includes(e.check)) e.check = 'daily'
+      if (e.grain === 'hour' || e.grain === 'month') e.grain = 'day'
+      return
+    }
+    if (['instant', 'monthly', 'quarterly'].includes(e.check) && k !== 'report') e.check = 'daily'
+    if (watches(k) && !e.metrics.length && metrics()[0]) e.metrics = [metrics()[0].id]
     if (watches(k)) {
       e.metrics = e.metrics.slice(0, 1)
       if (!was) { e.check = 'hourly'; e.grain = 'day' }
@@ -206,7 +229,11 @@ const alerts = (() => {
     const mOpts = metrics().map((m) => [m.id, m.name])
     const kinds = h('div', { class: 'kindpick' }, KINDS.map((k) => h('button', { type: 'button', class: e.kind === k ? 'on' : '', onclick: () => change((x) => setKind(x, k), { filters: true }) }, h('span', { class: 'radio' + (e.kind === k ? ' on' : '') }), t('kind.' + k))))
     let metricRow, condRow
-    if (watches(e.kind)) {
+    if (e.kind === 'angry' || e.kind === 'keyword_spike') {
+      metricRow = null
+    } else if (e.kind === 'combo') {
+      metricRow = field(t('ui.metric'), select(e.metrics[0], mOpts, (v) => change((x) => { x.metrics = [v] })))
+    } else if (watches(e.kind)) {
       const fopts = [['', t('ui.no_filter')]]
       for (const f of S.filterOpts ?? []) for (const v of f.values) fopts.push([JSON.stringify([f.field, v]), `${f.name} ${v}`])
       const cur = e.filters.find((f) => f.op === 'eq' && f.values.length === 1)
@@ -236,15 +263,33 @@ const alerts = (() => {
         field(t('ui.grain'), select(e.grain, [['hour', t('grain.hour')], ['day', t('grain.day')], ['week', t('grain.week')]], (v) => change((x) => { x.grain = v; if (v === 'hour') x.check = 'hourly' }))),
         field(t('ui.op'), select(e.op, [['gt', t('op.gt')], ['lt', t('op.lt')]], (v) => change((x) => { x.op = v }))),
         field(unitOf(e.metrics[0]) ? t('ui.value_unit', { unit: unitOf(e.metrics[0]) }) : t('ui.value'), valueInput()))
+    } else if (e.kind === 'angry') {
+      condRow = null
+    } else if (e.kind === 'keyword_spike' || e.kind === 'combo') {
+      const kwRow = h('div', { class: 'g3' },
+        field(t('ui.keyword'), input(e.keyword, (v) => { e.keyword = v; schedulePreview() }, { 'data-k': 'kw', maxlength: 40, placeholder: t('ui.any_keyword') })),
+        field(t('ui.kw_pct'), input(e.kw_pct, (v) => { const n = Number(v); if (isFinite(n) && n > 0) { e.kw_pct = n; schedulePreview() } }, { type: 'number', 'data-k': 'kwp', class: 'num' })),
+        field(t('ui.kw_min'), input(e.kw_min, (v) => { const n = Number(v); if (isFinite(n) && n >= 1) { e.kw_min = Math.round(n); schedulePreview() } }, { type: 'number', 'data-k': 'kwm', class: 'num' })))
+      const grainRow = field(t('ui.compare'), select(e.grain, [['day', t('compare.day')], ['week', t('compare.week')]], (v) => change((x) => { x.grain = v })))
+      condRow = e.kind === 'combo'
+        ? h('div', { class: 'stack g12' }, h('div', { class: 'g3' }, grainRow,
+          field(t('ui.op'), select(e.op, [['gt', t('op.gt')], ['lt', t('op.lt')]], (v) => change((x) => { x.op = v }))),
+          field(unitOf(e.metrics[0]) ? t('ui.value_unit', { unit: unitOf(e.metrics[0]) }) : t('ui.value'), valueInput())), kwRow)
+        : h('div', { class: 'stack g12' }, h('div', { class: 'cols2' }, grainRow), kwRow)
     } else {
-      condRow = h('div', { class: 'cols2' }, field(t('ui.compare'), select(e.grain, [['day', t('compare.day')], ['week', t('compare.week')]], (v) => change((x) => { x.grain = v }))))
+      condRow = h('div', { class: 'stack g12' },
+        h('div', { class: 'cols2' }, field(t('ui.compare'), select(e.grain, [['day', t('compare.day')], ['week', t('compare.week')], ...(e.kind === 'report' ? [['month', t('compare.month')]] : [])], (v) => change((x) => { x.grain = v; if (v === 'month' && !['monthly', 'quarterly'].includes(x.check)) x.check = 'monthly'; if (v !== 'month' && ['monthly', 'quarterly'].includes(x.check)) x.check = 'weekly' })))),
+        e.kind === 'report' ? field(t('ui.include'), h('div', { class: 'chips' }, cx.PARTS.map((p) => {
+          const on = (e.include ?? []).includes(p)
+          return h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: () => change((x) => { x.include = on ? x.include.filter((y) => y !== p) : [...(x.include ?? []), p] }) }, t('part.' + p))
+        }))) : null)
     }
     const main = h('div', { class: 'card stack g16' },
       field(t('ui.name'), input(e.name, (v) => { e.name = v; S.editError = '' }, { 'data-k': 'name', maxlength: 120 })),
       field(t('ui.kind'), kinds), metricRow, condRow)
 
     // schedule
-    const checks = watches(e.kind) ? ['hourly', 'daily', 'weekdays', 'weekly'] : ['daily', 'weekdays', 'weekly']
+    const checks = e.kind === 'angry' ? ['instant'] : watches(e.kind) || e.kind === 'combo' ? ['hourly', 'daily', 'weekdays', 'weekly'] : e.kind === 'report' ? ['daily', 'weekdays', 'weekly', 'monthly', 'quarterly'] : ['daily', 'weekdays', 'weekly']
     const zones = (() => { let z = []; try { z = Intl.supportedValuesOf('timeZone') } catch {} return z })()
     const localName = S.ov.timezone?.name
     const tzOpts = [['', t('ui.tz_local', { zone: tzLabel(localName) || S.ov.timezone?.label || '' })], ...zones.filter((z) => z !== localName || e.timezone === z).map((z) => [z, tzLabel(z)])]
@@ -252,12 +297,12 @@ const alerts = (() => {
     const windows = [['00:00-23:00', t('win.all')], ['09:00-18:00', '09:00~18:00'], ['09:00-22:00', '09:00~22:00'], ['08:00-20:00', '08:00~20:00']]
     const wkey = `${e.window_from}-${e.window_to}`
     if (!windows.some(([k]) => k === wkey)) windows.push([wkey, `${e.window_from}~${e.window_to}`])
-    const timeField = e.check === 'hourly'
+    const timeField = e.check === 'instant' ? null : e.check === 'hourly'
       ? field(t('ui.window'), select(wkey, windows, (v) => change((x) => { const [a, b] = v.split('-'); x.window_from = a; x.window_to = b })))
       : field(t('ui.time'), input(e.time, (v) => { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) change((x) => { x.time = v }) }, { type: 'time', 'data-k': 'time' }))
     const sched = h('div', { class: 'card stack g16' }, h('h3', {}, t('ui.schedule')),
       h('div', { class: 'cols2' },
-        field(t('ui.check'), select(e.check, checks.map((c) => [c, t('check.' + c)]), (v) => change((x) => { x.check = v; if (v === 'hourly' && x.grain === 'week') x.grain = 'day' }))),
+        field(t('ui.check'), select(e.check, checks.map((c) => [c, t('check.' + c)]), (v) => change((x) => { x.check = v; if (v === 'hourly' && x.grain === 'week') x.grain = 'day'; if (['monthly', 'quarterly'].includes(v)) x.grain = 'month'; else if (x.grain === 'month') x.grain = 'week' }))),
         field(t('ui.timezone'), select(e.timezone, tzOpts, (v) => change((x) => { x.timezone = v }))),
         e.check === 'weekly' ? field(t('ui.weekday'), select(e.weekday, [1, 2, 3, 4, 5, 6, 7].map((d) => [d, weekdayName(d)]), (v) => change((x) => { x.weekday = Number(v) }))) : null,
         timeField,

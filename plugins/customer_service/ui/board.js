@@ -7,7 +7,7 @@ const board = (() => {
   const charts = []
   const S = {
     tab: 'board', ov: null,
-    period: { grain: 'day', preset: 'last7', from: '', to: '', compare: 'previous' },
+    period: { grain: 'day', preset: 'last7_done', from: '', to: '', compare: 'previous' },
     dash: null, board: null, boardBusy: false, edit: false, draft: null, undo: [], sel: null, pop: null,
     ask: null, explain: null, exports: [],
     rec: { object: '', groups: [[]], q: '', columns: null, sort: null, offset: 0, data: null, stats: null, views: [], view: null, dirty: false, nl: null, nlText: '', fields: null, checked: new Set() },
@@ -273,9 +273,9 @@ const board = (() => {
   }
 
   // ---------- period ----------
-  const PRESETS = ['today', 'yesterday', 'this_week', 'last_week', 'last7', 'last14', 'last30', 'last90', 'this_month', 'last_month', 'last8w', 'last6m', 'last12m']
+  const PRESETS = ['today', 'yesterday', 'this_week', 'last_week', 'last7_done', 'last7', 'last14', 'last30', 'last90', 'this_month', 'last_month', 'last8w', 'last6m', 'last12m']
   const COMPARES = ['previous', 'year', 'none']
-  const DEFAULT_PRESET = { hour: 'today', day: 'last7', week: 'last8w', month: 'last6m' }
+  const DEFAULT_PRESET = { hour: 'today', day: 'last7_done', week: 'last8w', month: 'last6m' }
   function periodBar(onchange) {
     const p = S.period
     const r = S.tab === 'analysis' ? S.an.data?.range : S.board?.range
