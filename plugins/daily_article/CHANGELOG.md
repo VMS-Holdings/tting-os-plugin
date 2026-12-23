@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- Find blogs: a reason too short to say anything (a model once answered "x") counts as no reason. The blog is asked
+  about once more, and if there is still none its latest post titles are shown.
+
 ## 0.3.1
 
 - Find blogs: every blog in the list now has a reason. The model is asked to write one even when the latest posts are
