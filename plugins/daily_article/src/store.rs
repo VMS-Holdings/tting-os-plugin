@@ -8,7 +8,7 @@ use std::time::Duration;
 
 const SEEN_MAX: usize = 5000;
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Source {
     pub id: String,
     pub url: String,
@@ -18,6 +18,9 @@ pub struct Source {
     pub added_at: String,
     pub checked_at: Option<String>,
     pub error: Option<String>,
+    /// Date of the newest post the feed listed when it was last read (none for a single post).
+    #[serde(default)]
+    pub last_post_at: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -205,7 +208,9 @@ impl Store {
         Ok(conn)
     }
 
-    fn get<T: DeserializeOwned + Default>(&self, key: &str) -> T {
+    /// A value in kv: `state`, `settings`, `json_imported`, `discover_interest` (what the person wrote) and
+    /// `discover` (the last search for blogs).
+    pub fn get<T: DeserializeOwned + Default>(&self, key: &str) -> T {
         self.conn()
             .ok()
             .and_then(|c| {
@@ -218,7 +223,7 @@ impl Store {
             .unwrap_or_default()
     }
 
-    fn put<T: Serialize>(&self, key: &str, value: &T) -> Result<(), String> {
+    pub fn put<T: Serialize>(&self, key: &str, value: &T) -> Result<(), String> {
         let text = serde_json::to_string(value).map_err(err)?;
         self.conn()?
             .execute(

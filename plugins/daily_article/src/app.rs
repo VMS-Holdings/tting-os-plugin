@@ -1,12 +1,13 @@
+use crate::discover::{self, Discovery, Pick};
 use crate::export;
-use crate::fetch::{self, Candidate};
+use crate::fetch::{self, Candidate, Page};
 use crate::generate;
 use crate::host::Host;
 use crate::scene::{Ctx, Mode, render};
-use crate::store::{Item, Store, expires_in_days, now, valid_id, write_atomic};
+use crate::store::{Item, Source, Store, expires_in_days, now, url_id, valid_id, write_atomic};
 use crate::text::{clip, domain, slug};
 use crate::tts;
-use chrono::{Local, NaiveTime, SecondsFormat, Utc};
+use chrono::{DateTime, Local, NaiveTime, SecondsFormat, Utc};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use std::collections::HashSet;
@@ -14,16 +15,19 @@ use std::fs;
 use std::io::{self, BufRead};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
 pub const LANGS: [&str; 7] = ["en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"];
-const METHODS: [&str; 9] = [
+const METHODS: [&str; 11] = [
     "overview",
     "add_source",
+    "add_sources",
     "remove_source",
     "fetch_now",
+    "discover",
     "item",
     "save",
     "export",
@@ -62,13 +66,34 @@ struct Job {
     total: usize,
 }
 
+/// The search for blogs. It has its own slot: it runs while a fetch or an export does, one at a time.
+#[derive(Clone, Serialize)]
+struct Hunt {
+    stage: &'static str,
+    done: usize,
+    total: usize,
+}
+
+type Net = Arc<dyn Fn(&str) -> Result<Page, String> + Send + Sync>;
+type Ai = Arc<dyn Fn(Value) -> Result<Value, String> + Send + Sync>;
+
 pub struct App {
     pub host: Host,
     env: RwLock<Env>,
     job: Mutex<Option<Job>>,
+    hunt: Mutex<Option<Hunt>>,
+    /// Set when a fetch was asked for while another job ran: it starts when that job ends.
+    fetch_after: AtomicBool,
     tools: Mutex<Option<(Instant, Value)>>,
     purged: Mutex<Option<Instant>>,
     items: Mutex<()>,
+    /// One change of the blog list at a time, so a fetch does not write back a list that changed meanwhile.
+    sources: Mutex<()>,
+    /// Pages for fetching, and for checking suggested blogs (shorter waits). Tests put made-up pages here.
+    net: Net,
+    probe: Net,
+    /// The model for the search when not the host's (tests).
+    ai: Option<Ai>,
 }
 
 fn markdown(md: &str) -> String {
@@ -124,9 +149,15 @@ impl App {
             host: Host::new(),
             env: RwLock::new(Env::default()),
             job: Mutex::new(None),
+            hunt: Mutex::new(None),
+            fetch_after: AtomicBool::new(false),
             tools: Mutex::new(None),
             purged: Mutex::new(None),
             items: Mutex::new(()),
+            sources: Mutex::new(()),
+            net: Arc::new(fetch::get),
+            probe: Arc::new(fetch::probe),
+            ai: None,
         }
     }
 
@@ -276,13 +307,16 @@ impl App {
         match method {
             "overview" => Ok(self.overview()),
             "add_source" => self.add_source(args["url"].as_str().unwrap_or_default()),
+            "add_sources" => self.add_sources(&args["ids"]),
             "remove_source" => {
+                let _guard = lock(&self.sources);
                 let store = self.store();
                 let sources: Vec<_> = store.sources().into_iter().filter(|s| s.id != id).collect();
                 store.save_sources(&sources).map_err(|e| (-32603, e))?;
                 Ok(Value::Null)
             }
             "fetch_now" => Ok(json!({ "started": self.start_fetch(false) })),
+            "discover" => self.start_discover(args["interest"].as_str().unwrap_or_default()),
             "item" => self.item(id),
             "save" => self
                 .save(id)
@@ -360,7 +394,35 @@ impl App {
                 })
             })
             .collect();
-        json!({ "sources": store.sources(), "items": items, "job": lock(&self.job).clone(), "lang": self.output_lang(), "tools": self.tools() })
+        let sources = store.sources();
+        json!({
+            "sources": sources_view(&sources, now), "items": items, "job": lock(&self.job).clone(), "lang": self.output_lang(),
+            "tools": self.tools(), "discover": self.discover_view(&store, &sources, now),
+        })
+    }
+
+    /// The search box and the last search, without the blogs followed since, each pick with its default check.
+    fn discover_view(&self, store: &Store, sources: &[Source], now: DateTime<Utc>) -> Value {
+        let max = self.cfg_num("max_shorts", 10, 1, 20);
+        let result = store.get::<Option<Discovery>>("discover").map(|d| {
+            let picks: Vec<Value> = d
+                .picks
+                .iter()
+                .filter(|p| !discover::followed(p, sources))
+                .map(|p| {
+                    let a = discover::assess(p, max, now);
+                    let mut v = json!(p);
+                    v["checked"] = json!(a.checked);
+                    v["why"] = json!(a.why);
+                    v["flags"] = json!(a.flags);
+                    v
+                })
+                .collect();
+            let mut v = json!(d);
+            v["picks"] = json!(picks);
+            v
+        });
+        json!({ "job": lock(&self.hunt).clone(), "interest": store.get::<String>("discover_interest"), "result": result, "max_shorts": max })
     }
 
     fn add_source(self: &Arc<Self>, url: &str) -> Rpc {
@@ -372,18 +434,144 @@ impl App {
             return Err(user("error.invalid_url"));
         }
         let store = self.store();
-        let mut sources = store.sources();
-        if let Some(s) = sources.iter().find(|s| s.url == url) {
+        if let Some(s) = store.sources().into_iter().find(|s| s.url == url) {
             return Ok(json!(s));
         }
-        let source = fetch::detect(url).map_err(|e| {
+        let source = fetch::detect(url, &*self.net).map_err(|e| {
             eprintln!("detect {url}: {e}");
             user("error.fetch")
         })?;
-        sources.push(source.clone());
-        store.save_sources(&sources).map_err(|e| (-32603, e))?;
-        self.start_fetch(false);
+        {
+            let _guard = lock(&self.sources);
+            let mut sources = store.sources();
+            if let Some(s) = sources.iter().find(|s| s.url == url) {
+                return Ok(json!(s));
+            }
+            sources.push(source.clone());
+            store.save_sources(&sources).map_err(|e| (-32603, e))?;
+        }
+        self.fetch_soon();
         Ok(json!(source))
+    }
+
+    /// Adds the picked blogs of the last search in one go, then fetches once.
+    fn add_sources(self: &Arc<Self>, ids: &Value) -> Rpc {
+        let ids: Vec<&str> = ids
+            .as_array()
+            .map(|a| a.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        if ids.is_empty() {
+            return Err(user("error.none_picked"));
+        }
+        let store = self.store();
+        let picks = store
+            .get::<Option<Discovery>>("discover")
+            .map(|d| d.picks)
+            .unwrap_or_default();
+        let chosen: Vec<&Pick> = picks
+            .iter()
+            .filter(|p| ids.contains(&p.id.as_str()))
+            .collect();
+        if chosen.is_empty() {
+            return Err(user("error.discover_gone"));
+        }
+        let added = {
+            let _guard = lock(&self.sources);
+            let mut sources = store.sources();
+            let new = picked_sources(&chosen, &sources);
+            sources.extend(new.iter().cloned());
+            store.save_sources(&sources).map_err(|e| (-32603, e))?;
+            new.len()
+        };
+        let fetch = match added {
+            0 => "none",
+            _ if self.fetch_soon() => "started",
+            _ => "queued",
+        };
+        Ok(json!({ "added": added, "fetch": fetch }))
+    }
+
+    fn start_discover(self: &Arc<Self>, interest: &str) -> Rpc {
+        let interest = clip(interest, discover::INTEREST_MAX);
+        if interest.is_empty() {
+            return Err(user("error.no_interest"));
+        }
+        {
+            let mut slot = lock(&self.hunt);
+            if slot.is_some() {
+                return Err(user("error.busy"));
+            }
+            *slot = Some(Hunt {
+                stage: "suggest",
+                done: 0,
+                total: 0,
+            });
+        }
+        let _ = self.store().put("discover_interest", &interest);
+        let app = self.clone();
+        thread::spawn(move || {
+            if catch_unwind(AssertUnwindSafe(|| app.run_discover(&interest))).is_err() {
+                eprintln!("discover panicked");
+            }
+            *lock(&app.hunt) = None;
+        });
+        Ok(json!({ "started": true }))
+    }
+
+    fn run_discover(&self, interest: &str) {
+        let store = self.store();
+        let following = store.sources();
+        let lang = self.output_lang();
+        let ask = discover::Ask {
+            interest,
+            lang: &lang,
+            following: &following,
+            now: Utc::now(),
+        };
+        let model = |params: Value| self.model_json(params);
+        let progress = |stage: &'static str, done: usize, total: usize| {
+            *lock(&self.hunt) = Some(Hunt { stage, done, total });
+        };
+        let found = discover::run(&ask, &model, &*self.probe, &progress);
+        if let Err(e) = store.put("discover", &found) {
+            eprintln!("discover save: {e}");
+        }
+        match found.picks.len() {
+            0 => self.host.notify("notice.discover_none", json!({}), "warn"),
+            n => self
+                .host
+                .notify("notice.discovered", json!({ "count": n }), "info"),
+        }
+    }
+
+    /// `host.model_json` with the model of the settings, the way the articles are written.
+    fn model_json(&self, mut params: Value) -> Result<Value, String> {
+        if let Some(ai) = &self.ai {
+            return ai(params);
+        }
+        let model = self.cfg("model").as_str().unwrap_or("auto").to_string();
+        if model.is_empty() || model == "auto" {
+            params["role"] = json!("batch");
+        } else {
+            params["model"] = json!(model);
+        }
+        let wait = params["timeout_s"].as_u64().unwrap_or(180) + 30;
+        self.host
+            .ask("host.model_json", params, Duration::from_secs(wait))
+            .map(|r| r["value"].clone())
+    }
+
+    /// Starts a fetch now, or right after the job that is running. True when it started now.
+    fn fetch_soon(self: &Arc<Self>) -> bool {
+        self.claim(Self::fetch_job(), true, move |app| app.run_fetch(false))
+    }
+
+    fn job_done(self: &Arc<Self>) {
+        *lock(&self.job) = None;
+        if self.fetch_after.swap(false, Ordering::SeqCst) {
+            // Another job may have taken the slot meanwhile: then this fetch waits for that one.
+            self.fetch_soon();
+        }
     }
 
     fn start_job(
@@ -391,9 +579,23 @@ impl App {
         job: Job,
         work: impl FnOnce(&Arc<App>) + Send + 'static,
     ) -> bool {
+        self.claim(job, false, work)
+    }
+
+    /// Runs `work` in the job slot. When the slot is taken, `then_fetch` asks for a fetch once the running job ends,
+    /// decided under the same lock the job ends with, so the ask is never lost between the two.
+    fn claim(
+        self: &Arc<Self>,
+        job: Job,
+        then_fetch: bool,
+        work: impl FnOnce(&Arc<App>) + Send + 'static,
+    ) -> bool {
         {
             let mut slot = lock(&self.job);
             if slot.is_some() {
+                if then_fetch {
+                    self.fetch_after.store(true, Ordering::SeqCst);
+                }
                 return false;
             }
             *slot = Some(job);
@@ -403,7 +605,7 @@ impl App {
             if catch_unwind(AssertUnwindSafe(|| work(&app))).is_err() {
                 eprintln!("job panicked");
             }
-            *lock(&app.job) = None;
+            app.job_done();
         });
         true
     }
@@ -414,14 +616,17 @@ impl App {
         }
     }
 
-    fn start_fetch(self: &Arc<Self>, scheduled: bool) -> bool {
-        let job = Job {
+    fn fetch_job() -> Job {
+        Job {
             kind: "fetch".into(),
             item: None,
             done: 0,
             total: 0,
-        };
-        self.start_job(job, move |app| app.run_fetch(scheduled))
+        }
+    }
+
+    fn start_fetch(self: &Arc<Self>, scheduled: bool) -> bool {
+        self.start_job(Self::fetch_job(), move |app| app.run_fetch(scheduled))
     }
 
     fn run_fetch(&self, scheduled: bool) {
@@ -435,15 +640,24 @@ impl App {
         let mut found: Vec<Candidate> = Vec::new();
         for s in sources.iter_mut() {
             s.checked_at = Some(now());
-            match fetch::candidates(s) {
+            match fetch::candidates(s, &*self.net) {
                 Ok(list) => {
                     s.error = None;
+                    if let Some(last) = list.iter().filter_map(|c| c.published).max() {
+                        s.last_post_at = Some(
+                            last.min(Utc::now())
+                                .to_rfc3339_opts(SecondsFormat::Secs, true),
+                        );
+                    }
                     found.extend(list);
                 }
                 Err(e) => s.error = Some(clip(&e, 200)),
             }
         }
-        let _ = store.save_sources(&sources);
+        {
+            let _guard = lock(&self.sources);
+            let _ = store.save_sources(&merge_checked(store.sources(), &sources));
+        }
         let seen: HashSet<String> = store
             .seen()
             .into_iter()
@@ -507,7 +721,7 @@ impl App {
             }) {
                 Some(t) => t,
                 None => {
-                    let page = fetch::get(&item.url).map_err(|e| {
+                    let page = (self.net)(&item.url).map_err(|e| {
                         eprintln!("fetch {}: {e}", item.url);
                         "error.fetch".to_string()
                     })?;
@@ -760,6 +974,60 @@ impl App {
     }
 }
 
+/// The blog list for the screen: each blog with whether it has had no new post for over 180 days.
+fn sources_view(sources: &[Source], now: DateTime<Utc>) -> Vec<Value> {
+    sources
+        .iter()
+        .map(|s| {
+            let mut v = json!(s);
+            v["dormant"] = json!(discover::resting(s.last_post_at.as_deref(), now));
+            v
+        })
+        .collect()
+}
+
+/// Blogs for the chosen picks in their order, leaving out those already followed or chosen twice.
+fn picked_sources(chosen: &[&Pick], following: &[Source]) -> Vec<Source> {
+    let mut out: Vec<Source> = Vec::new();
+    for p in chosen {
+        let known: Vec<Source> = following.iter().chain(&out).cloned().collect();
+        if discover::followed(p, &known) {
+            continue;
+        }
+        out.push(Source {
+            id: url_id(&p.url),
+            url: p.url.clone(),
+            kind: "blog".into(),
+            feed_url: Some(p.feed_url.clone()),
+            title: if p.title.is_empty() {
+                p.name.clone()
+            } else {
+                p.title.clone()
+            },
+            added_at: now(),
+            checked_at: None,
+            error: None,
+            last_post_at: p.last_post_at.clone(),
+        });
+    }
+    out
+}
+
+/// The list as it is now, with what a fetch learned about the blogs it read. Blogs added or removed while it ran stay so.
+fn merge_checked(current: Vec<Source>, checked: &[Source]) -> Vec<Source> {
+    current
+        .into_iter()
+        .map(|mut s| {
+            if let Some(c) = checked.iter().find(|c| c.id == s.id) {
+                s.checked_at = c.checked_at.clone();
+                s.error = c.error.clone();
+                s.last_post_at = c.last_post_at.clone();
+            }
+            s
+        })
+        .collect()
+}
+
 fn response(id: Value, result: Rpc) -> Value {
     match result {
         Ok(result) => json!({ "jsonrpc": "2.0", "id": id, "result": result }),
@@ -810,5 +1078,352 @@ mod tests {
         assert!(html.contains(r#"<a href="https://a.dev">ok</a>"#));
         assert!(!html.contains("javascript:") && !html.contains("<img"));
         assert_eq!(yaml("a \"b\"\n"), r#""a \"b\" ""#);
+    }
+
+    fn temp() -> PathBuf {
+        let tag = format!("{:?}{:?}", Instant::now(), thread::current().id());
+        let dir = std::env::temp_dir().join(format!("daily-article-app-{}", url_id(&tag)));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// An app on its own data folder, offline, with a model that does not answer.
+    fn app_in(dir: &Path) -> Arc<App> {
+        let mut app = App::new();
+        app.net = Arc::new(|url: &str| Err(format!("{url}: offline")));
+        app.probe = app.net.clone();
+        app.ai = Some(Arc::new(|_| Err("no model".into())));
+        let app = Arc::new(app);
+        app.activate(&json!({ "data_dir": dir, "dir": dir, "config": { "max_shorts": 10 } }))
+            .unwrap();
+        app
+    }
+
+    fn pick(n: usize) -> Pick {
+        let feed = format!("https://b{n}.dev/feed");
+        Pick {
+            id: url_id(&feed),
+            name: format!("B{n}"),
+            url: format!("https://b{n}.dev/"),
+            title: format!("Blog {n}"),
+            last_post_at: Some(now()),
+            per_day: Some(0.5),
+            posts: 3,
+            feed_url: feed,
+            ..Default::default()
+        }
+    }
+
+    /// A finished search with `n` picks in kv; returns their ids.
+    fn searched(app: &App, n: usize) -> Vec<String> {
+        let d = Discovery {
+            interest: "agents".into(),
+            picks: (0..n).map(pick).collect(),
+            ..Default::default()
+        };
+        app.store().put("discover", &d).unwrap();
+        d.picks.iter().map(|p| p.id.clone()).collect()
+    }
+
+    fn wait(what: &str, done: impl Fn() -> bool) {
+        let end = Instant::now() + Duration::from_secs(20);
+        while !done() {
+            assert!(Instant::now() < end, "timed out: {what}");
+            thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn kind(app: &App) -> Option<String> {
+        lock(&app.job).as_ref().map(|j| j.kind.clone())
+    }
+
+    /// Pairwise over the job that runs · whether a search runs · what the person does · how many picks or blogs
+    /// (scripts/pairwise.mjs of the developer role).
+    #[test]
+    fn overlapping_jobs() {
+        let rows = [
+            ("none", false, "discover", 0),
+            ("none", true, "add_sources", 1),
+            ("fetch", false, "add_sources", 3),
+            ("fetch", true, "fetch_now", 0),
+            ("export", false, "add_sources", 0),
+            ("export", true, "discover", 3),
+            ("none", false, "fetch_now", 1),
+            ("fetch", false, "discover", 1),
+            ("export", false, "fetch_now", 1),
+            ("none", false, "fetch_now", 3),
+        ];
+        for (job, hunting, action, n) in rows {
+            let case = format!("{job} {hunting} {action} {n}");
+            let dir = temp();
+            let app = app_in(&dir);
+            let ids = searched(&app, 3);
+            if action == "fetch_now" {
+                let picks: Vec<Pick> = (0..n).map(pick).collect();
+                let chosen: Vec<&Pick> = picks.iter().collect();
+                app.store()
+                    .save_sources(&picked_sources(&chosen, &[]))
+                    .unwrap();
+            }
+            if job != "none" {
+                *lock(&app.job) = Some(Job {
+                    kind: job.into(),
+                    item: None,
+                    done: 0,
+                    total: 0,
+                });
+            }
+            if hunting {
+                *lock(&app.hunt) = Some(Hunt {
+                    stage: "verify",
+                    done: 1,
+                    total: 5,
+                });
+            }
+            let fetched = || app.store().sources().iter().all(|s| s.checked_at.is_some());
+            match action {
+                "discover" => {
+                    let r = app.call("discover", &json!({ "interest": "AI agents" }));
+                    if hunting {
+                        assert_eq!(
+                            r.unwrap_err().1,
+                            "error.busy",
+                            "{case}: one search at a time"
+                        );
+                    } else {
+                        assert_eq!(
+                            r.unwrap()["started"],
+                            true,
+                            "{case}: a search runs whatever job runs"
+                        );
+                        wait("search", || lock(&app.hunt).is_none());
+                        let d: Option<Discovery> = app.store().get("discover");
+                        assert_eq!(
+                            d.unwrap().error.as_deref(),
+                            Some("error.discover_model"),
+                            "{case}"
+                        );
+                        assert_eq!(
+                            app.store().get::<String>("discover_interest"),
+                            "AI agents",
+                            "{case}"
+                        );
+                    }
+                    assert_eq!(
+                        kind(&app),
+                        (job != "none").then(|| job.to_string()),
+                        "{case}: the job is untouched"
+                    );
+                }
+                "add_sources" => {
+                    let r = app.call("add_sources", &json!({ "ids": ids[..n] }));
+                    if n == 0 {
+                        assert_eq!(r.unwrap_err().1, "error.none_picked", "{case}");
+                        assert!(!app.fetch_after.load(Ordering::SeqCst), "{case}");
+                    } else {
+                        let r = r.unwrap();
+                        assert_eq!(r["added"], n, "{case}");
+                        assert_eq!(app.store().sources().len(), n, "{case}");
+                        if job == "none" {
+                            assert_eq!(r["fetch"], "started", "{case}");
+                        } else {
+                            assert_eq!(r["fetch"], "queued", "{case}");
+                            assert!(!fetched(), "{case}: nothing is fetched while the job runs");
+                            app.job_done();
+                        }
+                        wait("fetch", fetched);
+                        assert!(!app.fetch_after.load(Ordering::SeqCst), "{case}: one fetch");
+                    }
+                }
+                _ => {
+                    let r = app.call("fetch_now", &json!({})).unwrap();
+                    assert_eq!(r["started"], job == "none", "{case}");
+                    if job == "none" {
+                        wait("fetch", fetched);
+                    } else {
+                        assert!(
+                            !app.fetch_after.load(Ordering::SeqCst),
+                            "{case}: fetch now does not wait"
+                        );
+                    }
+                }
+            }
+            if job != "none" && kind(&app).as_deref() == Some(job) {
+                *lock(&app.job) = None;
+            }
+            if hunting {
+                *lock(&app.hunt) = None;
+            }
+            wait("idle", || {
+                lock(&app.job).is_none() && lock(&app.hunt).is_none()
+            });
+            let _ = fs::remove_dir_all(&dir);
+        }
+    }
+
+    #[test]
+    fn picks_are_added_once_and_the_screen_hides_them() {
+        let dir = temp();
+        let app = app_in(&dir);
+        let ids = searched(&app, 3);
+        *lock(&app.job) = Some(Job {
+            kind: "export".into(),
+            item: None,
+            done: 0,
+            total: 0,
+        });
+        let r = app
+            .call("add_sources", &json!({ "ids": [ids[0], ids[2], ids[2]] }))
+            .unwrap();
+        assert_eq!(
+            (r["added"].as_u64(), r["fetch"].as_str()),
+            (Some(2), Some("queued"))
+        );
+        let again = app
+            .call("add_sources", &json!({ "ids": [ids[0], ids[2]] }))
+            .unwrap();
+        assert_eq!(
+            (again["added"].as_u64(), again["fetch"].as_str()),
+            (Some(0), Some("none")),
+            "adding twice adds nothing"
+        );
+        let titles: Vec<String> = app.store().sources().into_iter().map(|s| s.title).collect();
+        assert_eq!(titles, ["Blog 0", "Blog 2"]);
+        let source = &app.store().sources()[0];
+        assert_eq!(
+            (source.kind.as_str(), source.feed_url.as_deref()),
+            ("blog", Some("https://b0.dev/feed"))
+        );
+        assert_eq!(
+            source.last_post_at,
+            pick(0).last_post_at,
+            "the date seen by the search is kept"
+        );
+        assert_eq!(
+            app.call("add_sources", &json!({ "ids": ["0123456789abcdef"] }))
+                .unwrap_err()
+                .1,
+            "error.discover_gone"
+        );
+        assert_eq!(
+            app.call("discover", &json!({ "interest": "  " }))
+                .unwrap_err()
+                .1,
+            "error.no_interest"
+        );
+
+        let store = app.store();
+        let view = app.discover_view(&store, &store.sources(), Utc::now());
+        let left: Vec<&str> = view["result"]["picks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["title"].as_str().unwrap())
+            .collect();
+        assert_eq!(left, ["Blog 1"], "followed blogs are not candidates");
+        assert_eq!(
+            (
+                view["result"]["picks"][0]["checked"].as_bool(),
+                view["max_shorts"].as_i64()
+            ),
+            (Some(true), Some(10))
+        );
+        *lock(&app.job) = None;
+        app.fetch_after.store(false, Ordering::SeqCst);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_fetch_keeps_the_newest_post_date_and_the_list_changed_meanwhile() {
+        let dir = temp();
+        let mut app = App::new();
+        let feed = r#"<?xml version="1.0"?><rss version="2.0"><channel><title>Q</title><link>https://q.dev/</link>
+            <item><title>Old</title><link>https://q.dev/old</link><pubDate>Mon, 01 Jun 2026 00:00:00 GMT</pubDate></item>
+            <item><title>Older</title><link>https://q.dev/older</link><pubDate>Fri, 01 May 2026 00:00:00 GMT</pubDate></item></channel></rss>"#;
+        app.net = Arc::new(crate::fetch::tests::web(&[(
+            "https://q.dev/feed",
+            "application/rss+xml",
+            feed,
+        )]));
+        let app = Arc::new(app);
+        app.activate(&json!({ "data_dir": dir, "dir": dir, "config": {} }))
+            .unwrap();
+        let mut q = picked_sources(
+            &[&Pick {
+                feed_url: "https://q.dev/feed".into(),
+                url: "https://q.dev/".into(),
+                title: "Q".into(),
+                ..Default::default()
+            }],
+            &[],
+        );
+        q[0].last_post_at = None;
+        app.store().save_sources(&q).unwrap();
+        app.store()
+            .mark_seen(["https://q.dev/old", "https://q.dev/older"].map(url_id))
+            .unwrap();
+        app.run_fetch(false);
+        let s = &app.store().sources()[0];
+        assert_eq!(s.last_post_at.as_deref(), Some("2026-06-01T00:00:00Z"));
+        assert!(s.checked_at.is_some() && s.error.is_none());
+        let now = parse("2026-12-23T00:00:00Z");
+        assert_eq!(
+            sources_view(&app.store().sources(), now)[0]["dormant"],
+            true,
+            "over 180 days"
+        );
+        assert_eq!(
+            sources_view(&app.store().sources(), parse("2026-07-01T00:00:00Z"))[0]["dormant"],
+            false
+        );
+
+        // What a fetch read is merged into the list as it is now.
+        let mut read = app.store().sources();
+        read[0].error = Some("timeout".into());
+        let added = picked_sources(&[&pick(7)], &[]);
+        let current: Vec<Source> = app
+            .store()
+            .sources()
+            .into_iter()
+            .chain(added.clone())
+            .collect();
+        let merged = merge_checked(current.clone(), &read);
+        assert_eq!(merged.len(), 2, "a blog added meanwhile stays");
+        assert_eq!(merged[0].error.as_deref(), Some("timeout"));
+        assert_eq!(
+            merge_checked(merged.clone(), &read),
+            merged,
+            "merging twice changes nothing"
+        );
+        assert!(
+            merge_checked(added.clone(), &read)
+                .iter()
+                .all(|s| s.error.is_none()),
+            "a blog removed meanwhile does not come back"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn parse(s: &str) -> DateTime<Utc> {
+        crate::store::parse_time(s).unwrap()
+    }
+
+    #[test]
+    fn property_sources_survive_kv_whatever_version_wrote_them() {
+        let old = r#"{"id":"a","url":"https://a.dev","kind":"blog","feed_url":null,"title":"A","added_at":"2026-12-01T00:00:00Z","checked_at":null,"error":null}"#;
+        let s: Source = serde_json::from_str(old).unwrap();
+        assert_eq!(s.last_post_at, None, "0.2.x rows read");
+        for p in (0..20).map(pick) {
+            let src = picked_sources(&[&p], &[]).remove(0);
+            let back: Source = serde_json::from_str(&serde_json::to_string(&src).unwrap()).unwrap();
+            assert_eq!(
+                serde_json::to_value(&back).unwrap(),
+                serde_json::to_value(&src).unwrap()
+            );
+            assert!(
+                picked_sources(&[&p], std::slice::from_ref(&src)).is_empty(),
+                "a picked blog is never picked again"
+            );
+        }
     }
 }

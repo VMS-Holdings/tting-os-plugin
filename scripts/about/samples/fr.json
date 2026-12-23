@@ -112,7 +112,31 @@
  },
  "daily_article": {
   "team": "Journal d’une petite équipe",
-  "kitchen": "Carnet d’essais en cuisine"
+  "kitchen": "Carnet d’essais en cuisine",
+  "interest": "Le travail en petite équipe, les expériences en cuisine et la fermentation",
+  "picks": [
+   {
+    "name": "Comptes Rendus Lents",
+    "reason": "Une petite équipe raconte chaque semaine comment elle a réduit ses réunions."
+   },
+   {
+    "name": "Notes d’Équipe",
+    "title": "Notes d’Équipe (copie)",
+    "reason": "Un flux qui reprend des articles d’un autre site sur la vie d’équipe."
+   },
+   {
+    "name": "Recettes Express",
+    "reason": "Des dizaines de recettes publiées chaque jour."
+   },
+   {
+    "name": "Boulangerie du Week-end",
+    "reason": "Parlait d’essais de pâte, mais ne publie plus depuis longtemps."
+   }
+  ],
+  "dropped": [
+   "Société Sans Réunion",
+   "Science en Cuisine"
+  ]
  },
  "stock_quant_investing": {
   "publisher": "Actu Exemple",

@@ -55,7 +55,39 @@
     "saved_to": "Guardado en {path}",
     "video_to": "Video guardado en {path}",
     "no_voice": "edge-tts no está instalado, así que los shorts no tienen narración. Instálalo con: {command}",
-    "no_ffmpeg": "ffmpeg no está instalado, así que no se pueden guardar videos. Descárgalo en {url}"
+    "no_ffmpeg": "ffmpeg no está instalado, así que no se pueden guardar videos. Descárgalo en {url}",
+    "discover_title": "Buscar blogs por intereses",
+    "discover_desc": "Escribe los temas que quieres seguir. Se abre cada dirección sugerida y solo se muestran los feeds que responden. No se añade nada hasta que lo elijas.",
+    "interest_placeholder": "p. ej.: desarrollo de agentes de IA, tendencias y artículos recientes",
+    "discover": "Buscar",
+    "rediscover": "Buscar más",
+    "close": "Cerrar",
+    "discover_suggest": "Pensando en blogs que encajen con tus intereses…",
+    "discover_verify": "Abriendo cada dirección {done}/{total}",
+    "discover_rank": "Ordenando los feeds que respondieron…",
+    "discover_found": "{count, plural, one {# feed respondió. Elige los que quieras seguir.} many {# feeds respondieron. Elige los que quieras seguir.} other {# feeds respondieron. Elige los que quieras seguir.}}",
+    "discover_dropped": "{count, plural, one {# sugerencia descartada} many {# sugerencias descartadas} other {# sugerencias descartadas}}",
+    "no_candidates": "Ningún feed nuevo respondió. Prueba con otras palabras.",
+    "add_picks": "{count, plural, one {Añadir # elegido} many {Añadir # elegidos} other {Añadir # elegidos}}",
+    "added": "{count, plural, one {Se añadió # blog.} many {Se añadieron # blogs.} other {Se añadieron # blogs.}}",
+    "fetch_started": "Ya se están trayendo sus entradas nuevas.",
+    "fetch_later": "Sus entradas nuevas se traerán cuando termine el trabajo actual.",
+    "last_post": "Última entrada: {date}",
+    "no_dates": "Sin fechas de entrada",
+    "per_day": "{count, plural, one {# entrada al día} many {# entradas al día} other {# entradas al día}}",
+    "per_week": "{count, plural, one {# entrada a la semana} many {# entradas a la semana} other {# entradas a la semana}}",
+    "rarely": "Menos de una por semana",
+    "flag_mirror": "Copia no oficial",
+    "flag_busy": "Muchas entradas",
+    "flag_dormant": "Inactivo",
+    "why_busy": "Sin marcar: publica más entradas al día que shorts por búsqueda ({max}).",
+    "why_dormant": "Sin marcar: no hay entradas nuevas desde hace más de 180 días.",
+    "why_no_dates": "Sin marcar: el feed no da fechas de entrada.",
+    "drop_no_feed": "sin feed",
+    "drop_unreachable": "no se abrió",
+    "drop_empty": "el feed no tiene entradas",
+    "drop_duplicate": "mismo feed que otra sugerencia",
+    "drop_followed": "ya lo sigues"
   },
   "error": {
     "invalid_url": "Escribe una dirección que empiece por http:// o https://.",
@@ -67,12 +99,19 @@
     "no_vault": "No se encontró el vault de los ajustes del plugin.",
     "no_ffmpeg": "ffmpeg no está instalado.",
     "busy": "Espera a que termine el trabajo actual.",
-    "interrupted": "Se detuvo al cerrar la aplicación. Créalo de nuevo."
+    "interrupted": "Se detuvo al cerrar la aplicación. Créalo de nuevo.",
+    "discover_model": "El modelo no pudo sugerir blogs. Inténtalo de nuevo.",
+    "discover_rank": "No se pudieron escribir los motivos, así que los feeds van en el orden en que se encontraron.",
+    "no_interest": "Escribe primero tus intereses.",
+    "none_picked": "Elige al menos un feed.",
+    "discover_gone": "Ese resultado ya no está. Busca de nuevo."
   },
   "notice": {
     "fetched": "{count, plural, one {# short nuevo listo} many {# shorts nuevos listos} other {# shorts nuevos listos}}",
     "exported": "Video guardado: {title}",
-    "export_failed": "No se pudo guardar el video."
+    "export_failed": "No se pudo guardar el video.",
+    "discovered": "{count, plural, one {# blog para elegir} many {# blogs para elegir} other {# blogs para elegir}}",
+    "discover_none": "No se encontró ningún blog para sugerir."
   },
   "vault": {
     "script": "Guion del short"

@@ -56,9 +56,8 @@ export function freshData(id, lang) {
   mkdirSync(dataDir(id, lang), { recursive: true })
 }
 
-export async function start(id, lang, { config = {} } = {}) {
-  const dir = bundle(id)
-  const data = dataDir(id, lang)
+/** `dir` (an unpacked bundle), `data` and `host` (methods that answer instead of the defaults) let tests run a local build on fakes. */
+export async function start(id, lang, { config = {}, dir = bundle(id), data = dataDir(id, lang), host: answers = {} } = {}) {
   const vault = join(CACHE, 'vault', lang)
   mkdirSync(data, { recursive: true })
   mkdirSync(vault, { recursive: true })
@@ -76,6 +75,7 @@ export async function start(id, lang, { config = {} } = {}) {
     'host.call': async ({ method }) => ({ result: method === 'app.capture' ? { ref: `task:T-${200 + ++seq}` } : null }),
     'host.model_json': askModel,
     'host.run': ({ cmd, args = [], timeout_ms: timeout = 60000 }) => new Promise((resolve) => execFile(cmd, args, { timeout, cwd: data }, (e, stdout, stderr) => resolve({ result: { code: e ? 1 : 0, stdout, stderr } }))),
+    ...answers,
   }
   createInterface({ input: child.stdout }).on('line', async (line) => {
     const m = JSON.parse(line)

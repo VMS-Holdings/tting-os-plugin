@@ -36,9 +36,14 @@
   ],
   "steps": [
     {
-      "image": "step-add",
-      "title": "$t:steps.add.title",
-      "body": "$t:steps.add.body"
+      "image": "step-find",
+      "title": "$t:steps.find.title",
+      "body": "$t:steps.find.body"
+    },
+    {
+      "image": "step-pick",
+      "title": "$t:steps.pick.title",
+      "body": "$t:steps.pick.body"
     },
     {
       "image": "step-list",
@@ -54,6 +59,10 @@
   "flow": {
     "from": [
       {
+        "title": "$t:flow.from.interest.title",
+        "body": "$t:flow.from.interest.body"
+      },
+      {
         "title": "$t:flow.from.blog.title",
         "body": "$t:flow.from.blog.body"
       },
@@ -62,6 +71,10 @@
       }
     ],
     "work": [
+      {
+        "title": "$t:flow.work.find.title",
+        "ai": true
+      },
       {
         "title": "$t:flow.work.check.title"
       },

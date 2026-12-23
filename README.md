@@ -70,6 +70,7 @@ A page can change without a new version of the plugin.
 npm test                         # script tests
 npm run check                    # manifest checks and i18n gate for every plugin
 npm run gate -- <id>             # i18n gate for one plugin
+node --test plugins/daily_article/e2e/*.e2e.mjs   # daily_article's screen in WebKit on made-up blogs; needs a debug build in target/ and TTM_APP
 npm run package -- hello --platform macos-arm64   # plugins with build.mjs need their toolchain (hello: Rust)
 npm run registry:dry-run         # needs gh signed in; writes dist/registry/registry.json without publishing
 ```

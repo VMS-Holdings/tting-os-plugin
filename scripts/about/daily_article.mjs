@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
@@ -7,6 +8,34 @@ import { frameRow, scrollTo, take } from './shots.mjs'
 
 const POSTS = readJson(join(ROOT, 'scripts/about/samples/posts.json'))
 const HOST = { team: 'team-journal.example', kitchen: 'kitchen-notes.example' }
+const DAY = 864e5
+/** The last "find blogs by interest" the pictures show: made-up feeds, one of each kind the check tells apart
+ * (a fit, a copy served from another site, one that posts far more a day than shorts are made, one quiet for over a year).
+ * Names and reasons come from samples/<lang>.json in the same order. */
+const FOUND = [
+  { site: 'slow-minutes.example', days: 2, per_day: 0.6, posts: 30 },
+  { site: 'team-ops.example', feed: 'https://copy-feeds.example/team-ops.xml', days: 3, per_day: 0.4, posts: 20, mirror: true },
+  { site: 'recipe-wire.example', days: 0.1, per_day: 42, posts: 50 },
+  { site: 'weekend-bakery.example', days: 400, per_day: 0.03, posts: 12 },
+]
+const LEFT_OUT = [{ site: 'no-meeting.example', why: 'no_feed' }, { site: 'kitchen-science.example', why: 'unreachable' }]
+/** store::url_id: the first 8 bytes of the address's SHA-256, without the fragment and the last slashes. */
+const urlId = (url) => createHash('sha256').update(url.trim().split('#')[0].replace(/\/+$/, '')).digest('hex').slice(0, 16)
+const iso = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z')
+
+/** kv `discover` as the plugin saves it after a search. */
+function discovery(s, lang, now = Date.now()) {
+  return {
+    interest: s.interest, lang, finished_at: iso(now - 36e5), suggested: FOUND.length + LEFT_OUT.length,
+    picks: FOUND.map((x, i) => {
+      const feed_url = x.feed ?? `https://${x.site}/feed`
+      const { name, title = name, reason } = s.picks[i]
+      return { id: urlId(feed_url), name, url: `https://${x.site}/`, feed_url, title, site: x.site, last_post_at: iso(now - x.days * DAY), per_day: x.per_day, posts: x.posts, recent: [], mirror: !!x.mirror, reason }
+    }),
+    dropped: LEFT_OUT.map((x, i) => ({ name: s.dropped[i], url: `https://${x.site}/`, why: x.why })),
+    warning: null, error: null,
+  }
+}
 
 /** A sample blog with a feed, for as long as the plugin reads it. */
 async function blog(title, posts) {
@@ -35,7 +64,7 @@ export async function seed(p, s) {
       await until(async () => !(await p.call('overview')).job, 'article again')
     }
   }
-  const { items } = await p.call('overview')
+  const { items, lang } = await p.call('overview')
   if (items.length !== 6 || items.some((i) => i.status !== 'ready')) throw new Error(`articles: ${items.map((i) => i.status)}`)
   for (const b of Object.values(blogs)) b.stop()
   return async () => {
@@ -45,6 +74,9 @@ export async function seed(p, s) {
       for (const [k, b] of Object.entries(blogs)) if (text.includes(b.base)) text = text.replaceAll(b.base, `https://${HOST[k]}`).replaceAll('127.0.0.1', HOST[k])
       db.prepare(`UPDATE ${table} SET data = ? WHERE id = ?`).run(text, row.id)
     }
+    const put = db.prepare('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value')
+    put.run('discover_interest', JSON.stringify(s.interest))
+    put.run('discover', JSON.stringify(discovery(s, lang)))
     db.close()
   }
 }
@@ -63,7 +95,8 @@ export async function shoot(b, p, s, lang, out) {
     { name: 'video', w: 1100, h: 688, go: async (f, page) => { await card(f, page, ship); await scene(f, page, 2) } },
     { name: 'good-read', w: 1100, h: 900, go: (f, page) => card(f, page, coffee), clip: async (f) => { const r = await f.locator('#d-title').boundingBox(); return { x: r.x - 20, y: r.y - 16, width: 620, height: 388 } } },
     { name: 'good-auto', w: 660, h: 700, clip: async (f) => { const r = await f.locator('#list').boundingBox(); return { x: 0, y: r.y, width: 660, height: 412 } } },
-    { name: 'step-add', w: 900, h: 562, go: (f) => f.locator('#url').fill(`https://${HOST.kitchen}/feed`) },
+    { name: 'step-find', w: 900, h: 562, go: async (f) => { await f.locator('#rediscover').click(); await f.locator('#picks').evaluate((e) => { e.hidden = true }) } },
+    { name: 'step-pick', w: 1120, h: 700, go: async (f) => { await f.locator('#rediscover').click(); await f.locator('#pick-list > li').first().waitFor(); await scrollTo(f.locator('#picks'), 24) } },
     { name: 'step-list', w: 900, h: 562, go: grid },
     { name: 'step-save', w: 1000, h: 625, go: (f, page) => card(f, page, coffee) },
     ...frames('scene-a', ship).slice(0, 5), ...frames('scene-b', coffee).slice(0, 5),

@@ -55,7 +55,39 @@
     "saved_to": "已保存到 {path}",
     "video_to": "视频已保存到 {path}",
     "no_voice": "未安装 edge-tts，短视频没有旁白。安装命令：{command}",
-    "no_ffmpeg": "未安装 ffmpeg，无法保存视频。下载地址：{url}"
+    "no_ffmpeg": "未安装 ffmpeg，无法保存视频。下载地址：{url}",
+    "discover_title": "按兴趣查找博客",
+    "discover_desc": "写下你想关注的主题。会逐个打开想到的地址，只显示能打开订阅源的。在你挑选之前不会添加任何内容。",
+    "interest_placeholder": "例如：AI 智能体开发、趋势和最新论文",
+    "discover": "查找",
+    "rediscover": "再找一些",
+    "close": "关闭",
+    "discover_suggest": "正在想符合你兴趣的博客…",
+    "discover_verify": "正在逐个打开地址 {done}/{total}",
+    "discover_rank": "正在整理能打开的订阅源…",
+    "discover_found": "{count, plural, other {有 # 个订阅源能打开，请选择要关注的。}}",
+    "discover_dropped": "{count, plural, other {未采用的建议 # 个}}",
+    "no_candidates": "没有新的能打开的订阅源。换个说法试试。",
+    "add_picks": "{count, plural, other {添加选中的 # 个}}",
+    "added": "{count, plural, other {已添加 # 个博客。}}",
+    "fetch_started": "现在开始获取新文章。",
+    "fetch_later": "当前任务完成后获取新文章。",
+    "last_post": "最新文章 {date}",
+    "no_dates": "没有文章日期",
+    "per_day": "{count, plural, other {每天 # 篇}}",
+    "per_week": "{count, plural, other {每周 # 篇}}",
+    "rarely": "每周不到 1 篇",
+    "flag_mirror": "非官方镜像",
+    "flag_busy": "文章很多",
+    "flag_dormant": "久未更新",
+    "why_busy": "每天的文章数多于每次生成的短视频数（{max}），所以没有勾选。",
+    "why_dormant": "超过 180 天没有新文章，所以没有勾选。",
+    "why_no_dates": "订阅源没有文章日期，所以没有勾选。",
+    "drop_no_feed": "没有订阅源",
+    "drop_unreachable": "打不开",
+    "drop_empty": "订阅源里没有文章",
+    "drop_duplicate": "与其他建议是同一个订阅源",
+    "drop_followed": "已关注的博客"
   },
   "error": {
     "invalid_url": "请输入以 http:// 或 https:// 开头的地址。",
@@ -67,12 +99,19 @@
     "no_vault": "找不到插件设置中的 vault。",
     "no_ffmpeg": "未安装 ffmpeg。",
     "busy": "请等待当前任务完成。",
-    "interrupted": "应用关闭时中断了，请重新制作。"
+    "interrupted": "应用关闭时中断了，请重新制作。",
+    "discover_model": "模型未能想出博客，请重试。",
+    "discover_rank": "未能写出理由，按找到的顺序显示。",
+    "no_interest": "请先写下你的兴趣。",
+    "none_picked": "请至少选择一个订阅源。",
+    "discover_gone": "这次的查找结果已不在，请重新查找。"
   },
   "notice": {
     "fetched": "{count, plural, other {# 个新短视频已完成}}",
     "exported": "视频已保存：{title}",
-    "export_failed": "无法保存视频。"
+    "export_failed": "无法保存视频。",
+    "discovered": "{count, plural, other {找到 # 个可选的博客}}",
+    "discover_none": "没有找到可推荐的博客。"
   },
   "vault": {
     "script": "短视频脚本"

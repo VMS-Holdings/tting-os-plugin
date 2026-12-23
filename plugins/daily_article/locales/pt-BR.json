@@ -55,7 +55,39 @@
     "saved_to": "Salvo em {path}",
     "video_to": "Vídeo salvo em {path}",
     "no_voice": "O edge-tts não está instalado, então os vídeos não têm narração. Instale com: {command}",
-    "no_ffmpeg": "O ffmpeg não está instalado, então não é possível salvar vídeos. Baixe em {url}"
+    "no_ffmpeg": "O ffmpeg não está instalado, então não é possível salvar vídeos. Baixe em {url}",
+    "discover_title": "Encontrar blogs pelos seus interesses",
+    "discover_desc": "Escreva os temas que você quer seguir. Cada endereço sugerido é aberto, e só aparecem os feeds que respondem. Nada é adicionado sem a sua escolha.",
+    "interest_placeholder": "ex.: desenvolvimento de agentes de IA, tendências e artigos recentes",
+    "discover": "Procurar",
+    "rediscover": "Procurar mais",
+    "close": "Fechar",
+    "discover_suggest": "Pensando em blogs que combinam com seus interesses…",
+    "discover_verify": "Abrindo cada endereço {done}/{total}",
+    "discover_rank": "Organizando os feeds que responderam…",
+    "discover_found": "{count, plural, one {# feed respondeu. Escolha os que quer seguir.} many {# feeds responderam. Escolha os que quer seguir.} other {# feeds responderam. Escolha os que quer seguir.}}",
+    "discover_dropped": "{count, plural, one {# sugestão descartada} many {# sugestões descartadas} other {# sugestões descartadas}}",
+    "no_candidates": "Nenhum feed novo respondeu. Tente outras palavras.",
+    "add_picks": "{count, plural, one {Adicionar # escolhido} many {Adicionar # escolhidos} other {Adicionar # escolhidos}}",
+    "added": "{count, plural, one {# blog adicionado.} many {# blogs adicionados.} other {# blogs adicionados.}}",
+    "fetch_started": "Os posts novos deles estão sendo buscados agora.",
+    "fetch_later": "Os posts novos deles serão buscados quando o trabalho atual terminar.",
+    "last_post": "Último post: {date}",
+    "no_dates": "Sem datas de post",
+    "per_day": "{count, plural, one {# post por dia} many {# posts por dia} other {# posts por dia}}",
+    "per_week": "{count, plural, one {# post por semana} many {# posts por semana} other {# posts por semana}}",
+    "rarely": "Menos de um por semana",
+    "flag_mirror": "Cópia não oficial",
+    "flag_busy": "Muitos posts",
+    "flag_dormant": "Parado",
+    "why_busy": "Desmarcado: publica mais posts por dia que vídeos por busca ({max}).",
+    "why_dormant": "Desmarcado: nenhum post novo há mais de 180 dias.",
+    "why_no_dates": "Desmarcado: o feed não informa datas de post.",
+    "drop_no_feed": "sem feed",
+    "drop_unreachable": "não abriu",
+    "drop_empty": "feed sem posts",
+    "drop_duplicate": "mesmo feed de outra sugestão",
+    "drop_followed": "já seguido"
   },
   "error": {
     "invalid_url": "Digite um endereço que comece com http:// ou https://.",
@@ -67,12 +99,19 @@
     "no_vault": "O vault das configurações do plugin não foi encontrado.",
     "no_ffmpeg": "O ffmpeg não está instalado.",
     "busy": "Aguarde o trabalho atual terminar.",
-    "interrupted": "Parou quando o aplicativo fechou. Crie de novo."
+    "interrupted": "Parou quando o aplicativo fechou. Crie de novo.",
+    "discover_model": "O modelo não conseguiu sugerir blogs. Tente de novo.",
+    "discover_rank": "Não foi possível escrever os motivos, então os feeds estão na ordem em que foram encontrados.",
+    "no_interest": "Escreva seus interesses primeiro.",
+    "none_picked": "Escolha pelo menos um feed.",
+    "discover_gone": "Esse resultado não existe mais. Procure de novo."
   },
   "notice": {
     "fetched": "{count, plural, one {# vídeo novo está pronto} many {# vídeos novos estão prontos} other {# vídeos novos estão prontos}}",
     "exported": "Vídeo salvo: {title}",
-    "export_failed": "Não foi possível salvar o vídeo."
+    "export_failed": "Não foi possível salvar o vídeo.",
+    "discovered": "{count, plural, one {# blog para escolher} many {# blogs para escolher} other {# blogs para escolher}}",
+    "discover_none": "Nenhum blog para sugerir foi encontrado."
   },
   "vault": {
     "script": "Roteiro do vídeo"

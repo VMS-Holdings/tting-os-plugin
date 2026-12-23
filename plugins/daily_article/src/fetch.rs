@@ -14,11 +14,15 @@ const SKIP_ANCESTORS: [&str; 7] = [
     "nav", "aside", "footer", "header", "form", "script", "style",
 ];
 
+#[derive(Clone, Debug)]
 pub struct Page {
     pub url: String,
     pub content_type: String,
     pub body: String,
 }
+
+/// Opens one address: [`get`] or [`probe`] in the plugin, a table of made-up pages in tests.
+pub type Get<'a> = &'a (dyn Fn(&str) -> Result<Page, String> + Sync);
 
 pub struct Candidate {
     pub id: String,
@@ -29,19 +33,29 @@ pub struct Candidate {
     pub text: Option<String>,
 }
 
-fn agent() -> &'static ureq::Agent {
-    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
-    AGENT.get_or_init(|| {
+fn agent(cell: &'static OnceLock<ureq::Agent>, connect: u64, total: u64) -> &'static ureq::Agent {
+    cell.get_or_init(|| {
         ureq::AgentBuilder::new()
-            .timeout_connect(Duration::from_secs(10))
-            .timeout(Duration::from_secs(30))
+            .timeout_connect(Duration::from_secs(connect))
+            .timeout(Duration::from_secs(total))
             .user_agent("Mozilla/5.0 (compatible; tting-task-manager daily_article; +https://github.com/VMS-Holdings/tting-task-manager-plugin)")
             .build()
     })
 }
 
 pub fn get(url: &str) -> Result<Page, String> {
-    let resp = agent().get(url).call().map_err(|e| format!("{url}: {e}"))?;
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    read(agent(&AGENT, 10, 30), url)
+}
+
+/// [`get`] with a shorter wait, for checking many suggested addresses at once.
+pub fn probe(url: &str) -> Result<Page, String> {
+    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+    read(agent(&AGENT, 8, 15), url)
+}
+
+fn read(agent: &ureq::Agent, url: &str) -> Result<Page, String> {
+    let resp = agent.get(url).call().map_err(|e| format!("{url}: {e}"))?;
     let final_url = resp.get_url().to_string();
     let content_type = resp.content_type().to_ascii_lowercase();
     let mut bytes = Vec::new();
@@ -246,23 +260,28 @@ fn source(url: &str, kind: &str, feed_url: Option<String>, title: String) -> Sou
         added_at: now(),
         checked_at: None,
         error: None,
+        last_post_at: None,
     }
 }
 
-pub fn detect(url: &str) -> Result<Source, String> {
+/// What an address leads to: a feed (the address itself, its `link rel=alternate` or one of the usual feed paths)
+/// with the feed's title, or a page (a single post, or a site without a feed) with the page's title.
+pub enum Found {
+    Feed { feed: Page, title: String },
+    Page { title: String },
+}
+
+/// Fails only when the address itself cannot be opened.
+pub fn find_feed(url: &str, get: Get) -> Result<Found, String> {
     let page = get(url)?;
     if is_feed(&page) {
-        return Ok(source(
-            url,
-            "blog",
-            Some(page.url.clone()),
-            feed_title(&page.body).unwrap_or_default(),
-        ));
+        let title = feed_title(&page.body).unwrap_or_default();
+        return Ok(Found::Feed { feed: page, title });
     }
     let doc = Html::parse_document(&page.body);
     let title = page_title(&doc);
     if single_article(&doc) {
-        return Ok(source(url, "article", None, title));
+        return Ok(Found::Page { title });
     }
     let guesses = FEED_PATHS.iter().filter_map(|p| resolve(&page.url, p));
     for candidate in feed_link(&doc, &page.url).into_iter().chain(guesses) {
@@ -270,17 +289,20 @@ pub fn detect(url: &str) -> Result<Source, String> {
             && is_feed(&f)
         {
             if is_post(url, &page, &f) {
-                return Ok(source(url, "article", None, title));
+                return Ok(Found::Page { title });
             }
-            return Ok(source(
-                url,
-                "blog",
-                Some(f.url),
-                feed_title(&f.body).unwrap_or(title),
-            ));
+            let title = feed_title(&f.body).unwrap_or(title);
+            return Ok(Found::Feed { feed: f, title });
         }
     }
-    Ok(source(url, "article", None, title))
+    Ok(Found::Page { title })
+}
+
+pub fn detect(url: &str, get: Get) -> Result<Source, String> {
+    Ok(match find_feed(url, get)? {
+        Found::Feed { feed, title } => source(url, "blog", Some(feed.url), title),
+        Found::Page { title } => source(url, "article", None, title),
+    })
 }
 
 /// A page of a blog that is one of the feed's entries, or reads like a dated post.
@@ -305,8 +327,23 @@ fn post_path(url: &str) -> bool {
     dated || last.ends_with(".html") || (segments.len() >= 2 && last.matches('-').count() >= 2)
 }
 
+/// A parsed feed: the site it says it belongs to (its own `link`) and its entries.
+pub struct Feed {
+    pub link: Option<String>,
+    pub entries: Vec<Candidate>,
+}
+
 pub fn feed_entries(body: &str, base: &str, source_id: &str) -> Result<Vec<Candidate>, String> {
+    parse_feed(body, base, source_id).map(|f| f.entries)
+}
+
+pub fn parse_feed(body: &str, base: &str, source_id: &str) -> Result<Feed, String> {
     let feed = feed_rs::parser::parse(body.as_bytes()).map_err(|e| e.to_string())?;
+    let link = feed
+        .links
+        .iter()
+        .find(|l| l.rel.as_deref().is_none_or(|r| r == "alternate"))
+        .and_then(|l| resolve(base, &l.href));
     let mut out = Vec::new();
     for entry in feed.entries {
         let link = entry
@@ -337,10 +374,10 @@ pub fn feed_entries(body: &str, base: &str, source_id: &str) -> Result<Vec<Candi
             url,
         });
     }
-    Ok(out)
+    Ok(Feed { link, entries: out })
 }
 
-pub fn candidates(source: &Source) -> Result<Vec<Candidate>, String> {
+pub fn candidates(source: &Source, get: Get) -> Result<Vec<Candidate>, String> {
     match (source.kind.as_str(), &source.feed_url) {
         ("blog", Some(feed)) => {
             let page = get(feed)?;
@@ -358,7 +395,7 @@ pub fn candidates(source: &Source) -> Result<Vec<Candidate>, String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
     const POST: &str = r#"<html><head><title>Site</title><meta property="og:title" content="Real title">
@@ -423,5 +460,105 @@ let y = 2;</pre></article><footer><p>Copyright footer text</p></footer></body></
             "https://a.dev/two"
         );
         assert!(resolve("https://a.dev/x", "javascript:alert(1)").is_none());
+    }
+
+    /// Made-up pages by address; any other address fails like a closed site.
+    pub fn web(
+        pages: &[(&str, &str, &str)],
+    ) -> impl Fn(&str) -> Result<Page, String> + Sync + use<> {
+        let pages: Vec<(String, String, String)> = pages
+            .iter()
+            .map(|(u, t, b)| (u.to_string(), t.to_string(), b.to_string()))
+            .collect();
+        move |url: &str| {
+            pages
+                .iter()
+                .find(|(u, _, _)| u == url)
+                .map(|(u, t, b)| Page {
+                    url: u.clone(),
+                    content_type: t.clone(),
+                    body: b.clone(),
+                })
+                .ok_or_else(|| format!("{url}: 404"))
+        }
+    }
+
+    const RSS: &str = r#"<?xml version="1.0"?><rss version="2.0"><channel><title>Feed title</title><link>https://site.dev/</link>
+        <item><title>One</title><link>https://site.dev/one</link><pubDate>Mon, 07 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>"#;
+
+    fn found(r: Result<Found, String>) -> (Option<String>, String) {
+        match r.unwrap() {
+            Found::Feed { feed, title } => (Some(feed.url), title),
+            Found::Page { title } => (None, title),
+        }
+    }
+
+    #[test]
+    fn finds_the_feed_the_way_detect_does() {
+        let xml = "application/rss+xml";
+        let html = "text/html";
+        // The address is the feed.
+        let get = web(&[("https://site.dev/rss", xml, RSS)]);
+        assert_eq!(
+            found(find_feed("https://site.dev/rss", &get)),
+            (Some("https://site.dev/rss".into()), "Feed title".into())
+        );
+        // A home page that links its feed.
+        let home = r#"<html><head><title>Home</title><link rel="alternate" type="application/rss+xml" href="/rss.xml"></head><body><p>x</p></body></html>"#;
+        let get = web(&[
+            ("https://site.dev/", html, home),
+            ("https://site.dev/rss.xml", xml, RSS),
+        ]);
+        assert_eq!(
+            found(find_feed("https://site.dev/", &get)).0.as_deref(),
+            Some("https://site.dev/rss.xml")
+        );
+        // No link: the usual paths are tried in order.
+        let bare = "<html><head><title>Bare</title></head><body><p>x</p></body></html>";
+        let get = web(&[
+            ("https://site.dev/", html, bare),
+            ("https://site.dev/feed.xml", xml, RSS),
+        ]);
+        assert_eq!(
+            found(find_feed("https://site.dev/", &get)).0.as_deref(),
+            Some("https://site.dev/feed.xml")
+        );
+        let source = detect("https://site.dev/", &get).unwrap();
+        assert_eq!(
+            (source.kind.as_str(), source.feed_url.as_deref()),
+            ("blog", Some("https://site.dev/feed.xml"))
+        );
+        // A site without a feed, a single post, and an address that does not open.
+        let get = web(&[("https://site.dev/", html, bare)]);
+        assert_eq!(
+            found(find_feed("https://site.dev/", &get)),
+            (None, "Bare".into())
+        );
+        let post = r#"<html><head><meta property="og:type" content="article"><title>Post</title></head><body><p>x</p></body></html>"#;
+        let get = web(&[
+            ("https://site.dev/2026/12/post", html, post),
+            ("https://site.dev/feed", xml, RSS),
+        ]);
+        assert_eq!(
+            found(find_feed("https://site.dev/2026/12/post", &get)),
+            (None, "Post".into())
+        );
+        assert!(find_feed("https://gone.dev/", &web(&[])).is_err());
+    }
+
+    #[test]
+    fn a_feed_says_which_site_it_belongs_to() {
+        let feed = parse_feed(RSS, "https://copy.dev/rss", "s").unwrap();
+        assert_eq!(feed.link.as_deref(), Some("https://site.dev/"));
+        assert_eq!(feed.entries.len(), 1);
+        let atom = r#"<feed xmlns="http://www.w3.org/2005/Atom"><title>A</title><link rel="self" href="https://a.dev/atom"/>
+            <link rel="alternate" href="https://a.dev/"/><entry><title>Two</title><link href="https://a.dev/two"/><id>x</id></entry></feed>"#;
+        assert_eq!(
+            parse_feed(atom, "https://a.dev/atom", "s")
+                .unwrap()
+                .link
+                .as_deref(),
+            Some("https://a.dev/")
+        );
     }
 }

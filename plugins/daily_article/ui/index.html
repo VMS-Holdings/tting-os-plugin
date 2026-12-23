@@ -57,6 +57,25 @@
   .article code { font-family: var(--font-mono, ui-monospace, monospace); }
   .article a { color: var(--ink); text-decoration-color: var(--accent); }
   .article blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--line); color: var(--ink2); }
+  h2 .grow { flex: 1; }
+  button.small { height: 30px; padding: 0 12px; font-size: 13px; }
+  .discover { margin-top: 8px; }
+  .discover .title { font-size: 15px; font-weight: 600; }
+  .discover .head { align-items: center; }
+  .discover form { margin-top: 12px; }
+  .picks { margin-top: 12px; }
+  ul.rows li.pick { align-items: flex-start; gap: 12px; padding: 12px 16px; }
+  li.pick input[type=checkbox] { flex: none; width: 18px; height: 18px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); box-shadow: none; }
+  li.pick .name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; }
+  li.pick .meta, li.pick .why { font-size: 12px; }
+  li.pick .reason { margin-top: 2px; }
+  li.pick .why { margin-top: 2px; color: var(--ink2); }
+  .badge.warn { color: var(--ink); border-color: color-mix(in oklab, var(--warn, var(--accent)) 50%, var(--line)); background: var(--warn-soft, transparent); }
+  .picks-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 12px; }
+  .dropped { margin-top: 12px; color: var(--ink2); font-size: 12px; }
+  .dropped summary { cursor: pointer; }
+  .dropped ul { margin: 6px 0 0; padding-left: 20px; }
+  .dropped li { overflow-wrap: anywhere; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -72,12 +91,40 @@
   <div id="banner" class="banner" hidden></div>
 
   <section id="list">
-    <h2 data-t="ui.sources"></h2>
+    <h2><span class="grow" data-t="ui.sources"></span><button id="rediscover" class="outline small" type="button" data-t="ui.rediscover" hidden></button></h2>
+    <div id="discover" class="card discover" hidden>
+      <div class="head">
+        <div>
+          <div class="title" data-t="ui.discover_title"></div>
+          <p class="description" data-t="ui.discover_desc"></p>
+        </div>
+        <button id="discover-close" class="ghost" type="button" data-t="ui.close" hidden></button>
+      </div>
+      <form id="discover-form" class="row">
+        <input id="interest" type="text" autocomplete="off" maxlength="500">
+        <button id="discover-btn" type="submit" data-t="ui.discover"></button>
+      </form>
+      <p id="discover-status" class="note" hidden></p>
+      <p id="discover-error" class="error" hidden></p>
+      <div id="picks" class="picks" hidden>
+        <p id="picks-summary" class="muted"></p>
+        <ul id="pick-list" class="rows"></ul>
+        <details id="dropped" class="dropped" hidden>
+          <summary id="dropped-summary"></summary>
+          <ul id="dropped-list"></ul>
+        </details>
+        <div class="picks-foot">
+          <p id="picks-error" class="error" hidden></p>
+          <button id="add-picks" type="button"></button>
+        </div>
+      </div>
+    </div>
     <form id="add" class="card row">
       <input id="url" type="url" autocomplete="off" spellcheck="false">
       <button id="add-btn" type="submit" data-t="ui.add"></button>
     </form>
     <p id="add-error" class="error" hidden></p>
+    <p id="add-note" class="note" hidden></p>
     <ul id="sources" class="rows"></ul>
     <p id="no-sources" class="empty" data-t="ui.no_sources"></p>
 
@@ -128,6 +175,8 @@
   let current = null
   let player = { index: 0, playing: false, timer: null, startedAt: 0, offset: 0, poster: false }
   let deleteArmed = null
+  // The search panel: opened by hand, the interests as typed, and the boxes changed by hand for one search result.
+  const hunt = { open: false, typed: false, result: '', list: '', picked: new Map() }
   const waiting = new Map()
   const $ = (id) => document.getElementById(id)
 
@@ -214,6 +263,7 @@
     document.title = t('name')
     for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t)
     $('url').placeholder = t('ui.source_placeholder')
+    $('interest').placeholder = t('ui.interest_placeholder')
     if (state) renderOverview(state, true)
     if (current) renderDetail(current)
   }
@@ -253,8 +303,10 @@
       el('div', { class: 'grow' },
         el('div', { class: 'ellipsis', text: s.title || s.url }),
         el('div', { class: 'meta ellipsis', text: s.error ? s.error : s.checked_at ? t('ui.checked', { time: date(s.checked_at, true) }) : s.url })),
+      s.dormant ? el('span', { class: 'badge warn', text: t('ui.flag_dormant'), title: t('ui.why_dormant') }) : null,
       el('button', { class: 'ghost', text: t('ui.remove'), onclick: async () => { await call('remove_source', { id: s.id }); refresh() } }))))
     $('no-sources').hidden = data.sources.length > 0
+    renderDiscover(data, force)
 
     $('grid').replaceChildren(...data.items.map((item) => {
       const thumb = el('div', { class: 'thumb' })
@@ -271,6 +323,91 @@
       if (!mine) closeDetail()
       renderJobNote(job)
     }
+  }
+
+  /** Posts a day as people say it: a day, a week, or rarely. */
+  function rate(perDay) {
+    if (perDay == null) return ''
+    const round = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10)
+    if (perDay >= 1) return t('ui.per_day', { count: round(perDay) })
+    if (perDay * 7 >= 1) return t('ui.per_week', { count: round(perDay * 7) })
+    return t('ui.rarely')
+  }
+
+  function whyText(pick, max) {
+    if (pick.why === 'busy') return t('ui.why_busy', { max })
+    if (pick.why === 'dormant') return t('ui.why_dormant')
+    if (pick.why === 'no_dates') return t('ui.why_no_dates')
+    return ''
+  }
+
+  function pickedIds(result) {
+    return (result?.picks ?? []).filter((p) => hunt.picked.get(p.id) ?? p.checked).map((p) => p.id)
+  }
+
+  function renderAddPicks(result) {
+    const count = pickedIds(result).length
+    $('add-picks').textContent = t('ui.add_picks', { count })
+    $('add-picks').disabled = !count || !!state?.discover?.job
+  }
+
+  function pickRow(pick, max, result) {
+    const box = el('input', { type: 'checkbox', 'aria-label': pick.title || pick.name })
+    box.checked = hunt.picked.get(pick.id) ?? pick.checked
+    box.addEventListener('change', () => { hunt.picked.set(pick.id, box.checked); renderAddPicks(result) })
+    const flags = (pick.flags ?? []).map((f) => el('span', { class: f === 'mirror' ? 'badge' : 'badge warn', text: t('ui.flag_' + f) }))
+    const when = pick.last_post_at ? t('ui.last_post', { date: date(pick.last_post_at) }) : t('ui.no_dates')
+    // The feed's own title, with the suggested name when the title does not already say it.
+    const title = pick.title || pick.name
+    const name = !pick.name || title.toLowerCase().includes(pick.name.toLowerCase()) ? title : `${title} (${pick.name})`
+    return el('li', { class: 'pick' },
+      box,
+      el('div', { class: 'grow' },
+        el('div', { class: 'name' }, el('span', { text: name }), ...flags),
+        el('div', { class: 'meta ellipsis', text: pick.feed_url, title: pick.feed_url }),
+        el('div', { class: 'meta', text: [when, rate(pick.per_day)].filter(Boolean).join(' · ') }),
+        pick.reason ? el('div', { class: 'reason', text: pick.reason }) : null,
+        pick.why ? el('div', { class: 'why', text: whyText(pick, max) }) : null))
+  }
+
+  function renderDiscover(data, force) {
+    const d = data.discover ?? {}
+    const none = !data.sources.length
+    const job = d.job
+    $('discover').hidden = !(none || hunt.open || job)
+    $('rediscover').hidden = none || !$('discover').hidden
+    $('discover-close').hidden = none
+    if (!hunt.typed && document.activeElement !== $('interest')) $('interest').value = d.interest ?? ''
+    $('discover-btn').disabled = !!job
+    $('interest').disabled = !!job
+
+    const status = $('discover-status')
+    status.textContent = !job ? '' : job.stage === 'verify' ? t('ui.discover_verify', { done: job.done, total: job.total }) : job.stage === 'rank' ? t('ui.discover_rank') : t('ui.discover_suggest')
+    status.hidden = !status.textContent
+
+    const result = d.result
+    const failed = !job && !!result?.error
+    $('discover-error').textContent = failed ? errorText({ message: result.error }) : ''
+    $('discover-error').hidden = !failed
+
+    // The rows are rebuilt only when the search result changes, not on every fetch step, so a box being clicked stays put.
+    const list = JSON.stringify([!!job, result ?? null, d.max_shorts])
+    if (force || list !== hunt.list) {
+      hunt.list = list
+      const key = result?.finished_at ?? ''
+      if (key !== hunt.result) { hunt.result = key; hunt.picked.clear() }
+      const picks = job || failed ? [] : result?.picks ?? []
+      $('picks').hidden = !!job || !result || failed
+      const found = picks.length ? t('ui.discover_found', { count: picks.length }) : t('ui.no_candidates')
+      $('picks-summary').textContent = [found, result?.warning && picks.length ? errorText({ message: result.warning }) : ''].filter(Boolean).join(' ')
+      $('pick-list').replaceChildren(...picks.map((p) => pickRow(p, d.max_shorts, result)))
+      const dropped = job || failed ? [] : result?.dropped ?? []
+      $('dropped').hidden = !dropped.length
+      $('dropped-summary').textContent = t('ui.discover_dropped', { count: dropped.length })
+      $('dropped-list').replaceChildren(...dropped.map((x) => el('li', { text: `${x.name} · ${x.url} · ${t('ui.drop_' + x.why)}` })))
+      $('add-picks').hidden = !picks.length
+    }
+    renderAddPicks(result)
   }
 
   async function refresh() {
@@ -483,6 +620,51 @@
     }
   })
   $('fetch').addEventListener('click', async () => { await call('fetch_now'); refresh() })
+  $('interest').addEventListener('input', () => { hunt.typed = true })
+  $('rediscover').addEventListener('click', () => {
+    hunt.open = true
+    hunt.typed = false
+    $('add-note').hidden = true
+    if (state) renderDiscover(state)
+    $('interest').focus()
+  })
+  $('discover-close').addEventListener('click', () => { hunt.open = false; if (state) renderDiscover(state) })
+  $('discover-form').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    $('discover-error').hidden = true
+    $('discover-btn').disabled = true
+    try {
+      await call('discover', { interest: $('interest').value.trim() })
+      hunt.open = true
+      hunt.typed = false
+    } catch (err) {
+      $('discover-error').textContent = errorText(err)
+      $('discover-error').hidden = false
+      $('discover-btn').disabled = false
+      return
+    }
+    $('discover-status').textContent = t('ui.discover_suggest')
+    $('discover-status').hidden = false
+    refresh()
+  })
+  $('add-picks').addEventListener('click', async () => {
+    const result = state?.discover?.result
+    const ids = pickedIds(result)
+    $('picks-error').hidden = true
+    $('add-picks').disabled = true
+    try {
+      const r = await call('add_sources', { ids })
+      hunt.open = false
+      const fetch = r.fetch === 'started' ? t('ui.fetch_started') : r.fetch === 'queued' ? t('ui.fetch_later') : ''
+      $('add-note').textContent = [t('ui.added', { count: r.added }), fetch].filter(Boolean).join(' ')
+      $('add-note').hidden = false
+    } catch (err) {
+      $('picks-error').textContent = errorText(err)
+      $('picks-error').hidden = false
+    } finally {
+      refresh()
+    }
+  })
   $('back').addEventListener('click', closeDetail)
   $('play').addEventListener('click', togglePlay)
   $('audio').addEventListener('ended', nextScene)
@@ -510,6 +692,7 @@
   setInterval(() => {
     if (state?.job || state?.items.some((i) => i.status === 'queued' || i.status === 'working')) refresh()
   }, 2500)
+  setInterval(() => { if (state?.discover?.job) refresh() }, 800)
 
   parent.postMessage({ kind: 'ready' }, '*')
 </script>

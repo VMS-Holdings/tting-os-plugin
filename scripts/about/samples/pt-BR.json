@@ -112,7 +112,31 @@
  },
  "daily_article": {
   "team": "Diário de uma equipe pequena",
-  "kitchen": "Caderno de testes na cozinha"
+  "kitchen": "Caderno de testes na cozinha",
+  "interest": "Como equipes pequenas trabalham, experimentos na cozinha e fermentação",
+  "picks": [
+   {
+    "name": "Atas Lentas",
+    "reason": "Uma equipe pequena conta toda semana como cortou reuniões."
+   },
+   {
+    "name": "Notas de Equipe",
+    "title": "Notas de Equipe (cópia)",
+    "reason": "Um feed que copia posts sobre equipes de outro site."
+   },
+   {
+    "name": "Receitas Já",
+    "reason": "Publica dezenas de receitas por dia."
+   },
+   {
+    "name": "Padaria de Fim de Semana",
+    "reason": "Escrevia sobre massas, mas está parado há um bom tempo."
+   }
+  ],
+  "dropped": [
+   "Empresa Sem Reunião",
+   "Ciência na Cozinha"
+  ]
  },
  "stock_quant_investing": {
   "publisher": "Notícias de Exemplo",

@@ -112,7 +112,31 @@
  },
  "daily_article": {
   "team": "Diario de un equipo pequeño",
-  "kitchen": "Notas de una cocina experimental"
+  "kitchen": "Notas de una cocina experimental",
+  "interest": "Cómo trabajan los equipos pequeños, experimentos de cocina y fermentación",
+  "picks": [
+   {
+    "name": "Actas Lentas",
+    "reason": "Un equipo pequeño cuenta cada semana cómo redujo sus reuniones."
+   },
+   {
+    "name": "Notas de Equipo",
+    "title": "Notas de Equipo (copia)",
+    "reason": "Un feed que copia artículos sobre equipos de otro sitio."
+   },
+   {
+    "name": "Recetas al Minuto",
+    "reason": "Publica decenas de recetas cada día."
+   },
+   {
+    "name": "Panadería de Fin de Semana",
+    "reason": "Escribía sobre masas, pero lleva tiempo sin publicar."
+   }
+  ],
+  "dropped": [
+   "Empresa Sin Reuniones",
+   "Ciencia de Cocina"
+  ]
  },
  "stock_quant_investing": {
   "publisher": "Noticias de Muestra",

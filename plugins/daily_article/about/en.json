@@ -28,9 +28,13 @@
     }
   },
   "steps": {
-    "add": {
-      "title": "Add a blog address",
-      "body": "Paste a link to a blog or post and click “Add”."
+    "find": {
+      "title": "Write your interests",
+      "body": "Write the topics you want to follow and click “Find”. Each suggested address is opened, and only real feeds are shown."
+    },
+    "pick": {
+      "title": "Add only the blogs you pick",
+      "body": "See each one’s last post and how often it posts, then click “Add picks”. You can still paste an address yourself."
     },
     "list": {
       "title": "Pick what to read or watch",
@@ -43,6 +47,10 @@
   },
   "flow": {
     "from": {
+      "interest": {
+        "title": "Your interests",
+        "body": "Finds blogs that fit"
+      },
       "blog": {
         "title": "Blog address",
         "body": "Any blog with RSS"
@@ -52,6 +60,9 @@
       }
     },
     "work": {
+      "find": {
+        "title": "Finds blogs and checks each feed"
+      },
       "check": {
         "title": "Checks for new posts every day"
       },

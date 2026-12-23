@@ -28,9 +28,13 @@
     }
   },
   "steps": {
-    "add": {
-      "title": "Adicione o endereço do blog",
-      "body": "Cole o link de um blog ou de um post e clique em “Adicionar”."
+    "find": {
+      "title": "Escreva seus interesses",
+      "body": "Escreva os temas que quer seguir e clique em “Procurar”. Cada endereço sugerido é aberto, e só aparecem os feeds que respondem."
+    },
+    "pick": {
+      "title": "Adicione só o que escolher",
+      "body": "Veja a data do último post e quanto cada um publica, marque e clique em “Adicionar escolhidos”. Você também pode colar um endereço."
     },
     "list": {
       "title": "Escolha o que quer ver",
@@ -43,6 +47,10 @@
   },
   "flow": {
     "from": {
+      "interest": {
+        "title": "Seus interesses",
+        "body": "Encontra blogs que combinam"
+      },
       "blog": {
         "title": "Endereço do blog",
         "body": "Blogs com RSS"
@@ -52,6 +60,9 @@
       }
     },
     "work": {
+      "find": {
+        "title": "Encontra blogs e abre cada feed para conferir"
+      },
       "check": {
         "title": "Procura novos posts todo dia"
       },

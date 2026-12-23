@@ -55,7 +55,39 @@
     "saved_to": "Enregistré dans {path}",
     "video_to": "Vidéo enregistrée dans {path}",
     "no_voice": "edge-tts n’est pas installé : les vidéos n’ont pas de narration. Installez-le avec : {command}",
-    "no_ffmpeg": "ffmpeg n’est pas installé : impossible d’enregistrer les vidéos. Téléchargez-le sur {url}"
+    "no_ffmpeg": "ffmpeg n’est pas installé : impossible d’enregistrer les vidéos. Téléchargez-le sur {url}",
+    "discover_title": "Trouver des blogs selon vos centres d’intérêt",
+    "discover_desc": "Écrivez les sujets que vous voulez suivre. Chaque adresse proposée est ouverte, et seuls les flux qui répondent sont affichés. Rien n’est ajouté sans votre choix.",
+    "interest_placeholder": "ex. : développement d’agents IA, tendances et articles récents",
+    "discover": "Chercher",
+    "rediscover": "Chercher d’autres blogs",
+    "close": "Fermer",
+    "discover_suggest": "Recherche de blogs qui correspondent à vos centres d’intérêt…",
+    "discover_verify": "Ouverture de chaque adresse {done}/{total}",
+    "discover_rank": "Classement des flux qui ont répondu…",
+    "discover_found": "{count, plural, one {# flux a répondu. Choisissez ceux à suivre.} many {# flux ont répondu. Choisissez ceux à suivre.} other {# flux ont répondu. Choisissez ceux à suivre.}}",
+    "discover_dropped": "{count, plural, one {# suggestion écartée} many {# suggestions écartées} other {# suggestions écartées}}",
+    "no_candidates": "Aucun nouveau flux n’a répondu. Essayez d’autres mots.",
+    "add_picks": "{count, plural, one {Ajouter # choix} many {Ajouter # choix} other {Ajouter # choix}}",
+    "added": "{count, plural, one {# blog ajouté.} many {# blogs ajoutés.} other {# blogs ajoutés.}}",
+    "fetch_started": "Leurs nouveaux articles sont récupérés maintenant.",
+    "fetch_later": "Leurs nouveaux articles seront récupérés à la fin du travail en cours.",
+    "last_post": "Dernier article : {date}",
+    "no_dates": "Pas de date d’article",
+    "per_day": "{count, plural, one {# article par jour} many {# articles par jour} other {# articles par jour}}",
+    "per_week": "{count, plural, one {# article par semaine} many {# articles par semaine} other {# articles par semaine}}",
+    "rarely": "Moins d’un par semaine",
+    "flag_mirror": "Copie non officielle",
+    "flag_busy": "Très actif",
+    "flag_dormant": "En pause",
+    "why_busy": "Non coché : plus d’articles par jour que de vidéos par récupération ({max}).",
+    "why_dormant": "Non coché : aucun nouvel article depuis plus de 180 jours.",
+    "why_no_dates": "Non coché : le flux ne donne pas de dates d’article.",
+    "drop_no_feed": "aucun flux",
+    "drop_unreachable": "ne s’ouvre pas",
+    "drop_empty": "flux sans article",
+    "drop_duplicate": "même flux qu’une autre suggestion",
+    "drop_followed": "déjà suivi"
   },
   "error": {
     "invalid_url": "Saisissez une adresse qui commence par http:// ou https://.",
@@ -67,12 +99,19 @@
     "no_vault": "Le vault des réglages du plugin est introuvable.",
     "no_ffmpeg": "ffmpeg n’est pas installé.",
     "busy": "Attendez la fin du travail en cours.",
-    "interrupted": "Interrompu à la fermeture de l’application. Refaites-la."
+    "interrupted": "Interrompu à la fermeture de l’application. Refaites-la.",
+    "discover_model": "Le modèle n’a pas pu proposer de blogs. Réessayez.",
+    "discover_rank": "Les raisons n’ont pas pu être écrites : les flux sont dans l’ordre trouvé.",
+    "no_interest": "Écrivez d’abord vos centres d’intérêt.",
+    "none_picked": "Choisissez au moins un flux.",
+    "discover_gone": "Ce résultat n’existe plus. Cherchez à nouveau."
   },
   "notice": {
     "fetched": "{count, plural, one {# nouvelle vidéo est prête} many {# nouvelles vidéos sont prêtes} other {# nouvelles vidéos sont prêtes}}",
     "exported": "Vidéo enregistrée : {title}",
-    "export_failed": "La vidéo n’a pas pu être enregistrée."
+    "export_failed": "La vidéo n’a pas pu être enregistrée.",
+    "discovered": "{count, plural, one {# blog à choisir} many {# blogs à choisir} other {# blogs à choisir}}",
+    "discover_none": "Aucun blog à proposer n’a été trouvé."
   },
   "vault": {
     "script": "Script de la vidéo"

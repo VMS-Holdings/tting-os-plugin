@@ -55,7 +55,39 @@
     "saved_to": "Saved to {path}",
     "video_to": "Video saved to {path}",
     "no_voice": "edge-tts is not installed, so shorts have no narration. Install it with: {command}",
-    "no_ffmpeg": "ffmpeg is not installed, so videos cannot be saved. Install it from {url}"
+    "no_ffmpeg": "ffmpeg is not installed, so videos cannot be saved. Install it from {url}",
+    "discover_title": "Find blogs by interest",
+    "discover_desc": "Write what you want to follow. Each suggested address is opened, and only feeds that answer are shown. Nothing is added until you pick it.",
+    "interest_placeholder": "e.g. AI agent development, trends and new papers",
+    "discover": "Find",
+    "rediscover": "Find more",
+    "close": "Close",
+    "discover_suggest": "Thinking of blogs that fit your interests…",
+    "discover_verify": "Opening each address {done}/{total}",
+    "discover_rank": "Sorting the feeds that answered…",
+    "discover_found": "{count, plural, one {# feed answered. Pick the ones to follow.} other {# feeds answered. Pick the ones to follow.}}",
+    "discover_dropped": "{count, plural, one {# suggestion left out} other {# suggestions left out}}",
+    "no_candidates": "No new feed answered. Try other words.",
+    "add_picks": "{count, plural, one {Add # pick} other {Add # picks}}",
+    "added": "{count, plural, one {Added # blog.} other {Added # blogs.}}",
+    "fetch_started": "Fetching their new posts now.",
+    "fetch_later": "Their new posts are fetched when the current work ends.",
+    "last_post": "Last post {date}",
+    "no_dates": "No post dates",
+    "per_day": "{count, plural, one {# post a day} other {# posts a day}}",
+    "per_week": "{count, plural, one {# post a week} other {# posts a week}}",
+    "rarely": "Less than one a week",
+    "flag_mirror": "Unofficial mirror",
+    "flag_busy": "Many posts",
+    "flag_dormant": "Long quiet",
+    "why_busy": "Unchecked: more posts a day than shorts per fetch ({max}).",
+    "why_dormant": "Unchecked: no new post in over 180 days.",
+    "why_no_dates": "Unchecked: the feed gives no post dates.",
+    "drop_no_feed": "no feed found",
+    "drop_unreachable": "did not open",
+    "drop_empty": "feed has no posts",
+    "drop_duplicate": "same feed as another suggestion",
+    "drop_followed": "already followed"
   },
   "error": {
     "invalid_url": "Enter an address that starts with http:// or https://.",
@@ -67,12 +99,19 @@
     "no_vault": "The vault in the plugin settings was not found.",
     "no_ffmpeg": "ffmpeg is not installed.",
     "busy": "Wait until the current work finishes.",
-    "interrupted": "Stopped when the app closed. Make it again."
+    "interrupted": "Stopped when the app closed. Make it again.",
+    "discover_model": "The model could not suggest blogs. Try again.",
+    "discover_rank": "Reasons could not be written, so the feeds are in the order found.",
+    "no_interest": "Write your interests first.",
+    "none_picked": "Pick at least one feed.",
+    "discover_gone": "That search result is gone. Search again."
   },
   "notice": {
     "fetched": "{count, plural, one {# new short is ready} other {# new shorts are ready}}",
     "exported": "Video saved: {title}",
-    "export_failed": "The video could not be saved."
+    "export_failed": "The video could not be saved.",
+    "discovered": "{count, plural, one {# blog to pick from} other {# blogs to pick from}}",
+    "discover_none": "No blog to suggest was found."
   },
   "vault": {
     "script": "Shorts script"

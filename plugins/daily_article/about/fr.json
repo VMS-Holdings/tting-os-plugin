@@ -28,9 +28,13 @@
     }
   },
   "steps": {
-    "add": {
-      "title": "Ajoutez l’adresse d’un blog",
-      "body": "Collez l’adresse d’un blog ou d’un article, puis cliquez sur « Ajouter »."
+    "find": {
+      "title": "Écrivez vos centres d’intérêt",
+      "body": "Écrivez les sujets à suivre, puis cliquez sur « Chercher ». Chaque adresse proposée est ouverte, et seuls les flux qui répondent sont affichés."
+    },
+    "pick": {
+      "title": "N’ajoutez que vos choix",
+      "body": "Regardez la date du dernier article et le rythme de publication, cochez, puis cliquez sur « Ajouter ». Vous pouvez aussi coller une adresse."
     },
     "list": {
       "title": "Choisissez parmi les articles",
@@ -43,6 +47,10 @@
   },
   "flow": {
     "from": {
+      "interest": {
+        "title": "Vos centres d’intérêt",
+        "body": "Trouve des blogs qui correspondent"
+      },
       "blog": {
         "title": "Adresse d’un blog",
         "body": "Blog avec flux RSS"
@@ -52,6 +60,9 @@
       }
     },
     "work": {
+      "find": {
+        "title": "Trouve des blogs et ouvre chaque flux pour le vérifier"
+      },
       "check": {
         "title": "Cherche les nouveaux articles chaque jour"
       },

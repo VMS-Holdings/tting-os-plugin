@@ -112,7 +112,31 @@
  },
  "daily_article": {
   "team": "Small Team Journal",
-  "kitchen": "Kitchen Experiments"
+  "kitchen": "Kitchen Experiments",
+  "interest": "How small teams work, kitchen experiments and fermenting",
+  "picks": [
+   {
+    "name": "Slow Minutes",
+    "reason": "Notes from a small team that cut its meetings, every week."
+   },
+   {
+    "name": "Team Ops Notes",
+    "title": "Team Ops Notes (copy)",
+    "reason": "A feed that copies team-running posts from another site."
+   },
+   {
+    "name": "Recipe Wire",
+    "reason": "Dozens of recipes go up every day."
+   },
+   {
+    "name": "Weekend Bakery",
+    "reason": "Wrote about dough experiments, but has been quiet for a while."
+   }
+  ],
+  "dropped": [
+   "No Meeting Co.",
+   "Kitchen Science"
+  ]
  },
  "stock_quant_investing": {
   "publisher": "Sample News",

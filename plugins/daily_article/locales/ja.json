@@ -55,7 +55,39 @@
     "saved_to": "{path} に保存しました",
     "video_to": "動画を {path} に保存しました",
     "no_voice": "edge-tts がインストールされていないため、ショートにナレーションが付きません。インストール: {command}",
-    "no_ffmpeg": "ffmpeg がインストールされていないため、動画を保存できません。入手先: {url}"
+    "no_ffmpeg": "ffmpeg がインストールされていないため、動画を保存できません。入手先: {url}",
+    "discover_title": "関心からブログを探す",
+    "discover_desc": "追いたいテーマを書いてください。挙がったアドレスを一つずつ開き、フィードが開けたものだけを表示します。選ぶまでは何も追加しません。",
+    "interest_placeholder": "例：AI エージェント開発、トレンドと最新の論文",
+    "discover": "探す",
+    "rediscover": "もう一度探す",
+    "close": "閉じる",
+    "discover_suggest": "関心に合うブログを考えています…",
+    "discover_verify": "アドレスを一つずつ開いています {done}/{total}",
+    "discover_rank": "開けたフィードを整理しています…",
+    "discover_found": "{count, plural, other {# 件のフィードが開けました。追うものを選んでください。}}",
+    "discover_dropped": "{count, plural, other {外した候補 # 件}}",
+    "no_candidates": "新しく開けたフィードはありません。別の言葉で書いてみてください。",
+    "add_picks": "{count, plural, other {選んだ # 件を追加}}",
+    "added": "{count, plural, other {ブログを # 件追加しました。}}",
+    "fetch_started": "新しい記事を今から取得します。",
+    "fetch_later": "今の処理が終わったら新しい記事を取得します。",
+    "last_post": "最新の記事 {date}",
+    "no_dates": "記事の日付なし",
+    "per_day": "{count, plural, other {1日 # 件}}",
+    "per_week": "{count, plural, other {週 # 件}}",
+    "rarely": "週1件未満",
+    "flag_mirror": "非公式ミラー",
+    "flag_busy": "記事が多い",
+    "flag_dormant": "長く休止",
+    "why_busy": "1日の記事数が1回あたりのショート数（{max} 件）より多いため、チェックしていません。",
+    "why_dormant": "180日以上新しい記事がないため、チェックしていません。",
+    "why_no_dates": "フィードに記事の日付がないため、チェックしていません。",
+    "drop_no_feed": "フィードなし",
+    "drop_unreachable": "開けない",
+    "drop_empty": "フィードに記事なし",
+    "drop_duplicate": "ほかの候補と同じフィード",
+    "drop_followed": "追加済みのブログ"
   },
   "error": {
     "invalid_url": "http:// または https:// で始まるアドレスを入力してください。",
@@ -67,12 +99,19 @@
     "no_vault": "プラグイン設定の vault が見つかりません。",
     "no_ffmpeg": "ffmpeg がインストールされていません。",
     "busy": "現在の処理が終わるまでお待ちください。",
-    "interrupted": "アプリの終了で中断しました。作り直してください。"
+    "interrupted": "アプリの終了で中断しました。作り直してください。",
+    "discover_model": "モデルがブログを挙げられませんでした。もう一度お試しください。",
+    "discover_rank": "理由を書けなかったため、見つかった順に表示します。",
+    "no_interest": "先に関心を書いてください。",
+    "none_picked": "フィードを一つ以上選んでください。",
+    "discover_gone": "検索結果がなくなりました。もう一度探してください。"
   },
   "notice": {
     "fetched": "{count, plural, other {新しいショート # 件ができました}}",
     "exported": "動画を保存しました: {title}",
-    "export_failed": "動画を保存できませんでした。"
+    "export_failed": "動画を保存できませんでした。",
+    "discovered": "{count, plural, other {選べるブログが # 件見つかりました}}",
+    "discover_none": "提案できるブログが見つかりませんでした。"
   },
   "vault": {
     "script": "ショートの台本"
