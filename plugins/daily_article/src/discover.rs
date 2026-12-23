@@ -25,6 +25,8 @@ const RECENT_TITLES: usize = 5;
 const TITLE_MAX: usize = 120;
 pub const INTERESTS_MAX: usize = 500;
 pub const MODEL_TIMEOUT_S: u64 = 120;
+/// 1995-01-01: no feed post is older.
+const EARLIEST_POST: i64 = 788_918_400;
 
 /// Hosts that rebuild a feed for a site that has none.
 const BRIDGES: [&str; 9] = [
@@ -178,7 +180,7 @@ pub fn rank_prompt(lang: &str) -> String {
 The input has the reader's interests and feeds that were just read, each with an id, its title and the titles of its latest posts.\n\
 The post titles are the only evidence. Say nothing about a feed that its listed titles do not show: no reputation, no author, no history.\n\
 For every feed return its id and reason: one line under {max} characters in {language} that names what the latest posts are about and which interest that matches. \
-When the titles do not match the interests, reason is an empty string.\n\
+Every feed gets a reason. When the titles do not match the interests, the reason still names what the latest posts are about and says that it is apart from the interests.\n\
 Order the feeds from the best match to the weakest. Return every id once.",
         language = language_name(lang),
         max = reason_max(lang),
@@ -273,6 +275,12 @@ pub fn per_day(dates: &[DateTime<Utc>]) -> Option<f64> {
     Some(dates.len() as f64 / days.max(1.0))
 }
 
+/// A date a post can really have. Feeds give pages without a date year 1 or 1970, and a date far in the future
+/// is a mistake; either would stretch the time the feed seems to cover.
+fn plausible(at: DateTime<Utc>, now: DateTime<Utc>) -> bool {
+    at.timestamp() >= EARLIEST_POST && at <= now + chrono::Duration::days(2)
+}
+
 /// What the screen shows for a feed: its latest post, how often it posts, and the marks that decide the tick.
 pub fn describe(
     asked: &Asked,
@@ -281,7 +289,12 @@ pub fn describe(
     max_shorts: i64,
     now: DateTime<Utc>,
 ) -> Found {
-    let dates: Vec<DateTime<Utc>> = facts.posts.iter().filter_map(|(_, at)| *at).collect();
+    let dates: Vec<DateTime<Utc>> = facts
+        .posts
+        .iter()
+        .filter_map(|(_, at)| *at)
+        .filter(|at| plausible(*at, now))
+        .collect();
     let latest = dates.iter().max().copied();
     let rate = per_day(&dates);
     let mut flags: Vec<String> = Vec::new();
@@ -341,6 +354,33 @@ pub fn without_known(found: Vec<Found>, known: &HashSet<String>) -> Vec<Found> {
         .collect()
 }
 
+fn one_line(v: &Value, lang: &str) -> String {
+    let reason: String = v
+        .as_str()
+        .unwrap_or_default()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    clip(&reason, reason_max(lang))
+}
+
+/// Gives the feeds that still have no reason the ones in a second answer. The order stays.
+pub fn fill_reasons(found: &mut [Found], value: &Value, lang: &str) {
+    for v in value["feeds"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+    {
+        let reason = one_line(&v["reason"], lang);
+        if let Some(f) = found
+            .iter_mut()
+            .find(|f| f.reason.is_empty() && v["id"].as_str() == Some(f.id.as_str()))
+        {
+            f.reason = reason;
+        }
+    }
+}
+
 /// Puts the model's reasons on the feeds and orders them its way. Ids it did not return keep their place after
 /// the ones it did, without a reason; ids it made up are ignored.
 pub fn apply_rank(found: Vec<Found>, value: &Value, lang: &str) -> Vec<Found> {
@@ -359,13 +399,7 @@ pub fn apply_rank(found: Vec<Found>, value: &Value, lang: &str) -> Vec<Found> {
             continue;
         };
         let mut f = slot.take().expect("slot holds a feed");
-        let reason: String = v["reason"]
-            .as_str()
-            .unwrap_or_default()
-            .split_whitespace()
-            .collect::<Vec<_>>()
-            .join(" ");
-        f.reason = clip(&reason, reason_max(lang));
+        f.reason = one_line(&v["reason"], lang);
         out.push(f);
     }
     out.extend(rest.into_iter().flatten());
@@ -423,8 +457,9 @@ fn check_all(
 }
 
 /// The whole search: ask, check, rank. `step` is told `ask`, `check` (with counts) and `rank` as it goes.
-/// Fails only when the model gives no usable address or no address could be reached; a broken ranking answer
-/// leaves the checked feeds in the order they were found.
+/// Fails only when the model gives no usable address or no address could be reached. A broken ranking answer
+/// leaves the checked feeds in the order they were found, and a feed the model gave no reason for is asked about
+/// once more; if it still has none the screen shows its latest post titles instead.
 pub fn run(
     ask: Ask,
     input: &Input,
@@ -460,14 +495,28 @@ pub fn run(
 
     if !found.is_empty() {
         step("rank", 0, 0);
-        let feeds: Vec<Value> = found
-            .iter()
-            .map(|f| json!({ "id": f.id, "title": f.title, "latest_posts": f.recent }))
-            .collect();
-        let question = json!({ "interests": input.interests, "feeds": feeds });
-        match ask(rank_prompt(input.lang), question, rank_schema()) {
+        let question = |feeds: &[&Found]| {
+            let feeds: Vec<Value> = feeds
+                .iter()
+                .map(|f| json!({ "id": f.id, "title": f.title, "latest_posts": f.recent }))
+                .collect();
+            json!({ "interests": input.interests, "feeds": feeds })
+        };
+        let all: Vec<&Found> = found.iter().collect();
+        match ask(rank_prompt(input.lang), question(&all), rank_schema()) {
             Ok(v) => found = apply_rank(found, &v, input.lang),
             Err(e) => eprintln!("find blogs, rank: {e}"),
+        }
+        // Feeds the answer left out or gave no reason are asked about once more, on their own.
+        let left: Vec<&Found> = found
+            .iter()
+            .filter(|f| f.reason.is_empty() && !f.recent.is_empty())
+            .collect();
+        if !left.is_empty() {
+            match ask(rank_prompt(input.lang), question(&left), rank_schema()) {
+                Ok(v) => fill_reasons(&mut found, &v, input.lang),
+                Err(e) => eprintln!("find blogs, reasons again: {e}"),
+            }
         }
     }
     Ok(Research {
@@ -658,6 +707,48 @@ mod tests {
             (false, &["undated".to_string()][..])
         );
         assert_eq!(f.per_day, None);
+    }
+
+    #[test]
+    fn dates_no_post_can_have_do_not_stretch_the_feed() {
+        let now = day(2026, 12, 23);
+        // Pages without a date come as year 1 or 1970; one post is dated years ahead by mistake.
+        let posts = [
+            ("Newest", Some(day(2026, 12, 3))),
+            ("Older", Some(day(2026, 8, 25))),
+            ("About", Utc.with_ymd_and_hms(1, 1, 1, 0, 0, 0).single()),
+            (
+                "Archive",
+                Utc.with_ymd_and_hms(1970, 1, 1, 0, 0, 0).single(),
+            ),
+            ("Typo", Some(day(2062, 1, 1))),
+        ];
+        let f = describe(
+            &asked("https://a.dev"),
+            "https://a.dev/index.xml",
+            &facts("A", None, &posts),
+            10,
+            now,
+        );
+        assert_eq!(f.latest_at.as_deref(), Some("2026-12-03T09:00:00Z"));
+        assert!((f.per_day.unwrap() - 0.02).abs() < 1e-9, "{:?}", f.per_day);
+        assert!(f.checked);
+        // One dated post: the latest date is known, the rate is not.
+        let one = [
+            ("Only", Some(day(2026, 12, 3))),
+            ("About", Utc.with_ymd_and_hms(1, 1, 1, 0, 0, 0).single()),
+        ];
+        let f = describe(
+            &asked("https://a.dev"),
+            "https://a.dev/index.xml",
+            &facts("A", None, &one),
+            10,
+            now,
+        );
+        assert_eq!(
+            (f.latest_at.is_some(), f.per_day, f.checked),
+            (true, None, true)
+        );
     }
 
     #[test]
@@ -931,6 +1022,7 @@ mod tests {
         )]);
 
         let answers = Mutex::new(vec![
+            Err("the second try was cut off too".to_string()),
             Err("ranking answer was cut off".to_string()),
             Ok(json!({ "sources": [
                 { "name": "Linked", "url": format!("{linked}/") },
@@ -993,6 +1085,9 @@ mod tests {
             asked_with[0].1["already"][0]["url"],
             format!("{followed_blog}/feed")
         );
+        // The ranking failed, so every feed is asked about once more and no further.
+        assert_eq!(asked_with.len(), 3);
+        assert_eq!(asked_with[2].1["feeds"].as_array().unwrap().len(), 3);
         // The ranking question carries post titles and nothing the first answer claimed.
         let feeds = asked_with[1].1["feeds"].as_array().unwrap();
         assert_eq!(feeds.len(), 3);
@@ -1002,6 +1097,87 @@ mod tests {
                 .keys()
                 .all(|k| ["id", "title", "latest_posts"].contains(&k.as_str()))
         }));
+    }
+
+    #[test]
+    fn feeds_left_without_a_reason_are_asked_about_once_more() {
+        let now = Utc::now();
+        let ago = |days: i64| now - chrono::Duration::days(days);
+        let site = |title: &'static str, post: &'static str| {
+            serve(vec![(
+                "/feed",
+                "application/rss+xml",
+                rss(title, &[(post, ago(3))]),
+            )])
+        };
+        let (a, b, c) = (
+            site("A", "Agents"),
+            site("B", "Cooking"),
+            site("C", "Gardening"),
+        );
+        let id = |base: &str| url_id(&format!("{base}/feed"));
+        let (ia, ib, ic) = (id(&a), id(&b), id(&c));
+        let calls = Mutex::new(Vec::new());
+        let ask = |_: String, question: Value, _: Value| {
+            let mut calls = calls.lock().unwrap();
+            calls.push(question);
+            Ok(match calls.len() {
+                1 => json!({ "sources": [
+                    { "url": format!("{a}/feed") }, { "url": format!("{b}/feed") }, { "url": format!("{c}/feed") }
+                ] }),
+                // C comes first, B has an empty reason and A is left out.
+                2 => {
+                    json!({ "feeds": [{ "id": ic, "reason": "gardening" }, { "id": ib, "reason": " " }] })
+                }
+                // The second answer names A, says nothing useful about B and tries to rewrite C.
+                _ => {
+                    json!({ "feeds": [{ "id": ia, "reason": "agent posts" }, { "id": ic, "reason": "rewritten" }] })
+                }
+            })
+        };
+        let input = Input {
+            interests: "agents",
+            lang: "en",
+            max_shorts: 10,
+            sources: &[],
+            reach: Reach::Local,
+            now,
+        };
+        let got = run(&ask, &input, &|_, _, _| {}).unwrap();
+        let reasons: Vec<(&str, &str)> = got
+            .candidates
+            .iter()
+            .map(|f| (f.title.as_str(), f.reason.as_str()))
+            .collect();
+        assert_eq!(
+            reasons,
+            [("C", "gardening"), ("B", ""), ("A", "agent posts")]
+        );
+        let calls = calls.into_inner().unwrap();
+        assert_eq!(calls.len(), 3);
+        let again: Vec<&str> = calls[2]["feeds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["title"].as_str().unwrap())
+            .collect();
+        assert_eq!(again, ["B", "A"]);
+        // Every feed has a reason after the first answer: nothing more is asked.
+        let calls = Mutex::new(0);
+        let ask = |_: String, _: Value, _: Value| {
+            let mut n = calls.lock().unwrap();
+            *n += 1;
+            Ok(if *n == 1 {
+                json!({ "sources": [{ "url": format!("{a}/feed") }] })
+            } else {
+                json!({ "feeds": [{ "id": ia, "reason": "agent posts" }] })
+            })
+        };
+        assert_eq!(
+            run(&ask, &input, &|_, _, _| {}).unwrap().candidates[0].reason,
+            "agent posts"
+        );
+        assert_eq!(calls.into_inner().unwrap(), 2);
     }
 
     #[test]
