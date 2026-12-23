@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1
+
+- Find blogs: every blog in the list now has a reason. The model is asked to write one even when the latest posts are
+  apart from your interests, blogs it leaves without one are asked about once more, and if there is still none the
+  latest post titles are shown instead.
+- Find blogs: every blog shows how often it posts, including "less than 1 post a month" and "only one dated post".
+  Posts dated year 1, 1970 or in the future no longer make a blog look like it almost never posts.
+- Adding an address: a blog's front page that marks itself as an article (for example `og:type` = `article`, or one long
+  `<article>`) is added as the blog when it has a feed, not as a single post.
+
 ## 0.3.0
 
 - Find blogs by interest: write what you want to follow, and the plugin lists blogs whose feed it could open, with the

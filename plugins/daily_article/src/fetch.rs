@@ -445,7 +445,14 @@ pub fn find_feed(reach: Reach, url: &str) -> Result<(Page, Facts), Miss> {
 }
 
 pub fn detect(url: &str) -> Result<Source, String> {
-    let page = get(url)?;
+    detect_with(&get, url)
+}
+
+/// What an address the person typed is: a blog to follow or one post. `fetch` reads a page.
+/// The feed is looked for first. A page that says it is an article (`og:type`, or one long `<article>`) is still
+/// the blog when it is the site's front page: front pages often carry the same marks as posts.
+fn detect_with(fetch: &dyn Fn(&str) -> Result<Page, String>, url: &str) -> Result<Source, String> {
+    let page = fetch(url)?;
     if is_feed(&page) {
         return Ok(source(
             url,
@@ -456,26 +463,34 @@ pub fn detect(url: &str) -> Result<Source, String> {
     }
     let doc = Html::parse_document(&page.body);
     let title = page_title(&doc);
-    if single_article(&doc) {
+    let guesses = FEED_PATHS.iter().filter_map(|p| resolve(&page.url, p));
+    let feed = feed_link(&doc, &page.url)
+        .into_iter()
+        .chain(guesses)
+        .find_map(|candidate| fetch(&candidate).ok().filter(is_feed));
+    let Some(feed) = feed else {
+        return Ok(source(url, "article", None, title));
+    };
+    let one_post =
+        is_post(url, &page, &feed) || (single_article(&doc) && !is_front(&page.url, &feed));
+    if one_post {
         return Ok(source(url, "article", None, title));
     }
-    let guesses = FEED_PATHS.iter().filter_map(|p| resolve(&page.url, p));
-    for candidate in feed_link(&doc, &page.url).into_iter().chain(guesses) {
-        if let Ok(f) = get(&candidate)
-            && is_feed(&f)
-        {
-            if is_post(url, &page, &f) {
-                return Ok(source(url, "article", None, title));
-            }
-            return Ok(source(
-                url,
-                "blog",
-                Some(f.url),
-                feed_title(&f.body).unwrap_or(title),
-            ));
-        }
-    }
-    Ok(source(url, "article", None, title))
+    Ok(source(
+        url,
+        "blog",
+        Some(feed.url.clone()),
+        feed_title(&feed.body).unwrap_or(title),
+    ))
+}
+
+/// The front page of the site: its root, or the address the feed gives as the site it belongs to.
+fn is_front(page_url: &str, feed: &Page) -> bool {
+    let at_root = url::Url::parse(page_url).is_ok_and(|u| u.path().trim_matches('/').is_empty());
+    at_root
+        || feed_facts(&feed.body, &feed.url)
+            .and_then(|f| f.site)
+            .is_some_and(|site| url_id(&site) == url_id(page_url))
 }
 
 /// A page of a blog that is one of the feed's entries, or reads like a dated post.
@@ -595,6 +610,125 @@ let y = 2;</pre></article><footer><p>Copyright footer text</p></footer></body></
         assert!(!post_path("https://blog.rust-lang.org/"));
         assert!(!post_path("https://a.dev/blog"));
         assert!(!post_path("https://a.dev/tags/rust"));
+    }
+
+    fn page(url: &str, content_type: &str, body: &str) -> Page {
+        Page {
+            url: url.into(),
+            content_type: content_type.into(),
+            body: body.into(),
+        }
+    }
+
+    /// Reads from `pages`; anything else does not exist.
+    fn site(
+        pages: Vec<(&'static str, &'static str, String)>,
+    ) -> impl Fn(&str) -> Result<Page, String> {
+        move |url: &str| {
+            pages
+                .iter()
+                .find(|(u, _, _)| *u == url)
+                .map(|(u, ty, body)| page(u, ty, body))
+                .ok_or_else(|| format!("{url}: 404"))
+        }
+    }
+
+    const FEED: &str = r#"<?xml version="1.0"?><rss version="2.0"><channel><title>Lab notes</title>
+        <link>https://lab.dev/notes/</link>
+        <item><title>Newest</title><link>https://lab.dev/notes/newest-post-title</link></item></channel></rss>"#;
+
+    fn html(head: &str, body: &str) -> String {
+        format!("<html><head><title>Lab</title>{head}</head><body>{body}</body></html>")
+    }
+
+    #[test]
+    fn a_front_page_that_calls_itself_an_article_is_still_the_blog() {
+        const OG: &str = r#"<meta property="og:type" content="article">"#;
+        const LINK: &str = r#"<link href="/rss.xml" rel="alternate" type="application/rss+xml">"#;
+        let long = format!("<article><p>{}</p></article>", "word ".repeat(600));
+        let feed = (
+            "https://lab.dev/rss.xml",
+            "application/xml",
+            FEED.to_string(),
+        );
+
+        // The site root says og:type=article and links its feed.
+        let root = site(vec![
+            (
+                "https://lab.dev/",
+                "text/html",
+                html(&format!("{OG}{LINK}"), ""),
+            ),
+            feed.clone(),
+        ]);
+        let s = detect_with(&root, "https://lab.dev/").unwrap();
+        assert_eq!(
+            (s.kind.as_str(), s.feed_url.as_deref(), s.title.as_str()),
+            ("blog", Some("https://lab.dev/rss.xml"), "Lab notes")
+        );
+
+        // A front page that shows its latest post in full, with the feed at a usual path and no link.
+        let full = site(vec![
+            ("https://lab.dev/", "text/html", html("", &long)),
+            feed.clone(),
+        ]);
+        assert_eq!(detect_with(&full, "https://lab.dev/").unwrap().kind, "blog");
+
+        // The blog lives under a folder, and the feed names that folder as its site.
+        let folder = site(vec![
+            (
+                "https://lab.dev/notes/",
+                "text/html",
+                html(&format!("{OG}{LINK}"), ""),
+            ),
+            feed.clone(),
+        ]);
+        assert_eq!(
+            detect_with(&folder, "https://lab.dev/notes/").unwrap().kind,
+            "blog"
+        );
+
+        // One post stays one post: listed in the feed, or an older one that says it is an article.
+        let listed = site(vec![
+            (
+                "https://lab.dev/notes/newest-post-title",
+                "text/html",
+                html(LINK, ""),
+            ),
+            feed.clone(),
+        ]);
+        assert_eq!(
+            detect_with(&listed, "https://lab.dev/notes/newest-post-title")
+                .unwrap()
+                .kind,
+            "article"
+        );
+        let older = site(vec![
+            (
+                "https://lab.dev/notes/old",
+                "text/html",
+                html(&format!("{OG}{LINK}"), ""),
+            ),
+            feed.clone(),
+        ]);
+        let s = detect_with(&older, "https://lab.dev/notes/old").unwrap();
+        assert_eq!((s.kind.as_str(), s.feed_url), ("article", None));
+
+        // No feed anywhere: the address is one post, even at the root.
+        let alone = site(vec![("https://lab.dev/", "text/html", html(OG, ""))]);
+        assert_eq!(
+            detect_with(&alone, "https://lab.dev/").unwrap().kind,
+            "article"
+        );
+
+        // The address is the feed itself.
+        let direct = site(vec![feed]);
+        let s = detect_with(&direct, "https://lab.dev/rss.xml").unwrap();
+        assert_eq!(
+            (s.kind.as_str(), s.feed_url.as_deref()),
+            ("blog", Some("https://lab.dev/rss.xml"))
+        );
+        assert!(detect_with(&direct, "https://lab.dev/").is_err());
     }
 
     #[test]

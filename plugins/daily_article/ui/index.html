@@ -272,10 +272,10 @@
   }
 
   function perText(c) {
-    if (c.per_day == null) return ''
+    if (c.per_day == null) return c.latest_at ? t('ui.find_one_post') : ''
     if (c.per_day >= 1) return t('ui.find_per_day', { count: Math.round(c.per_day) })
     const month = Math.round(c.per_day * 30)
-    return month >= 1 ? t('ui.find_per_month', { count: month }) : ''
+    return month >= 1 ? t('ui.find_per_month', { count: month }) : t('ui.find_under_month')
   }
 
   function candidateRow(c, data) {
@@ -283,6 +283,8 @@
     box.checked = !!find.picks.get(c.id)
     box.addEventListener('change', () => { find.picks.set(c.id, box.checked); renderPicked(data) })
     const facts = [c.latest_at && t('ui.find_latest', { date: date(c.latest_at) }), perText(c)].filter(Boolean).join(' · ')
+    // No reason from the model: the latest post titles stand in, as they are the only thing that was checked.
+    const why = c.reason || (c.recent?.length ? t('ui.find_recent', { titles: c.recent.slice(0, 2).join(' · ') }) : '')
     const off = [
       c.flags.includes('busy') && t('ui.off_busy', { max: data.max_shorts }),
       c.flags.includes('stale') && t('ui.off_stale', { days: data.stale_days }),
@@ -298,7 +300,7 @@
         el('div', { class: 'name' }, el('span', { text: c.title }), ...c.flags.map((f) => el('span', { class: 'badge', text: t('ui.flag_' + f) }))),
         el('div', { class: 'meta ellipsis' }, el('span', { class: 'link', text: c.feed_url, onclick: () => open(c.url) })),
         facts && el('div', { class: 'meta', text: facts }),
-        c.reason && el('div', { class: 'reason', text: c.reason }),
+        why && el('div', { class: 'reason', text: why }),
         off && el('div', { class: 'off', text: off })))
   }
 
