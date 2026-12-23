@@ -28,8 +28,12 @@
     }
   },
   "steps": {
+    "find": {
+      "title": "Encontre blogs por interesse",
+      "body": "Escreva seus interesses e clique em “Encontrar”. Aparecem os blogs com um feed que abre, e só entram os que você marcar."
+    },
     "add": {
-      "title": "Adicione o endereço do blog",
+      "title": "Ou adicione um blog que você já conhece",
       "body": "Cole o link de um blog ou de um post e clique em “Adicionar”."
     },
     "list": {
@@ -43,6 +47,10 @@
   },
   "flow": {
     "from": {
+      "interest": {
+        "title": "Seus interesses",
+        "body": "Escolha entre os blogs encontrados"
+      },
       "blog": {
         "title": "Endereço do blog",
         "body": "Blogs com RSS"

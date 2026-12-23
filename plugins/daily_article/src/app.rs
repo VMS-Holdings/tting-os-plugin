@@ -1,9 +1,10 @@
+use crate::discover::{self, Research};
 use crate::export;
-use crate::fetch::{self, Candidate};
+use crate::fetch::{self, Candidate, Reach};
 use crate::generate;
 use crate::host::Host;
 use crate::scene::{Ctx, Mode, render};
-use crate::store::{Item, Store, expires_in_days, now, valid_id, write_atomic};
+use crate::store::{Item, Store, expires_in_days, now, parse_time, valid_id, write_atomic};
 use crate::text::{clip, domain, slug};
 use crate::tts;
 use chrono::{Local, NaiveTime, SecondsFormat, Utc};
@@ -19,8 +20,11 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 pub const LANGS: [&str; 7] = ["en", "ja", "zh-Hans", "ko", "es", "fr", "pt-BR"];
-const METHODS: [&str; 9] = [
+const METHODS: [&str; 12] = [
     "overview",
+    "find_sources",
+    "add_sources",
+    "close_research",
     "add_source",
     "remove_source",
     "fetch_now",
@@ -58,8 +62,23 @@ struct Env {
 struct Job {
     kind: String,
     item: Option<String>,
+    /// For `research`: `ask`, `check` or `rank`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    step: Option<String>,
     done: usize,
     total: usize,
+}
+
+impl Job {
+    fn new(kind: &str, item: Option<String>, total: usize) -> Self {
+        Job {
+            kind: kind.into(),
+            item,
+            step: None,
+            done: 0,
+            total,
+        }
+    }
 }
 
 pub struct App {
@@ -275,6 +294,12 @@ impl App {
         let id = args["id"].as_str().unwrap_or_default();
         match method {
             "overview" => Ok(self.overview()),
+            "find_sources" => self.find_sources(args["interests"].as_str().unwrap_or_default()),
+            "add_sources" => self.add_sources(&args["ids"]),
+            "close_research" => {
+                self.store().save_research(None).map_err(|e| (-32603, e))?;
+                Ok(Value::Null)
+            }
             "add_source" => self.add_source(args["url"].as_str().unwrap_or_default()),
             "remove_source" => {
                 let store = self.store();
@@ -291,12 +316,7 @@ impl App {
             "regenerate" => {
                 self.store().item(id).ok_or(user("error.not_found"))?;
                 let target = id.to_string();
-                let job = Job {
-                    kind: "regenerate".into(),
-                    item: Some(target.clone()),
-                    done: 0,
-                    total: 1,
-                };
+                let job = Job::new("regenerate", Some(target.clone()), 1);
                 Ok(json!({ "started": self.start_job(job, move |app| {
                     let _ = app.process(&target, None);
                 }) }))
@@ -360,7 +380,114 @@ impl App {
                 })
             })
             .collect();
-        json!({ "sources": store.sources(), "items": items, "job": lock(&self.job).clone(), "lang": self.output_lang(), "tools": self.tools() })
+        let sources: Vec<Value> = store
+            .sources()
+            .iter()
+            .map(|s| {
+                let mut v = json!(s);
+                v["stale"] = json!(
+                    s.latest_at
+                        .as_deref()
+                        .and_then(parse_time)
+                        .is_some_and(|at| (now - at).num_days() > discover::STALE_DAYS)
+                );
+                v
+            })
+            .collect();
+        json!({
+            "sources": sources, "items": items, "job": lock(&self.job).clone(), "lang": self.output_lang(), "tools": self.tools(),
+            "interests": store.interests(), "research": store.research(),
+            "max_shorts": self.cfg_num("max_shorts", 10, 1, 20), "stale_days": discover::STALE_DAYS,
+        })
+    }
+
+    /// Looks for blogs that match what the person wrote. One job at a time: while a fetch or an export runs,
+    /// the search does not start.
+    fn find_sources(self: &Arc<Self>, interests: &str) -> Rpc {
+        let interests = clip(interests.trim(), discover::INTERESTS_MAX);
+        if interests.is_empty() {
+            return Err(user("error.no_interests"));
+        }
+        let store = self.store();
+        store.save_interests(&interests).map_err(|e| (-32603, e))?;
+        let mut job = Job::new("research", None, 0);
+        job.step = Some("ask".into());
+        let started = self.start_job(job, move |app| {
+            let store = app.store();
+            let _ = store.save_research(None);
+            let sources = store.sources();
+            let lang = app.output_lang();
+            let model = app.cfg("model").as_str().unwrap_or("auto").to_string();
+            let ask = |system: String, input: Value, schema: Value| {
+                app.model_json(&model, system, input, schema)
+            };
+            let input = discover::Input {
+                interests: &interests,
+                lang: &lang,
+                max_shorts: app.cfg_num("max_shorts", 10, 1, 20),
+                sources: &sources,
+                reach: Reach::Public,
+                now: Utc::now(),
+            };
+            let result = discover::run(&ask, &input, &|step, done, total| {
+                app.set_job(|j| {
+                    j.step = Some(step.into());
+                    j.done = done;
+                    j.total = total;
+                })
+            })
+            .unwrap_or_else(|e| Research::failed(&interests, &e));
+            let _ = store.save_research(Some(&result));
+        });
+        if !started {
+            return Err(user("error.busy"));
+        }
+        Ok(json!({ "started": true }))
+    }
+
+    fn model_json(
+        &self,
+        model: &str,
+        system: String,
+        input: Value,
+        schema: Value,
+    ) -> Result<Value, String> {
+        let mut params = json!({ "system": system, "input": input.to_string(), "schema": schema, "timeout_s": discover::MODEL_TIMEOUT_S });
+        if model.is_empty() || model == "auto" {
+            params["role"] = json!("batch");
+        } else {
+            params["model"] = json!(model);
+        }
+        let reply = self.host.ask(
+            "host.model_json",
+            params,
+            Duration::from_secs(discover::MODEL_TIMEOUT_S + 30),
+        )?;
+        Ok(reply["value"].clone())
+    }
+
+    /// Adds the feeds the person ticked, closes the search and fetches once. Only feeds from the last search can
+    /// be added: the plugin read each of them itself.
+    fn add_sources(self: &Arc<Self>, ids: &Value) -> Rpc {
+        let ids: HashSet<&str> = ids
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        let store = self.store();
+        let Some(mut research) = store.research() else {
+            return Err(user("error.none_picked"));
+        };
+        let mut sources = store.sources();
+        let added = discover::take_picked(&mut research, &ids, &mut sources);
+        if added == 0 {
+            return Err(user("error.none_picked"));
+        }
+        store.save_sources(&sources).map_err(|e| (-32603, e))?;
+        store.save_research(None).map_err(|e| (-32603, e))?;
+        Ok(json!({ "added": added, "started": self.start_fetch(false) }))
     }
 
     fn add_source(self: &Arc<Self>, url: &str) -> Rpc {
@@ -415,13 +542,9 @@ impl App {
     }
 
     fn start_fetch(self: &Arc<Self>, scheduled: bool) -> bool {
-        let job = Job {
-            kind: "fetch".into(),
-            item: None,
-            done: 0,
-            total: 0,
-        };
-        self.start_job(job, move |app| app.run_fetch(scheduled))
+        self.start_job(Job::new("fetch", None, 0), move |app| {
+            app.run_fetch(scheduled)
+        })
     }
 
     fn run_fetch(&self, scheduled: bool) {
@@ -438,6 +561,9 @@ impl App {
             match fetch::candidates(s) {
                 Ok(list) => {
                     s.error = None;
+                    if let Some(latest) = list.iter().filter_map(|c| c.published).max() {
+                        s.latest_at = Some(latest.to_rfc3339_opts(SecondsFormat::Secs, true));
+                    }
                     found.extend(list);
                 }
                 Err(e) => s.error = Some(clip(&e, 200)),
@@ -673,12 +799,7 @@ impl App {
         }
         self.save(id)?;
         let target = id.to_string();
-        let job = Job {
-            kind: "export".into(),
-            item: Some(target.clone()),
-            done: 0,
-            total: export::frame_count(&item),
-        };
+        let job = Job::new("export", Some(target.clone()), export::frame_count(&item));
         Ok(json!({ "started": self.start_job(job, move |app| {
             match app.export(&target) {
                 Ok(title) => app.host.notify("notice.exported", json!({ "title": title }), "info"),
