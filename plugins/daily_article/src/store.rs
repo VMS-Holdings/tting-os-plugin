@@ -18,6 +18,9 @@ pub struct Source {
     pub added_at: String,
     pub checked_at: Option<String>,
     pub error: Option<String>,
+    /// Date of the newest post seen in the feed.
+    #[serde(default)]
+    pub latest_at: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -363,6 +366,27 @@ impl Store {
         self.put("state", state)
     }
 
+    /// What the person last typed into "find blogs".
+    pub fn interests(&self) -> String {
+        self.get("interests")
+    }
+
+    pub fn save_interests(&self, text: &str) -> Result<(), String> {
+        self.put("interests", &text)
+    }
+
+    /// The last search for blogs: what was found and checked, until the person closes it.
+    pub fn research(&self) -> Option<crate::discover::Research> {
+        self.get("research")
+    }
+
+    pub fn save_research(
+        &self,
+        research: Option<&crate::discover::Research>,
+    ) -> Result<(), String> {
+        self.put("research", &research)
+    }
+
     /// Snapshot of `{ config, lang, vaults }` for the MCP server, which runs without the app.
     pub fn save_settings(&self, settings: &serde_json::Value) -> Result<(), String> {
         self.put("settings", settings)
@@ -540,6 +564,34 @@ mod tests {
             None
         );
         let _ = fs::remove_dir_all(&store.root);
+    }
+
+    #[test]
+    fn interests_and_the_last_search_are_kept_until_cleared() {
+        let dir = temp();
+        let store = store_at(&dir);
+        assert_eq!(store.interests(), "");
+        assert!(store.research().is_none());
+        store.save_interests("AI agents, new papers").unwrap();
+        let research = crate::discover::Research {
+            interests: "AI agents, new papers".into(),
+            status: "done".into(),
+            dropped: 3,
+            ..Default::default()
+        };
+        store.save_research(Some(&research)).unwrap();
+        assert_eq!(store.interests(), "AI agents, new papers");
+        assert_eq!(store.research(), Some(research));
+        store.save_research(None).unwrap();
+        assert!(store.research().is_none());
+        assert_eq!(store.interests(), "AI agents, new papers");
+        // A source saved before `latest_at` existed still reads.
+        let old: Source = serde_json::from_str(
+            r#"{"id":"a","url":"https://a.dev","kind":"blog","feed_url":null,"title":"A","added_at":"x","checked_at":null,"error":null}"#,
+        )
+        .unwrap();
+        assert!(old.latest_at.is_none());
+        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]

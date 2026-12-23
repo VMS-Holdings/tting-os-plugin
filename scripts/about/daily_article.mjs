@@ -7,6 +7,26 @@ import { frameRow, scrollTo, take } from './shots.mjs'
 
 const POSTS = readJson(join(ROOT, 'scripts/about/samples/posts.json'))
 const HOST = { team: 'team-journal.example', kitchen: 'kitchen-notes.example' }
+// What "find blogs" lists in the picture: made-up blogs, the last one posting too often to be ticked.
+const FOUND = [
+  { host: 'agent-notes.example', days: 2, per_day: 0.17, flags: [] },
+  { host: 'paper-tuesday.example', days: 5, per_day: 0.14, flags: [] },
+  { host: 'small-models.example', days: 9, per_day: 0.07, flags: [] },
+  { host: 'daily-papers.example', days: 0, per_day: 120, flags: ['busy'] },
+]
+
+/** Writes or clears one value of the plugin's `kv` table. The plugin reads it on every call. */
+function keep(p, key, value) {
+  const db = new DatabaseSync(join(p.data, 'daily_article.sqlite'))
+  if (value === null) db.prepare('DELETE FROM kv WHERE key = ?').run(key)
+  else db.prepare('INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value').run(key, JSON.stringify(value))
+  db.close()
+}
+
+const found = (s) => ({
+  interests: s.find.interests, at: new Date().toISOString(), status: 'done', error: null, dropped: 6,
+  candidates: FOUND.map((b, i) => ({ id: `found${i}`, title: s.find.blogs[i].title, url: `https://${b.host}/`, feed_url: `https://${b.host}/feed.xml`, latest_at: new Date(Date.now() - b.days * 864e5).toISOString(), per_day: b.per_day, recent: [], reason: s.find.blogs[i].reason, flags: b.flags, checked: !b.flags.length })),
+})
 
 /** A sample blog with a feed, for as long as the plugin reads it. */
 async function blog(title, posts) {
@@ -68,6 +88,14 @@ export async function shoot(b, p, s, lang, out) {
     { name: 'step-save', w: 1000, h: 625, go: (f, page) => card(f, page, coffee) },
     ...frames('scene-a', ship).slice(0, 5), ...frames('scene-b', coffee).slice(0, 5),
   ])
+  keep(p, 'interests', s.find.interests)
+  keep(p, 'research', found(s))
+  try {
+    await take(b, p.base, lang, out, [{ name: 'step-find', w: 900, h: 562, go: (f) => scrollTo(f.locator('#find'), 16) }])
+  } finally {
+    keep(p, 'research', null)
+    keep(p, 'interests', null)
+  }
   await frameRow(b, out, 'cover', ['scene-a0', 'scene-b2', 'scene-a4'], { width: 960, height: 600, tall: 288, top: 52 })
   await frameRow(b, out, 'good-video', ['scene-a2', 'scene-b1', 'scene-b3'], { width: 700, height: 438, tall: 196, top: 28 })
 }

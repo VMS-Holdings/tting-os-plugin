@@ -112,7 +112,28 @@
  },
  "daily_article": {
   "team": "Small Team Journal",
-  "kitchen": "Kitchen Experiments"
+  "kitchen": "Kitchen Experiments",
+  "find": {
+   "interests": "Building AI agents, new papers",
+   "blogs": [
+    {
+     "title": "Agent Field Notes",
+     "reason": "Posts on tool-call design and agent evals match building agents."
+    },
+    {
+     "title": "Paper Tuesday",
+     "reason": "One new paper explained each week matches new papers."
+    },
+    {
+     "title": "Small Model Lab",
+     "reason": "Fine-tuning experiments on small models partly match building agents."
+    },
+    {
+     "title": "Daily Paper Listing",
+     "reason": "Lists of agent and language-model papers match new papers."
+    }
+   ]
+  }
  },
  "stock_quant_investing": {
   "publisher": "Sample News",

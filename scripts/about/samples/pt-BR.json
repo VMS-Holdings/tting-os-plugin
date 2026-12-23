@@ -112,7 +112,28 @@
  },
  "daily_article": {
   "team": "Diário de uma equipe pequena",
-  "kitchen": "Caderno de testes na cozinha"
+  "kitchen": "Caderno de testes na cozinha",
+  "find": {
+   "interests": "Desenvolvimento de agentes de IA, artigos recentes",
+   "blogs": [
+    {
+     "title": "Notas de campo sobre agentes",
+     "reason": "Posts sobre design de chamadas de ferramentas e avaliação de agentes combinam com o desenvolvimento de agentes."
+    },
+    {
+     "title": "Terça dos artigos",
+     "reason": "Um artigo novo explicado por semana combina com artigos recentes."
+    },
+    {
+     "title": "Laboratório de modelos pequenos",
+     "reason": "Experimentos de ajuste fino em modelos pequenos combinam em parte com o desenvolvimento."
+    },
+    {
+     "title": "Lista diária de artigos",
+     "reason": "Listas de artigos sobre agentes e modelos de linguagem combinam com artigos recentes."
+    }
+   ]
+  }
  },
  "stock_quant_investing": {
   "publisher": "Notícias de Exemplo",

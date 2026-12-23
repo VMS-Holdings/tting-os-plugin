@@ -57,6 +57,19 @@
   .article code { font-family: var(--font-mono, ui-monospace, monospace); }
   .article a { color: var(--ink); text-decoration-color: var(--accent); }
   .article blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--line); color: var(--ink2); }
+  h2 button { margin-left: auto; font-size: 14px; }
+  .grow { flex: 1; min-width: 0; }
+  input[type=checkbox] { flex: none; width: 16px; height: 16px; margin: 3px 0 0; padding: 0; box-shadow: none; accent-color: var(--ink); cursor: pointer; }
+  .find { margin-bottom: 8px; }
+  .find-head { display: flex; align-items: center; justify-content: space-between; min-height: 36px; font-weight: 600; }
+  .find .description { margin: 0 0 12px; }
+  .find .note { margin: 12px 0 0; }
+  .find-foot { margin-top: 12px; }
+  ul.rows li.cand { align-items: flex-start; cursor: pointer; }
+  .cand .name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 600; overflow-wrap: anywhere; }
+  .cand .reason, .cand .off { margin-top: 4px; overflow-wrap: anywhere; }
+  .cand .off { color: var(--ink2); font-size: 12px; }
+  .link { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 2px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -72,7 +85,25 @@
   <div id="banner" class="banner" hidden></div>
 
   <section id="list">
-    <h2 data-t="ui.sources"></h2>
+    <h2><span data-t="ui.sources"></span><button id="find-open" class="ghost" type="button" data-t="ui.find_more" hidden></button></h2>
+    <div id="find" class="card find" hidden>
+      <div class="find-head">
+        <span data-t="ui.find_title"></span>
+        <button id="find-close" class="ghost" type="button" data-t="ui.find_close"></button>
+      </div>
+      <p class="description" data-t="ui.find_intro"></p>
+      <form id="find-form" class="row">
+        <input id="interests" type="text" autocomplete="off" maxlength="500">
+        <button id="find-btn" type="submit" data-t="ui.find"></button>
+      </form>
+      <p id="find-status" class="note" hidden></p>
+      <p id="find-error" class="error" hidden></p>
+      <ul id="candidates" class="rows" hidden></ul>
+      <div id="find-foot" class="row find-foot" hidden>
+        <span id="find-dropped" class="meta grow"></span>
+        <button id="find-add" type="button"></button>
+      </div>
+    </div>
     <form id="add" class="card row">
       <input id="url" type="url" autocomplete="off" spellcheck="false">
       <button id="add-btn" type="submit" data-t="ui.add"></button>
@@ -128,6 +159,7 @@
   let current = null
   let player = { index: 0, playing: false, timer: null, startedAt: 0, offset: 0, poster: false }
   let deleteArmed = null
+  let find = { open: false, typed: false, error: '', adding: false, picks: new Map(), at: '' }
   const waiting = new Map()
   const $ = (id) => document.getElementById(id)
 
@@ -214,6 +246,7 @@
     document.title = t('name')
     for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t)
     $('url').placeholder = t('ui.source_placeholder')
+    $('interests').placeholder = t('ui.find_placeholder')
     if (state) renderOverview(state, true)
     if (current) renderDetail(current)
   }
@@ -238,6 +271,80 @@
     return el('span', { class: cls, text: t('ui.status_' + item.status) })
   }
 
+  function perText(c) {
+    if (c.per_day == null) return ''
+    if (c.per_day >= 1) return t('ui.find_per_day', { count: Math.round(c.per_day) })
+    const month = Math.round(c.per_day * 30)
+    return month >= 1 ? t('ui.find_per_month', { count: month }) : ''
+  }
+
+  function candidateRow(c, data) {
+    const box = el('input', { type: 'checkbox', 'aria-label': c.title })
+    box.checked = !!find.picks.get(c.id)
+    box.addEventListener('change', () => { find.picks.set(c.id, box.checked); renderPicked(data) })
+    const facts = [c.latest_at && t('ui.find_latest', { date: date(c.latest_at) }), perText(c)].filter(Boolean).join(' · ')
+    const off = [
+      c.flags.includes('busy') && t('ui.off_busy', { max: data.max_shorts }),
+      c.flags.includes('stale') && t('ui.off_stale', { days: data.stale_days }),
+      c.flags.includes('undated') && t('ui.off_undated'),
+    ].filter(Boolean).join(' ')
+    return el('li', { class: 'cand', onclick: (e) => {
+      if (e.target === box || e.target.closest('.link')) return
+      box.checked = !box.checked
+      box.dispatchEvent(new Event('change'))
+    } },
+      box,
+      el('div', { class: 'grow' },
+        el('div', { class: 'name' }, el('span', { text: c.title }), ...c.flags.map((f) => el('span', { class: 'badge', text: t('ui.flag_' + f) }))),
+        el('div', { class: 'meta ellipsis' }, el('span', { class: 'link', text: c.feed_url, onclick: () => open(c.url) })),
+        facts && el('div', { class: 'meta', text: facts }),
+        c.reason && el('div', { class: 'reason', text: c.reason }),
+        off && el('div', { class: 'off', text: off })))
+  }
+
+  function picked(data) {
+    return (data.research?.candidates ?? []).filter((c) => find.picks.get(c.id)).map((c) => c.id)
+  }
+
+  function renderPicked(data) {
+    const n = picked(data).length
+    $('find-add').textContent = t('ui.find_add', { count: n })
+    $('find-add').disabled = !n || !!data.job || find.adding
+  }
+
+  function renderFind(data) {
+    const job = data.job
+    const busy = job?.kind === 'research'
+    const r = data.research
+    const none = !data.sources.length
+    const shown = none || busy || find.open || !!r
+    $('find').hidden = !shown
+    $('find-open').hidden = shown
+    $('find-close').hidden = busy || (none && !r)
+    const input = $('interests')
+    if (!find.typed && document.activeElement !== input) input.value = data.interests || ''
+    input.disabled = busy
+    $('find-btn').disabled = !!job
+
+    const status = $('find-status')
+    status.textContent = busy
+      ? job.step === 'check' ? t('ui.find_checking', { done: job.done, total: job.total }) : job.step === 'rank' ? t('ui.find_ranking') : t('ui.find_asking')
+      : r?.status === 'done' && !r.candidates.length ? t('ui.find_none') : ''
+    status.hidden = !status.textContent
+    const error = $('find-error')
+    error.textContent = busy ? '' : find.error || (r?.status === 'failed' ? errorText({ message: r.error }) : '')
+    error.hidden = !error.textContent
+
+    const list = !busy && r?.status === 'done' ? r.candidates : []
+    if (find.at !== (r?.at ?? '')) find = { ...find, picks: new Map(), at: r?.at ?? '' }
+    for (const c of list) if (!find.picks.has(c.id)) find.picks.set(c.id, c.checked)
+    $('candidates').replaceChildren(...list.map((c) => candidateRow(c, data)))
+    $('candidates').hidden = !list.length
+    $('find-foot').hidden = !list.length
+    $('find-dropped').textContent = list.length && r.dropped ? t('ui.find_dropped', { count: r.dropped }) : ''
+    renderPicked(data)
+  }
+
   function renderOverview(data, force) {
     const key = JSON.stringify(data)
     if (!force && key === lastOverview) return
@@ -247,12 +354,14 @@
     $('fetch').disabled = !!job || !data.sources.length
     $('fetch').textContent = job?.kind === 'fetch' && job.total ? t('ui.fetching', { done: job.done, total: job.total }) : job ? t('ui.working') : t('ui.fetch_now')
     renderBanner(data.tools)
+    renderFind(data)
 
     $('sources').replaceChildren(...data.sources.map((s) => el('li', {},
       el('span', { class: 'badge', text: t(s.kind === 'blog' ? 'ui.kind_blog' : 'ui.kind_article') }),
       el('div', { class: 'grow' },
         el('div', { class: 'ellipsis', text: s.title || s.url }),
         el('div', { class: 'meta ellipsis', text: s.error ? s.error : s.checked_at ? t('ui.checked', { time: date(s.checked_at, true) }) : s.url })),
+      s.stale && el('span', { class: 'badge', text: t('ui.flag_stale') }),
       el('button', { class: 'ghost', text: t('ui.remove'), onclick: async () => { await call('remove_source', { id: s.id }); refresh() } }))))
     $('no-sources').hidden = data.sources.length > 0
 
@@ -480,6 +589,50 @@
       button.disabled = false
       button.textContent = t('ui.add')
       refresh()
+    }
+  })
+  $('interests').addEventListener('input', () => { find.typed = true })
+  $('find-form').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    find.error = ''
+    $('find-btn').disabled = true
+    try {
+      await call('find_sources', { interests: $('interests').value })
+      find.open = true
+      find.typed = false
+    } catch (err) {
+      find.error = errorText(err)
+    } finally {
+      await refresh()
+      if (state) renderOverview(state, true)
+    }
+  })
+  $('find-open').addEventListener('click', () => {
+    find.open = true
+    renderOverview(state, true)
+    $('interests').focus()
+  })
+  $('find-close').addEventListener('click', async () => {
+    find.open = false
+    find.error = ''
+    find.typed = false
+    try { if (state?.research) await call('close_research') } catch {}
+    await refresh()
+    renderOverview(state, true)
+  })
+  $('find-add').addEventListener('click', async () => {
+    find.error = ''
+    find.adding = true
+    renderPicked(state)
+    try {
+      await call('add_sources', { ids: picked(state) })
+      find.open = false
+    } catch (err) {
+      find.error = errorText(err)
+    } finally {
+      find.adding = false
+      await refresh()
+      renderOverview(state, true)
     }
   })
   $('fetch').addEventListener('click', async () => { await call('fetch_now'); refresh() })

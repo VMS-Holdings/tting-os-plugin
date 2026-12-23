@@ -112,7 +112,28 @@
  },
  "daily_article": {
   "team": "Journal d’une petite équipe",
-  "kitchen": "Carnet d’essais en cuisine"
+  "kitchen": "Carnet d’essais en cuisine",
+  "find": {
+   "interests": "Développement d’agents IA, articles de recherche récents",
+   "blogs": [
+    {
+     "title": "Carnet de terrain des agents",
+     "reason": "Articles sur la conception des appels d’outils et l’évaluation des agents : correspond au développement d’agents."
+    },
+    {
+     "title": "Le mardi des articles",
+     "reason": "Un nouvel article de recherche expliqué chaque semaine : correspond aux articles récents."
+    },
+    {
+     "title": "Labo des petits modèles",
+     "reason": "Expériences d’affinage de petits modèles : correspond en partie au développement."
+    },
+    {
+     "title": "Liste quotidienne d’articles",
+     "reason": "Listes d’articles sur les agents et les modèles de langage : correspond aux articles récents."
+    }
+   ]
+  }
  },
  "stock_quant_investing": {
   "publisher": "Actu Exemple",

@@ -2,11 +2,18 @@ use crate::store::{Source, now, url_id};
 use crate::text::{clip, domain};
 use chrono::{DateTime, Utc};
 use scraper::{ElementRef, Html, Selector};
-use std::io::Read;
+use std::io::{self, Read};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
 use std::sync::OnceLock;
 use std::time::Duration;
 
 const MAX_BODY: u64 = 8 * 1024 * 1024;
+/// Limits for addresses the model suggested: shorter waits, smaller bodies, few redirects.
+const LOOKUP_BODY: u64 = 4 * 1024 * 1024;
+const LOOKUP_CONNECT: Duration = Duration::from_secs(8);
+const LOOKUP_TOTAL: Duration = Duration::from_secs(15);
+const LOOKUP_REDIRECTS: u32 = 5;
+const AGENT: &str = "Mozilla/5.0 (compatible; tting-task-manager daily_article; +https://github.com/VMS-Holdings/tting-task-manager-plugin)";
 const MAX_TEXT: usize = 20_000;
 pub const FEED_TEXT_MIN: usize = 800;
 const FEED_PATHS: [&str; 5] = ["/feed", "/rss.xml", "/atom.xml", "/index.xml", "/feed.xml"];
@@ -29,24 +36,110 @@ pub struct Candidate {
     pub text: Option<String>,
 }
 
+/// Which hosts a request may reach.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Reach {
+    /// Addresses the model suggested: public hosts only, at every redirect.
+    Public,
+    /// The same limits without the address check, for tests that serve pages on this machine.
+    #[cfg(test)]
+    Local,
+}
+
 fn agent() -> &'static ureq::Agent {
-    static AGENT: OnceLock<ureq::Agent> = OnceLock::new();
-    AGENT.get_or_init(|| {
+    static AGENT_: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT_.get_or_init(|| {
         ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(10))
             .timeout(Duration::from_secs(30))
-            .user_agent("Mozilla/5.0 (compatible; tting-task-manager daily_article; +https://github.com/VMS-Holdings/tting-task-manager-plugin)")
+            .user_agent(AGENT)
             .build()
     })
 }
 
-pub fn get(url: &str) -> Result<Page, String> {
-    let resp = agent().get(url).call().map_err(|e| format!("{url}: {e}"))?;
+fn lookup_builder() -> ureq::AgentBuilder {
+    ureq::AgentBuilder::new()
+        .timeout_connect(LOOKUP_CONNECT)
+        .timeout(LOOKUP_TOTAL)
+        .redirects(LOOKUP_REDIRECTS)
+        .user_agent(AGENT)
+}
+
+fn public_agent() -> &'static ureq::Agent {
+    static AGENT_: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT_.get_or_init(|| lookup_builder().resolver(public_addrs).build())
+}
+
+#[cfg(test)]
+fn local_agent() -> &'static ureq::Agent {
+    static AGENT_: OnceLock<ureq::Agent> = OnceLock::new();
+    AGENT_.get_or_init(|| lookup_builder().build())
+}
+
+fn public_v4(ip: Ipv4Addr) -> bool {
+    let o = ip.octets();
+    !(ip.is_private()
+        || ip.is_loopback()
+        || ip.is_link_local()
+        || ip.is_unspecified()
+        || ip.is_broadcast()
+        || ip.is_multicast()
+        || ip.is_documentation()
+        || o[0] == 0
+        || o[0] >= 240
+        || (o[0] == 100 && (64..128).contains(&o[1]))
+        || (o[0] == 192 && o[1] == 0 && o[2] == 0)
+        || (o[0] == 198 && (o[1] == 18 || o[1] == 19)))
+}
+
+fn public_v6(ip: Ipv6Addr) -> bool {
+    let s = ip.segments();
+    if let Some(v4) = ip.to_ipv4_mapped() {
+        return public_v4(v4);
+    }
+    if s[0] == 0x64 && s[1] == 0xff9b {
+        return public_v4(Ipv4Addr::new(
+            (s[6] >> 8) as u8,
+            s[6] as u8,
+            (s[7] >> 8) as u8,
+            s[7] as u8,
+        ));
+    }
+    !(ip.is_loopback()
+        || ip.is_unspecified()
+        || ip.is_multicast()
+        || (s[0] & 0xfe00) == 0xfc00
+        || (s[0] & 0xffc0) == 0xfe80
+        || (s[0] == 0x2001 && s[1] == 0x0db8))
+}
+
+/// An address on the open internet: not this machine, a private network, a link-local or a reserved range.
+pub fn is_public(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => public_v4(v4),
+        IpAddr::V6(v6) => public_v6(v6),
+    }
+}
+
+/// Name lookup for [`Reach::Public`]: every address of the host must be public, so a name cannot point a
+/// request at this machine or the local network. The agent asks again at every redirect.
+fn public_addrs(netloc: &str) -> io::Result<Vec<SocketAddr>> {
+    let addrs: Vec<SocketAddr> = netloc.to_socket_addrs()?.collect();
+    if addrs.is_empty() || addrs.iter().any(|a| !is_public(a.ip())) {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            format!("{netloc}: not a public address"),
+        ));
+    }
+    Ok(addrs)
+}
+
+fn read(resp: ureq::Response, max: u64) -> Result<Page, String> {
     let final_url = resp.get_url().to_string();
     let content_type = resp.content_type().to_ascii_lowercase();
     let mut bytes = Vec::new();
     resp.into_reader()
-        .take(MAX_BODY)
+        .take(max)
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
     Ok(Page {
@@ -54,6 +147,26 @@ pub fn get(url: &str) -> Result<Page, String> {
         content_type,
         body: String::from_utf8_lossy(&bytes).into_owned(),
     })
+}
+
+pub fn get(url: &str) -> Result<Page, String> {
+    let resp = agent().get(url).call().map_err(|e| format!("{url}: {e}"))?;
+    read(resp, MAX_BODY)
+}
+
+/// Reads an address the model suggested. Only http and https, public hosts, a short wait and a capped body.
+pub fn get_from(reach: Reach, url: &str) -> Result<Page, String> {
+    let parsed = url::Url::parse(url).map_err(|e| format!("{url}: {e}"))?;
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
+        return Err(format!("{url}: not an http address"));
+    }
+    let agent = match reach {
+        Reach::Public => public_agent(),
+        #[cfg(test)]
+        Reach::Local => local_agent(),
+    };
+    let resp = agent.get(url).call().map_err(|e| format!("{url}: {e}"))?;
+    read(resp, LOOKUP_BODY)
 }
 
 pub fn resolve(base: &str, href: &str) -> Option<String> {
@@ -246,7 +359,89 @@ fn source(url: &str, kind: &str, feed_url: Option<String>, title: String) -> Sou
         added_at: now(),
         checked_at: None,
         error: None,
+        latest_at: None,
     }
+}
+
+/// Why a suggested address is not a feed the plugin can follow.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Miss {
+    /// The address, or every feed address tried, did not answer.
+    Unreachable,
+    /// The page answered but has no feed, or the feed has no posts.
+    NoFeed,
+}
+
+/// What a feed says about itself, read from the feed alone.
+pub struct Facts {
+    pub title: String,
+    /// The site the feed says it belongs to.
+    pub site: Option<String>,
+    /// Post titles and dates, newest first; undated posts keep the feed's order after the dated ones.
+    pub posts: Vec<(String, Option<DateTime<Utc>>)>,
+}
+
+pub fn feed_facts(body: &str, base: &str) -> Option<Facts> {
+    let feed = feed_rs::parser::parse(body.as_bytes()).ok()?;
+    let site = feed
+        .links
+        .iter()
+        .find(|l| l.rel.as_deref().is_none_or(|r| r == "alternate"))
+        .and_then(|l| resolve(base, &l.href));
+    let mut posts: Vec<(String, Option<DateTime<Utc>>)> = feed
+        .entries
+        .into_iter()
+        .map(|e| {
+            let at = e
+                .published
+                .or(e.updated)
+                .and_then(|z| DateTime::from_timestamp(z.timestamp().as_second(), 0));
+            (e.title.map(|t| squash(&t.content)).unwrap_or_default(), at)
+        })
+        .collect();
+    posts.sort_by_key(|(_, at)| std::cmp::Reverse(*at));
+    Some(Facts {
+        title: feed.title.map(|t| squash(&t.content)).unwrap_or_default(),
+        site,
+        posts,
+    })
+}
+
+/// Finds the feed of a suggested address: the address itself, the page's `link[rel~=alternate]`, then the usual
+/// feed paths at the site root and beside the page. Returns the feed page and what it holds.
+pub fn find_feed(reach: Reach, url: &str) -> Result<(Page, Facts), Miss> {
+    let page = get_from(reach, url).map_err(|_| Miss::Unreachable)?;
+    let with_posts = |p: Page| -> Option<(Page, Facts)> {
+        let facts = feed_facts(&p.body, &p.url).filter(|f| !f.posts.is_empty())?;
+        Some((p, facts))
+    };
+    if is_feed(&page) {
+        return with_posts(page).ok_or(Miss::NoFeed);
+    }
+    let linked = feed_link(&Html::parse_document(&page.body), &page.url);
+    let at_root = FEED_PATHS.iter().filter_map(|p| resolve(&page.url, p));
+    let folder = if page.url.ends_with('/') {
+        page.url.clone()
+    } else {
+        format!("{}/", page.url)
+    };
+    let beside = FEED_PATHS
+        .iter()
+        .filter_map(|p| resolve(&folder, p.trim_start_matches('/')));
+    let mut tried: Vec<String> = Vec::new();
+    for candidate in linked.into_iter().chain(at_root).chain(beside) {
+        if tried.contains(&candidate) {
+            continue;
+        }
+        tried.push(candidate.clone());
+        if let Ok(f) = get_from(reach, &candidate)
+            && is_feed(&f)
+            && let Some(found) = with_posts(f)
+        {
+            return Ok(found);
+        }
+    }
+    Err(Miss::NoFeed)
 }
 
 pub fn detect(url: &str) -> Result<Source, String> {

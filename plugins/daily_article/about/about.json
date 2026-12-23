@@ -36,6 +36,11 @@
   ],
   "steps": [
     {
+      "image": "step-find",
+      "title": "$t:steps.find.title",
+      "body": "$t:steps.find.body"
+    },
+    {
       "image": "step-add",
       "title": "$t:steps.add.title",
       "body": "$t:steps.add.body"
@@ -53,6 +58,10 @@
   ],
   "flow": {
     "from": [
+      {
+        "title": "$t:flow.from.interest.title",
+        "body": "$t:flow.from.interest.body"
+      },
       {
         "title": "$t:flow.from.blog.title",
         "body": "$t:flow.from.blog.body"

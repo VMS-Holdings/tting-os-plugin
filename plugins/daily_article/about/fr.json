@@ -28,8 +28,12 @@
     }
   },
   "steps": {
+    "find": {
+      "title": "Trouvez des blogs par centres d’intérêt",
+      "body": "Écrivez vos centres d’intérêt, puis cliquez sur « Trouver ». Les blogs dont le flux s’ouvre s’affichent, et seuls ceux que vous cochez sont ajoutés."
+    },
     "add": {
-      "title": "Ajoutez l’adresse d’un blog",
+      "title": "Ou ajoutez un blog que vous connaissez",
       "body": "Collez l’adresse d’un blog ou d’un article, puis cliquez sur « Ajouter »."
     },
     "list": {
@@ -43,6 +47,10 @@
   },
   "flow": {
     "from": {
+      "interest": {
+        "title": "Vos centres d’intérêt",
+        "body": "Choisissez parmi les blogs trouvés"
+      },
       "blog": {
         "title": "Adresse d’un blog",
         "body": "Blog avec flux RSS"

@@ -112,7 +112,28 @@
  },
  "daily_article": {
   "team": "Diario de un equipo pequeño",
-  "kitchen": "Notas de una cocina experimental"
+  "kitchen": "Notas de una cocina experimental",
+  "find": {
+   "interests": "Desarrollo de agentes de IA, artículos recientes",
+   "blogs": [
+    {
+     "title": "Notas de campo sobre agentes",
+     "reason": "Entradas sobre diseño de llamadas a herramientas y evaluación de agentes: encaja con el desarrollo de agentes."
+    },
+    {
+     "title": "Martes de artículos",
+     "reason": "Explica un artículo nuevo cada semana: encaja con los artículos recientes."
+    },
+    {
+     "title": "Laboratorio de modelos pequeños",
+     "reason": "Experimentos de ajuste fino con modelos pequeños: encaja en parte con el desarrollo."
+    },
+    {
+     "title": "Lista diaria de artículos",
+     "reason": "Listas de artículos sobre agentes y modelos de lenguaje: encaja con los artículos recientes."
+    }
+   ]
+  }
  },
  "stock_quant_investing": {
   "publisher": "Noticias de Muestra",

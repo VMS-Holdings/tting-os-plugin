@@ -28,8 +28,12 @@
     }
   },
   "steps": {
+    "find": {
+      "title": "Find blogs by interest",
+      "body": "Write your interests and click “Find”. Blogs whose feed opens are listed, and only the ones you tick are added."
+    },
     "add": {
-      "title": "Add a blog address",
+      "title": "Or add a blog you already know",
       "body": "Paste a link to a blog or post and click “Add”."
     },
     "list": {
@@ -43,6 +47,10 @@
   },
   "flow": {
     "from": {
+      "interest": {
+        "title": "Your interests",
+        "body": "Pick from the blogs it finds"
+      },
       "blog": {
         "title": "Blog address",
         "body": "Any blog with RSS"
