@@ -25,6 +25,8 @@ const RECENT_TITLES: usize = 5;
 const TITLE_MAX: usize = 120;
 pub const INTERESTS_MAX: usize = 500;
 pub const MODEL_TIMEOUT_S: u64 = 120;
+/// A reason shorter than this many characters says nothing.
+const REASON_MIN: usize = 8;
 /// 1995-01-01: no feed post is older.
 const EARLIEST_POST: i64 = 788_918_400;
 
@@ -354,6 +356,8 @@ pub fn without_known(found: Vec<Found>, known: &HashSet<String>) -> Vec<Found> {
         .collect()
 }
 
+/// The reason as one line. An answer too short to say anything ("x", "-", "n/a") counts as no reason, so the feed
+/// is asked about again.
 fn one_line(v: &Value, lang: &str) -> String {
     let reason: String = v
         .as_str()
@@ -361,6 +365,9 @@ fn one_line(v: &Value, lang: &str) -> String {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ");
+    if reason.chars().count() < REASON_MIN {
+        return String::new();
+    }
     clip(&reason, reason_max(lang))
 }
 
@@ -883,6 +890,14 @@ mod tests {
                 [a.clone(), b.clone(), c.clone()]
             );
         }
+        // A reason too short to say anything is no reason; a short one in Korean is.
+        for junk in ["x", "-", "n/a", "  ?  ", ""] {
+            assert_eq!(one_line(&json!(junk), "en"), "", "{junk:?}");
+        }
+        assert_eq!(
+            one_line(&json!("에이전트 개발 글"), "ko"),
+            "에이전트 개발 글"
+        );
         let long = "가".repeat(300);
         let got = apply_rank(
             list(),
@@ -1125,9 +1140,9 @@ mod tests {
                 1 => json!({ "sources": [
                     { "url": format!("{a}/feed") }, { "url": format!("{b}/feed") }, { "url": format!("{c}/feed") }
                 ] }),
-                // C comes first, B has an empty reason and A is left out.
+                // C comes first, B has a reason that says nothing and A is left out.
                 2 => {
-                    json!({ "feeds": [{ "id": ic, "reason": "gardening" }, { "id": ib, "reason": " " }] })
+                    json!({ "feeds": [{ "id": ic, "reason": "gardening" }, { "id": ib, "reason": "x" }] })
                 }
                 // The second answer names A, says nothing useful about B and tries to rewrite C.
                 _ => {
