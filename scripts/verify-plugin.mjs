@@ -5,7 +5,7 @@ import { existsSync, statSync } from 'node:fs'
 import { join, isAbsolute, normalize } from 'node:path'
 import {
   ROOT, PLATFORMS, SUPPORTED_MANIFEST_VERSIONS, SETTING_TYPES, CATEGORIES, ID_RE, SETTING_KEY_RE, SEMVER_RE,
-  readJson, pluginIds, walk, parseArgs, isMain,
+  NOTES_MAX_CHARS, readJson, pluginIds, releaseNotes, walk, parseArgs, isMain,
 } from './lib.mjs'
 
 const FORBIDDEN_FILE = /(^|\/)(\.env(\..*)?|id_rsa|id_ed25519|.*\.(pem|key|p12|pfx|jks|keystore|mobileprovision|minisign\.key))$/i
@@ -96,6 +96,11 @@ export function verifyPlugin(dir, id) {
   }
   if (total > MAX_PLUGIN_BYTES) errors.push('plugin source is larger than 500 MB')
   if (!existsSync(join(dir, 'CHANGELOG.md'))) errors.push('CHANGELOG.md is missing')
+  else {
+    const notes = releaseNotes(dir, m.version)
+    if (!notes) errors.push(`CHANGELOG.md has no text under "## ${m.version}"`)
+    else if (notes.length > NOTES_MAX_CHARS) errors.push(`CHANGELOG.md: the text of ${m.version} is longer than ${NOTES_MAX_CHARS} characters`)
+  }
   return errors
 }
 

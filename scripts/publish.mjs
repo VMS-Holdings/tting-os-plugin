@@ -3,7 +3,7 @@
 // Usage: node scripts/publish.mjs <artifacts-dir>   (expects <dir>/<anything>/<id>-<ver>-<platform>.tar.gz[.sha256])
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { ROOT, readJson, walk, parseArgs, isMain } from './lib.mjs'
+import { ROOT, readJson, releaseNotes, walk, parseArgs, isMain } from './lib.mjs'
 
 const gh = (args) => spawnSync('gh', args, { encoding: 'utf8' })
 
@@ -26,12 +26,14 @@ if (isMain(import.meta.url)) {
   for (const g of groupAssets(walk(dir))) {
     const manifest = readJson(join(ROOT, 'plugins', g.id, 'plugin.json'))
     if (manifest.version !== g.version) throw new Error(`${g.id}: built ${g.version} but plugin.json says ${manifest.version}`)
+    const notes = releaseNotes(join(ROOT, 'plugins', g.id), g.version)
+    if (!notes) throw new Error(`${g.id}: CHANGELOG.md has no text under "## ${g.version}"`)
     const tag = `${g.id}-v${g.version}`
     const paths = g.files.map((f) => join(dir, f))
     const exists = gh(['release', 'view', tag]).status === 0
     const r = exists
       ? gh(['release', 'upload', tag, ...paths, '--clobber'])
-      : gh(['release', 'create', tag, ...paths, '--title', `${g.id} ${g.version}`, '--notes', `Plugin ${g.id} ${g.version}. See plugins/${g.id}/CHANGELOG.md.`, '--latest=false', ...(sha ? ['--target', sha] : [])])
+      : gh(['release', 'create', tag, ...paths, '--title', `${g.id} ${g.version}`, '--notes', notes, '--latest=false', ...(sha ? ['--target', sha] : [])])
     if (r.status !== 0) throw new Error(`gh release for ${tag} failed: ${r.stderr}`)
     console.log(`[publish] ${tag}: ${g.files.length} files`)
   }

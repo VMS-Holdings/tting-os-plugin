@@ -52,7 +52,8 @@
 9. Give the plugin its page in the app: `about/about.json` lists `screens`, `good`, `steps` and `flow`, with every text as
    `$t:<key>` from `about/<lang>.json`. Sample data must be made up: no real company, person or article. See
    "The plugin's page" in the [README](./README.md) for the commands.
-10. Run `npm run check` and `npm test`, add an entry to `CHANGELOG.md`, bump `version`.
+10. Bump `version` and write what changed for the person using the plugin under `## <version>` in `CHANGELOG.md`. The app
+    shows that text before the person updates. Then run `npm run check` and `npm test`.
 
 Bundles may contain only `plugin.json`, `bin/`, `ui/`, `skills/`, `locales/`, `scripts/`, `migrations/` and license files.
 Key files and `.env` files are rejected.

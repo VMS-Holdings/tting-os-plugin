@@ -46,6 +46,9 @@ scripts/                  checks, i18n gate, packaging, publishing, registry (No
 
 Only the signed registry release is marked Latest, because the app finds it that way. Plugin releases are not. Bump `version` in `plugin.json` to release a plugin; merging to `main` does the rest.
 
+The text under `## <version>` in `CHANGELOG.md` becomes the notes of that GitHub release and travels inside `registry.json`,
+where the app shows it on the plugin's page. `npm run check` fails when the version in `plugin.json` has no such text.
+
 `registry.json` carries this repository's name on GitHub (`repo` and every bundle URL). An app takes a registry and its
 bundles only when that name is the one in its `plugins.repo` setting.
 

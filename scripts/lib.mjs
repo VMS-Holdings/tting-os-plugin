@@ -50,6 +50,23 @@ export function semverCmp(a, b) {
   return 0
 }
 
+/** Longest text of one version in CHANGELOG.md. It is shown on the plugin's page in the app and travels inside registry.json. */
+export const NOTES_MAX_CHARS = 8000
+
+/** The text under `## <version>` in a CHANGELOG.md, or null when that version has no section. */
+export function changelogSection(text, version) {
+  const lines = text.replaceAll('\r\n', '\n').split('\n')
+  const start = lines.findIndex((l) => l.trim() === `## ${version}`)
+  if (start < 0) return null
+  const len = lines.slice(start + 1).findIndex((l) => l.startsWith('## '))
+  return lines.slice(start + 1, len < 0 ? undefined : start + 1 + len).join('\n').trim() || null
+}
+
+export function releaseNotes(pluginDir, version) {
+  const file = join(pluginDir, 'CHANGELOG.md')
+  return existsSync(file) ? changelogSection(readFileSync(file, 'utf8'), version) : null
+}
+
 export function walk(dir, base = dir, out = []) {
   if (!existsSync(dir)) return out
   for (const name of readdirSync(dir)) {

@@ -12,7 +12,7 @@ import { plan } from '../plan-release.mjs'
 import { groupAssets } from '../publish.mjs'
 import { aboutOf, images } from '../about/about.mjs'
 import { packagePlugin } from '../package.mjs'
-import { languages, readJson } from '../lib.mjs'
+import { NOTES_MAX_CHARS, changelogSection, languages, readJson } from '../lib.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const FIX = join(HERE, 'fixtures')
@@ -101,6 +101,30 @@ test('verify: the six view slots and every app scope and action of tting-task-ma
   }
 })
 
+test('changelog: a version gets its own section, without its heading', () => {
+  const text = '# Changelog\r\n\r\n## 0.10.0\r\n\r\n- Ten.\r\n\r\n### Details\r\n\r\nMore.\r\n\r\n## 0.1.0\r\n\r\n- One.\r\n\r\n## 0.0.9\r\n'
+  assert.equal(changelogSection(text, '0.10.0'), '- Ten.\n\n### Details\n\nMore.')
+  assert.equal(changelogSection(text, '0.1.0'), '- One.')
+  assert.equal(changelogSection(text, '0.0.9'), null)
+  assert.equal(changelogSection(text, '0.1'), null)
+})
+
+test('verify: a version without its own changelog text is refused', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'notes-'))
+  try {
+    cpSync(join(PLUGINS, 'good'), join(dir, 'good'), { recursive: true })
+    const at = join(dir, 'good')
+    writeFileSync(join(at, 'plugin.json'), JSON.stringify({ ...readJson(join(at, 'plugin.json')), version: '0.2.0' }))
+    assert.deepEqual(verifyPlugin(at, 'good'), ['CHANGELOG.md has no text under "## 0.2.0"'])
+    writeFileSync(join(at, 'CHANGELOG.md'), '# Changelog\n\n## 0.2.0\n\n- New.\n\n## 0.1.0\n\n- First version.\n')
+    assert.deepEqual(verifyPlugin(at, 'good'), [])
+    writeFileSync(join(at, 'CHANGELOG.md'), `# Changelog\n\n## 0.2.0\n\n${'x'.repeat(NOTES_MAX_CHARS + 1)}\n`)
+    assert.match(verifyPlugin(at, 'good').join('\n'), /longer than 8000 characters/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 test('plan: only passing plugins with an untagged version are built, once per platform', () => {
   const m = plan({ passed: ['good'], failed: [{ id: 'missing_ko', reasons: [] }] }, () => false, PLUGINS)
   assert.deepEqual(m.include.map((e) => [e.id, e.platform]), [['good', 'any']])
@@ -116,7 +140,7 @@ test('registry: lists passing plugins, delists failing or removed ones', () => {
   const langs = languages(FIX)
   const asset = (id) => ({ name: `${id}-0.1.0-any.tar.gz`, url: `https://github.com/o/r/releases/download/${id}-v0.1.0/${id}-0.1.0-any.tar.gz`, size: 10, sha256: 'a'.repeat(64) })
   const releases = [
-    { tag: 'good-v0.1.0', assets: [asset('good')] },
+    { tag: 'good-v0.1.0', publishedAt: '2026-12-13T15:57:32Z', assets: [asset('good')] },
     { tag: 'missing_ko-v0.1.0', assets: [asset('missing_ko')] },
     { tag: 'gone-v0.1.0', assets: [asset('gone')] },
     { tag: 'registry-v3', assets: [] },
@@ -129,6 +153,8 @@ test('registry: lists passing plugins, delists failing or removed ones', () => {
   assert.deepEqual(reg.plugins.map((p) => p.id), ['good'])
   assert.equal(reg.plugins[0].name.ko, '예제')
   assert.equal(reg.plugins[0].versions[0].assets.any.sha256, 'a'.repeat(64))
+  assert.equal(reg.plugins[0].versions[0].notes, '- First version.')
+  assert.equal(reg.plugins[0].versions[0].releasedAt, '2026-12-13T15:57:32Z')
   assert.deepEqual(reg.delisted, [{ id: 'gone', reason: 'removed' }, { id: 'missing_ko', reason: 'i18n' }])
   assert.equal(comparable(reg), comparable({ ...reg, serial: 9, generated_at: 'later' }))
 })

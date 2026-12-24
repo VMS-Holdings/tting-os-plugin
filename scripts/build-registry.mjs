@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { ROOT, languages, pluginIds, readJson, flatten, semverCmp, parseArgs, isMain } from './lib.mjs'
+import { ROOT, languages, pluginIds, readJson, flatten, releaseNotes, semverCmp, parseArgs, isMain } from './lib.mjs'
 import { gate } from './i18n-gate.mjs'
 
 const TAG_RE = /^([a-z][a-z0-9_]{1,40})-v(\d+\.\d+\.\d+)$/
@@ -27,7 +27,7 @@ export function localized(pluginDir, value, langs) {
 
 /**
  * Pure part, so it can be tested without GitHub.
- * releases: [{ tag, assets: [{ name, url, size, sha256 }] }]
+ * releases: [{ tag, publishedAt, assets: [{ name, url, size, sha256 }] }]
  * manifestAt(id, version) -> plugin.json as it was at that release
  */
 export function buildRegistry({ repo, serial, now, releases, gateResult, pluginsDir, langs, manifestAt }) {
@@ -47,7 +47,15 @@ export function buildRegistry({ repo, serial, now, releases, gateResult, plugins
     if (!Object.keys(assets).length) continue
     const man = manifestAt(id, version)
     if (!versionsById.has(id)) versionsById.set(id, [])
-    versionsById.get(id).push({ version, manifestVersion: man.manifestVersion, minAppVersion: man.minAppVersion, assets })
+    const notes = releaseNotes(join(pluginsDir, id), version)
+    versionsById.get(id).push({
+      version,
+      manifestVersion: man.manifestVersion,
+      minAppVersion: man.minAppVersion,
+      ...(r.publishedAt ? { releasedAt: r.publishedAt } : {}),
+      ...(notes ? { notes } : {}),
+      assets,
+    })
   }
 
   const aboutById = new Map()
@@ -109,6 +117,7 @@ function listReleases(repo) {
   const pages = JSON.parse(gh(['api', '--paginate', '--slurp', `repos/${repo}/releases?per_page=100`]))
   return pages.flat().map((r) => ({
     tag: r.tag_name,
+    publishedAt: r.published_at,
     assets: r.assets.map((a) => ({ name: a.name, url: a.browser_download_url, size: a.size, digest: a.digest })),
   }))
 }
