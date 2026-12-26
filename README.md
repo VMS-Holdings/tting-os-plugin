@@ -19,7 +19,8 @@ until it is fixed. One open issue labelled `i18n-gate` lists what is missing.
 ## Where a plugin shows up in tting-task-manager
 
 - Menu: a plugin with `ui` and `menu` gets one item in the `Extensions` group of the app sidebar. `menu.section` does not
-  choose where the item goes.
+  choose where the item goes. `"menu.header": "own"` leaves out the app's title bar above the screen, for a plugin that
+  draws its own header and side menu (`"app"` is the default).
 - Views: `contributes.views` draws in one of six slots — `tasks.view` (Task), `today.view` (Today), `people.view` (People),
   `note.view` (Note), `graph.view` (Graph), `trigger.view` (Automations).
 - Settings: on the app's Plugins screen, in the plugin's detail.
@@ -79,7 +80,8 @@ npm run registry:dry-run         # needs gh signed in; writes dist/registry/regi
 
 ## Secrets
 
-No credential belongs in this repository or in any plugin. Plugin secrets are declared as `"type": "secret"` settings;
-tting-task-manager stores the value in the OS credential store and hands it to the plugin at run time. See [SECURITY.md](./SECURITY.md).
+No credential belongs in this repository or in any plugin. Plugin secrets are declared as `"type": "secret"` settings, or
+handed to the app with `host.set_secret` when the plugin's own screen asks for them; tting-task-manager stores the value and
+hands it to the plugin at run time through `host.secret`. See [SECURITY.md](./SECURITY.md).
 
 The design of the plugin system is maintained in the VMS-Holdings internal workspace.

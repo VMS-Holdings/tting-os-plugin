@@ -1,0 +1,101 @@
+{
+  "screens": {
+    "home": {
+      "title": "Início",
+      "body": "Os pedidos e o lucro de hoje, e o que falta fazer, em uma tela."
+    },
+    "product": {
+      "title": "Cadastrar produto",
+      "body": "Informe o preço de compra e veja o custo e quanto sobra em cada loja."
+    },
+    "listings": {
+      "title": "Anúncios nas lojas",
+      "body": "Altere preços e pause vendas de todas as lojas em uma só tabela."
+    },
+    "orders": {
+      "title": "Pedidos",
+      "body": "Os pedidos de todas as lojas em uma lista, da compra ao código de rastreio."
+    },
+    "buyers": {
+      "title": "Clientes",
+      "body": "Veja quem compra de novo e guarde uma anotação."
+    },
+    "asks": {
+      "title": "Atendimentos",
+      "body": "Responda com o pedido e o estoque ao lado."
+    }
+  },
+  "good": {
+    "cost": {
+      "title": "Custo pela cotação de hoje",
+      "body": "Produtos comprados no exterior mostram custo e lucro pela cotação do dia. A moeda segue o país em que você entrou."
+    },
+    "orders": {
+      "title": "Você sabe onde está cada pedido",
+      "body": "Veja quantos pedidos estão em cada etapa, do novo ao entregue, e quais estão atrasados."
+    },
+    "asks": {
+      "title": "Um rascunho para cada atendimento",
+      "body": "O rascunho é escrito com os dados do pedido e do produto. Ajuste e envie."
+    }
+  },
+  "steps": {
+    "store": {
+      "title": "Conecte suas lojas",
+      "body": "A Shopify se conecta diretamente. As outras lojas funcionam com arquivos do Excel."
+    },
+    "product": {
+      "title": "Cadastre produtos",
+      "body": "Digite, leia pela página do produto ou importe um arquivo do Excel inteiro."
+    },
+    "list": {
+      "title": "Anuncie",
+      "body": "Escolha produtos, defina o preço de cada loja e anuncie."
+    },
+    "buy": {
+      "title": "Compre para cada pedido",
+      "body": "Salve ou copie a planilha de compra para o fornecedor. Quando o código de rastreio chegar, envie para a loja."
+    }
+  },
+  "flow": {
+    "from": {
+      "page": {
+        "title": "Páginas de produto, Excel",
+        "body": "O que seus fornecedores vendem"
+      },
+      "orders": {
+        "title": "Pedidos das lojas",
+        "body": "Shopify e pedidos em Excel"
+      },
+      "asks": {
+        "title": "Atendimentos",
+        "body": "E-mail, Freshdesk, Channel Talk"
+      }
+    },
+    "work": {
+      "price": {
+        "title": "Calcula custos e preços"
+      },
+      "buy": {
+        "title": "Prepara planilhas de compra e arquivos de rastreio"
+      },
+      "draft": {
+        "title": "Escreve descrições e rascunhos de resposta"
+      }
+    },
+    "to": {
+      "stores": {
+        "title": "Lojas",
+        "body": "Produtos, estoque, rastreio"
+      },
+      "supplier": {
+        "title": "Fornecedores",
+        "body": "Planilhas de compra"
+      },
+      "task": {
+        "title": "Tarefas",
+        "body": "Atendimentos a acompanhar"
+      }
+    }
+  }
+}

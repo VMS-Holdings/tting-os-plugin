@@ -1,0 +1,116 @@
+{
+  "icon": "store",
+  "screens": [
+    {
+      "image": "home",
+      "title": "$t:screens.home.title",
+      "body": "$t:screens.home.body"
+    },
+    {
+      "image": "product",
+      "title": "$t:screens.product.title",
+      "body": "$t:screens.product.body"
+    },
+    {
+      "image": "listings",
+      "title": "$t:screens.listings.title",
+      "body": "$t:screens.listings.body"
+    },
+    {
+      "image": "orders",
+      "title": "$t:screens.orders.title",
+      "body": "$t:screens.orders.body"
+    },
+    {
+      "image": "buyers",
+      "title": "$t:screens.buyers.title",
+      "body": "$t:screens.buyers.body"
+    },
+    {
+      "image": "asks",
+      "title": "$t:screens.asks.title",
+      "body": "$t:screens.asks.body"
+    }
+  ],
+  "good": [
+    {
+      "image": "good-cost",
+      "title": "$t:good.cost.title",
+      "body": "$t:good.cost.body"
+    },
+    {
+      "image": "good-orders",
+      "title": "$t:good.orders.title",
+      "body": "$t:good.orders.body"
+    },
+    {
+      "image": "good-asks",
+      "title": "$t:good.asks.title",
+      "body": "$t:good.asks.body"
+    }
+  ],
+  "steps": [
+    {
+      "image": "step-store",
+      "title": "$t:steps.store.title",
+      "body": "$t:steps.store.body"
+    },
+    {
+      "image": "step-product",
+      "title": "$t:steps.product.title",
+      "body": "$t:steps.product.body"
+    },
+    {
+      "image": "step-list",
+      "title": "$t:steps.list.title",
+      "body": "$t:steps.list.body"
+    },
+    {
+      "image": "step-buy",
+      "title": "$t:steps.buy.title",
+      "body": "$t:steps.buy.body"
+    }
+  ],
+  "flow": {
+    "from": [
+      {
+        "title": "$t:flow.from.page.title",
+        "body": "$t:flow.from.page.body"
+      },
+      {
+        "title": "$t:flow.from.orders.title",
+        "body": "$t:flow.from.orders.body"
+      },
+      {
+        "title": "$t:flow.from.asks.title",
+        "body": "$t:flow.from.asks.body"
+      }
+    ],
+    "work": [
+      {
+        "title": "$t:flow.work.price.title"
+      },
+      {
+        "title": "$t:flow.work.buy.title"
+      },
+      {
+        "title": "$t:flow.work.draft.title",
+        "ai": true
+      }
+    ],
+    "to": [
+      {
+        "title": "$t:flow.to.stores.title",
+        "body": "$t:flow.to.stores.body"
+      },
+      {
+        "title": "$t:flow.to.supplier.title",
+        "body": "$t:flow.to.supplier.body"
+      },
+      {
+        "title": "$t:flow.to.task.title",
+        "body": "$t:flow.to.task.body"
+      }
+    ]
+  }
+}

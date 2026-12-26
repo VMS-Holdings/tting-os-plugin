@@ -151,5 +151,104 @@
    "João",
    "Mundo"
   ]
+ },
+ "shop": {
+  "goods": [
+   {
+    "name": "Copo térmico de aço, 500 ml",
+    "cat": "Cozinha",
+    "options": [
+     "Preto",
+     "Branco"
+    ]
+   },
+   {
+    "name": "Bolsa de algodão",
+    "cat": "Bolsas",
+    "options": [
+     "Azul-marinho",
+     "Bege"
+    ]
+   },
+   {
+    "name": "Mesa dobrável de madeira",
+    "cat": "Ar livre",
+    "options": [
+     ""
+    ]
+   },
+   {
+    "name": "Luminária LED com garra",
+    "cat": "Iluminação",
+    "options": [
+     "Branco",
+     "Madeira"
+    ]
+   },
+   {
+    "name": "Guarda-chuva automático",
+    "cat": "Dia a dia",
+    "options": [
+     "Azul-marinho",
+     "Cinza"
+    ]
+   },
+   {
+    "name": "Canecas de cerâmica, kit com 2",
+    "cat": "Cozinha",
+    "options": [
+     ""
+    ]
+   }
+  ],
+  "finds": [
+   "Copo dobrável de silicone",
+   "Miniumidificador",
+   "Necessaire de lona",
+   "Clipes magnéticos para cabos"
+  ],
+  "suppliers": [
+   "Fábrica Exemplo",
+   "Atacado do Vale"
+  ],
+  "shops": [
+   "Shopify",
+   "Feira da Esquina",
+   "Ateliê e Cia"
+  ],
+  "buyers": [
+   "Ariel Campos",
+   "Noah Teles",
+   "Duda Farias",
+   "Alex Prado",
+   "Kim Barros",
+   "Lú Moraes"
+  ],
+  "places": [
+   "Curitiba, PR",
+   "Recife, PE",
+   "Campinas, SP",
+   "Goiânia, GO",
+   "Vitória, ES",
+   "Natal, RN"
+  ],
+  "inlets": [
+   "E-mail",
+   "Freshdesk"
+  ],
+  "asks": [
+   [
+    "Comprei o copo térmico preto. Quando será enviado?",
+    "Olá! Seu copo sai hoje à tarde. Enviaremos o código de rastreio assim que ele for postado."
+   ],
+   [
+    "O guarda-chuva chegou com o cabo quebrado. Posso trocar?",
+    "Sentimos muito pelo transtorno. Vamos enviar um novo. Mande uma foto do defeito e iniciamos a troca ainda hoje."
+   ],
+   [
+    "As canecas podem ir ao micro-ondas?",
+    "Sim, podem ir ao micro-ondas e à lava-louças."
+   ]
+  ]
  }
 }

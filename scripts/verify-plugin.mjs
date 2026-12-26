@@ -47,6 +47,7 @@ export function verifyPlugin(dir, id) {
   if (m.server && m.server.args !== undefined && !Array.isArray(m.server.args)) errors.push('server.args must be an array')
   if (m.ui !== null && m.ui !== undefined && !safeRelative(m.ui)) errors.push('ui must be null or a relative path')
   if (m.menu !== null && m.menu !== undefined && (typeof m.menu.section !== 'string' || typeof m.menu.label !== 'string')) errors.push('menu needs section and label')
+  if (m.menu?.header !== undefined && !['app', 'own'].includes(m.menu.header)) errors.push('menu.header must be app or own')
   if (m.mcp !== null && m.mcp !== undefined) {
     if (!/^[a-z][a-z0-9-]{1,40}$/.test(m.mcp.name ?? '')) errors.push('mcp.name must be lowercase letters, digits and dashes')
     if (m.mcp.args !== undefined && !Array.isArray(m.mcp.args)) errors.push('mcp.args must be an array')

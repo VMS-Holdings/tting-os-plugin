@@ -11,6 +11,8 @@ export const CACHE = join(ROOT, '.cache', 'about')
 export const APP = process.env.TTM_APP ?? join(ROOT, '..', 'tting-task-manager', 'apps')
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png' }
 const PLATFORM = `macos-${process.arch}`
+/** Where the person of each language has signed in, for the pictures. */
+const COUNTRY = { en: 'US', ja: 'JP', 'zh-Hans': 'CN', ko: 'KR', es: 'ES', fr: 'FR', 'pt-BR': 'BR' }
 
 function tokensCss() {
   const ui = join(APP, 'src/modules/ui/src')
@@ -72,7 +74,9 @@ export async function start(id, lang, { config = {} } = {}) {
   })
   const host = {
     'host.notify': async () => ({ result: null }),
+    'host.account': async () => ({ result: { country: COUNTRY[lang] } }),
     'host.secret': async () => ({ result: { value: null } }),
+    'host.set_secret': async ({ value }) => ({ result: { set: value != null } }),
     'host.call': async ({ method }) => ({ result: method === 'app.capture' ? { ref: `task:T-${200 + ++seq}` } : null }),
     'host.model_json': askModel,
     'host.run': ({ cmd, args = [], timeout_ms: timeout = 60000 }) => new Promise((resolve) => execFile(cmd, args, { timeout, cwd: data }, (e, stdout, stderr) => resolve({ result: { code: e ? 1 : 0, stdout, stderr } }))),

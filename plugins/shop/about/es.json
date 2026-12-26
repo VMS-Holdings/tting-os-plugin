@@ -1,0 +1,101 @@
+{
+  "screens": {
+    "home": {
+      "title": "Inicio",
+      "body": "Los pedidos y el beneficio de hoy, y lo que queda por hacer, en una pantalla."
+    },
+    "product": {
+      "title": "Añadir producto",
+      "body": "Escribe el precio de compra y verás el coste y lo que te deja cada tienda."
+    },
+    "listings": {
+      "title": "Productos publicados",
+      "body": "Cambia precios y pausa ventas de todas tus tiendas en una sola tabla."
+    },
+    "orders": {
+      "title": "Pedidos",
+      "body": "Los pedidos de todas las tiendas en una lista, de la compra al número de seguimiento."
+    },
+    "buyers": {
+      "title": "Clientes",
+      "body": "Mira quién repite y guarda una nota."
+    },
+    "asks": {
+      "title": "Consultas",
+      "body": "Responde con el pedido y el stock al lado."
+    }
+  },
+  "good": {
+    "cost": {
+      "title": "El coste, al cambio de hoy",
+      "body": "Lo que compras fuera muestra su coste y su beneficio al cambio del día. La moneda depende del país desde el que inicias sesión."
+    },
+    "orders": {
+      "title": "Sabes por dónde va cada pedido",
+      "body": "Ves cuántos pedidos hay en cada paso, del nuevo al entregado, y cuáles van con retraso."
+    },
+    "asks": {
+      "title": "Un borrador para cada consulta",
+      "body": "El borrador se escribe con los datos del pedido y del producto. Retócalo y envíalo."
+    }
+  },
+  "steps": {
+    "store": {
+      "title": "Conecta tus tiendas",
+      "body": "Shopify se conecta directamente. Las demás tiendas funcionan con archivos de Excel."
+    },
+    "product": {
+      "title": "Añade productos",
+      "body": "Escríbelos, léelos desde la página del producto o importa un Excel completo."
+    },
+    "list": {
+      "title": "Publícalos",
+      "body": "Elige productos, fija un precio para cada tienda y publícalos."
+    },
+    "buy": {
+      "title": "Compra para cada pedido",
+      "body": "Guarda o copia la hoja de pedido para el proveedor. Cuando llegue el número de seguimiento, envíalo a la tienda."
+    }
+  },
+  "flow": {
+    "from": {
+      "page": {
+        "title": "Páginas de producto, Excel",
+        "body": "Lo que venden tus proveedores"
+      },
+      "orders": {
+        "title": "Pedidos de las tiendas",
+        "body": "Shopify y los pedidos en Excel"
+      },
+      "asks": {
+        "title": "Consultas",
+        "body": "Correo, Freshdesk, Channel Talk"
+      }
+    },
+    "work": {
+      "price": {
+        "title": "Calcula costes y precios"
+      },
+      "buy": {
+        "title": "Prepara hojas de pedido y archivos de envío"
+      },
+      "draft": {
+        "title": "Escribe descripciones y borradores de respuesta"
+      }
+    },
+    "to": {
+      "stores": {
+        "title": "Tiendas",
+        "body": "Productos, stock, seguimiento"
+      },
+      "supplier": {
+        "title": "Proveedores",
+        "body": "Hojas de pedido"
+      },
+      "task": {
+        "title": "Tareas",
+        "body": "Consultas pendientes"
+      }
+    }
+  }
+}
