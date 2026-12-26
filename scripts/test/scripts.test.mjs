@@ -94,6 +94,10 @@ test('verify: the six view slots and every app scope and action of tting-task-ma
     assert.match(verifyPlugin(join(dir, 'good'), 'good').join('\n'), /\.slot must be one of tasks\.view, today\.view, people\.view, note\.view, graph\.view, trigger\.view/)
     write({ menu: { label: '$t:menu' } })
     assert.match(verifyPlugin(join(dir, 'good'), 'good').join('\n'), /menu needs section and label/)
+    write({ menu: { section: 'work', label: '$t:menu', header: 'own' } })
+    assert.deepEqual(verifyPlugin(join(dir, 'good'), 'good'), [])
+    write({ menu: { section: 'work', label: '$t:menu', header: 'none' } })
+    assert.match(verifyPlugin(join(dir, 'good'), 'good').join('\n'), /menu\.header/)
     write({ menu: null })
     assert.deepEqual(verifyPlugin(join(dir, 'good'), 'good'), [])
   } finally {

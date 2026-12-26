@@ -1,0 +1,101 @@
+{
+  "screens": {
+    "home": {
+      "title": "Home",
+      "body": "Today’s orders and profit, and what needs doing, on one screen."
+    },
+    "product": {
+      "title": "Add a product",
+      "body": "Enter the purchase price to see your cost and what each store leaves you."
+    },
+    "listings": {
+      "title": "Store listings",
+      "body": "Change prices and pause sales across stores in one table."
+    },
+    "orders": {
+      "title": "Orders",
+      "body": "Orders from every store in one list, from purchasing to tracking numbers."
+    },
+    "buyers": {
+      "title": "Buyers",
+      "body": "See who buys again and keep a memo."
+    },
+    "asks": {
+      "title": "Inquiries",
+      "body": "Reply with the order and the stock next to the message."
+    }
+  },
+  "good": {
+    "cost": {
+      "title": "Your cost at today’s rate",
+      "body": "Goods bought abroad show their cost and profit at the day’s rate. The currency follows the country you signed in from."
+    },
+    "orders": {
+      "title": "Every order’s place in line",
+      "body": "See how many orders are at each step, from new to delivered, and which ones are late."
+    },
+    "asks": {
+      "title": "A draft for every inquiry",
+      "body": "The draft is written from the order and the product. Edit it and send."
+    }
+  },
+  "steps": {
+    "store": {
+      "title": "Connect your stores",
+      "body": "Shopify connects directly. SmartStore and Coupang work with Excel files."
+    },
+    "product": {
+      "title": "Add products",
+      "body": "Type them in, read them from a product page, or import a whole Excel file."
+    },
+    "list": {
+      "title": "List them",
+      "body": "Pick products, set a price for each store and list them."
+    },
+    "buy": {
+      "title": "Buy for each order",
+      "body": "Save or copy an order sheet for the supplier. Send tracking numbers to the store when they arrive."
+    }
+  },
+  "flow": {
+    "from": {
+      "page": {
+        "title": "Product pages, Excel",
+        "body": "What your suppliers sell"
+      },
+      "orders": {
+        "title": "Store orders",
+        "body": "Shopify, SmartStore, Coupang"
+      },
+      "asks": {
+        "title": "Inquiries",
+        "body": "Channel Talk, email, Freshdesk"
+      }
+    },
+    "work": {
+      "price": {
+        "title": "Works out costs and prices"
+      },
+      "buy": {
+        "title": "Makes order sheets and tracking files"
+      },
+      "draft": {
+        "title": "Writes descriptions and reply drafts"
+      }
+    },
+    "to": {
+      "stores": {
+        "title": "Stores",
+        "body": "Products, stock, tracking numbers"
+      },
+      "supplier": {
+        "title": "Suppliers",
+        "body": "Order sheets"
+      },
+      "task": {
+        "title": "Tasks",
+        "body": "Inquiries to follow up"
+      }
+    }
+  }
+}

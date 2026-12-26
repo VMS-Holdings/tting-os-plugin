@@ -151,5 +151,104 @@
    "Louis",
    "le monde"
   ]
+ },
+ "shop": {
+  "goods": [
+   {
+    "name": "Gobelet isotherme en acier, 500 ml",
+    "cat": "Cuisine",
+    "options": [
+     "Noir",
+     "Blanc"
+    ]
+   },
+   {
+    "name": "Sac cabas en coton",
+    "cat": "Sacs",
+    "options": [
+     "Marine",
+     "Beige"
+    ]
+   },
+   {
+    "name": "Table pliante en bois",
+    "cat": "Plein air",
+    "options": [
+     ""
+    ]
+   },
+   {
+    "name": "Lampe LED à pince",
+    "cat": "Éclairage",
+    "options": [
+     "Blanc",
+     "Bois"
+    ]
+   },
+   {
+    "name": "Parapluie pliant automatique",
+    "cat": "Quotidien",
+    "options": [
+     "Marine",
+     "Gris"
+    ]
+   },
+   {
+    "name": "Mugs en céramique, lot de 2",
+    "cat": "Cuisine",
+    "options": [
+     ""
+    ]
+   }
+  ],
+  "finds": [
+   "Gobelet pliable en silicone",
+   "Mini humidificateur",
+   "Pochette en toile",
+   "Clips magnétiques pour câbles"
+  ],
+  "suppliers": [
+   "Usine Exemple",
+   "Grossiste du Val"
+  ],
+  "shops": [
+   "Shopify",
+   "Marché du Coin",
+   "Foire des Ateliers"
+  ],
+  "buyers": [
+   "Camille Dupré",
+   "Sacha Morel",
+   "Lou Vasseur",
+   "Charlie Blanc",
+   "Alix Fontaine",
+   "Maxime Roche"
+  ],
+  "places": [
+   "Nantes",
+   "Lyon",
+   "Lille",
+   "Rennes",
+   "Grenoble",
+   "Dijon"
+  ],
+  "inlets": [
+   "E-mail",
+   "Freshdesk"
+  ],
+  "asks": [
+   [
+    "J’ai commandé le gobelet noir. Quand sera-t-il expédié ?",
+    "Bonjour. Votre gobelet part cet après-midi. Nous vous enverrons le numéro de suivi dès son départ."
+   ],
+   [
+    "Le parapluie est arrivé avec la poignée cassée. Puis-je l’échanger ?",
+    "Nous sommes désolés. Nous vous en enverrons un neuf. Envoyez-nous une photo du dommage et nous lancerons l’échange aujourd’hui."
+   ],
+   [
+    "Les mugs passent-ils au micro-ondes ?",
+    "Oui, au micro-ondes comme au lave-vaisselle."
+   ]
+  ]
  }
 }

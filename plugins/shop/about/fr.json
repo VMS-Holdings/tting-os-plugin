@@ -1,0 +1,101 @@
+{
+  "screens": {
+    "home": {
+      "title": "Accueil",
+      "body": "Les commandes et le bénéfice du jour, et ce qu’il reste à faire, sur un seul écran."
+    },
+    "product": {
+      "title": "Ajouter un produit",
+      "body": "Saisissez le prix d’achat pour voir le coût et ce que chaque boutique vous laisse."
+    },
+    "listings": {
+      "title": "Produits en boutique",
+      "body": "Modifiez les prix et suspendez des ventes dans toutes vos boutiques depuis un seul tableau."
+    },
+    "orders": {
+      "title": "Commandes",
+      "body": "Les commandes de toutes les boutiques dans une liste, de l’achat au numéro de suivi."
+    },
+    "buyers": {
+      "title": "Clients",
+      "body": "Voyez qui achète à nouveau et gardez une note."
+    },
+    "asks": {
+      "title": "Demandes",
+      "body": "Répondez avec la commande et le stock sous les yeux."
+    }
+  },
+  "good": {
+    "cost": {
+      "title": "Le coût au taux du jour",
+      "body": "Les produits achetés à l’étranger affichent leur coût et leur bénéfice au taux du jour. La devise suit le pays de votre connexion."
+    },
+    "orders": {
+      "title": "Où en est chaque commande",
+      "body": "Voyez combien de commandes se trouvent à chaque étape, de nouvelle à livrée, et lesquelles sont en retard."
+    },
+    "asks": {
+      "title": "Un brouillon pour chaque demande",
+      "body": "Le brouillon est rédigé à partir de la commande et du produit. Relisez-le et envoyez-le."
+    }
+  },
+  "steps": {
+    "store": {
+      "title": "Connectez vos boutiques",
+      "body": "Shopify se connecte directement. Les autres boutiques fonctionnent avec des fichiers Excel."
+    },
+    "product": {
+      "title": "Ajoutez des produits",
+      "body": "Saisissez-les, lisez-les depuis une page produit ou importez un fichier Excel entier."
+    },
+    "list": {
+      "title": "Mettez-les en vente",
+      "body": "Choisissez des produits, fixez un prix pour chaque boutique et mettez-les en vente."
+    },
+    "buy": {
+      "title": "Achetez pour chaque commande",
+      "body": "Enregistrez ou copiez le bon de commande pour le fournisseur. Quand le numéro de suivi arrive, envoyez-le à la boutique."
+    }
+  },
+  "flow": {
+    "from": {
+      "page": {
+        "title": "Pages produit, Excel",
+        "body": "Ce que vendent vos fournisseurs"
+      },
+      "orders": {
+        "title": "Commandes des boutiques",
+        "body": "Shopify et les commandes en Excel"
+      },
+      "asks": {
+        "title": "Demandes",
+        "body": "E-mail, Freshdesk, Channel Talk"
+      }
+    },
+    "work": {
+      "price": {
+        "title": "Calcule les coûts et les prix"
+      },
+      "buy": {
+        "title": "Prépare les bons de commande et les fichiers de suivi"
+      },
+      "draft": {
+        "title": "Rédige les descriptions et les brouillons de réponse"
+      }
+    },
+    "to": {
+      "stores": {
+        "title": "Boutiques",
+        "body": "Produits, stock, numéros de suivi"
+      },
+      "supplier": {
+        "title": "Fournisseurs",
+        "body": "Bons de commande"
+      },
+      "task": {
+        "title": "Tâches",
+        "body": "Demandes à suivre"
+      }
+    }
+  }
+}

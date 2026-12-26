@@ -151,5 +151,104 @@
    "Cielo",
    "Mundo"
   ]
+ },
+ "shop": {
+  "goods": [
+   {
+    "name": "Vaso térmico de acero, 500 ml",
+    "cat": "Cocina",
+    "options": [
+     "Negro",
+     "Blanco"
+    ]
+   },
+   {
+    "name": "Bolsa de algodón",
+    "cat": "Bolsos",
+    "options": [
+     "Azul marino",
+     "Beige"
+    ]
+   },
+   {
+    "name": "Mesa plegable de madera",
+    "cat": "Aire libre",
+    "options": [
+     ""
+    ]
+   },
+   {
+    "name": "Lámpara LED con pinza",
+    "cat": "Iluminación",
+    "options": [
+     "Blanco",
+     "Madera"
+    ]
+   },
+   {
+    "name": "Paraguas plegable automático",
+    "cat": "Hogar",
+    "options": [
+     "Azul marino",
+     "Gris"
+    ]
+   },
+   {
+    "name": "Tazas de cerámica, juego de 2",
+    "cat": "Cocina",
+    "options": [
+     ""
+    ]
+   }
+  ],
+  "finds": [
+   "Vaso plegable de silicona",
+   "Humidificador mini",
+   "Neceser de lona",
+   "Clips magnéticos para cables"
+  ],
+  "suppliers": [
+   "Fábrica Ejemplo",
+   "Mayorista del Valle"
+  ],
+  "shops": [
+   "Shopify",
+   "Mercado Esquina",
+   "Taller y Feria"
+  ],
+  "buyers": [
+   "Alex Robledo",
+   "Noa Pinar",
+   "Cruz Vega",
+   "Andrea Soto",
+   "Dani Robles",
+   "Sol Marín"
+  ],
+  "places": [
+   "Valencia",
+   "Bilbao",
+   "Sevilla",
+   "Zaragoza",
+   "Málaga",
+   "Gijón"
+  ],
+  "inlets": [
+   "Correo",
+   "Freshdesk"
+  ],
+  "asks": [
+   [
+    "Pedí el vaso térmico negro. ¿Cuándo lo envían?",
+    "Hola. Tu vaso sale esta tarde. Te mandaremos el número de seguimiento en cuanto esté en camino."
+   ],
+   [
+    "El paraguas llegó con el mango roto. ¿Me lo cambian?",
+    "Sentimos las molestias. Te enviaremos uno nuevo. Mándanos una foto del daño y hoy mismo tramitamos el cambio."
+   ],
+   [
+    "¿Las tazas se pueden meter en el microondas?",
+    "Sí, sirven para microondas y lavavajillas."
+   ]
+  ]
  }
 }

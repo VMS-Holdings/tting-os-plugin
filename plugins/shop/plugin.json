@@ -1,0 +1,27 @@
+{
+  "id": "shop",
+  "version": "0.1.0",
+  "manifestVersion": 1,
+  "minAppVersion": "0.1.150",
+  "name": "$t:name",
+  "description": "$t:description",
+  "category": "productivity",
+  "publisher": "tting official",
+  "channel": "stable",
+  "server": { "bin": "bin/shop", "args": [] },
+  "ui": "ui/index.html",
+  "menu": { "section": "tools", "label": "$t:menu", "header": "own" },
+  "slots": [],
+  "settings": [
+    { "key": "model", "type": "model", "label": "$t:settings.model", "description": "$t:settings.model_desc", "options": ["auto"], "default": "auto" }
+  ],
+  "mcp": { "name": "shop", "args": ["mcp"] },
+  "requires": { "plugins": [], "mcp": [] },
+  "permissions": {
+    "network": ["*"],
+    "filesystem": ["data"],
+    "run": [],
+    "app": ["tasks:write"]
+  },
+  "platforms": ["windows-x64", "macos-arm64", "macos-x64", "linux-x64", "linux-arm64"]
+}

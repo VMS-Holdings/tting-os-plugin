@@ -151,5 +151,104 @@
    "Sky",
    "World"
   ]
+ },
+ "shop": {
+  "goods": [
+   {
+    "name": "Insulated steel tumbler, 500 ml",
+    "cat": "Kitchen",
+    "options": [
+     "Black",
+     "White"
+    ]
+   },
+   {
+    "name": "Cotton tote bag",
+    "cat": "Bags",
+    "options": [
+     "Navy",
+     "Beige"
+    ]
+   },
+   {
+    "name": "Folding wood table",
+    "cat": "Outdoor",
+    "options": [
+     ""
+    ]
+   },
+   {
+    "name": "LED clip lamp",
+    "cat": "Lighting",
+    "options": [
+     "White",
+     "Wood"
+    ]
+   },
+   {
+    "name": "Automatic folding umbrella",
+    "cat": "Everyday",
+    "options": [
+     "Navy",
+     "Gray"
+    ]
+   },
+   {
+    "name": "Ceramic mugs, set of 2",
+    "cat": "Kitchen",
+    "options": [
+     ""
+    ]
+   }
+  ],
+  "finds": [
+   "Collapsible silicone cup",
+   "Mini humidifier",
+   "Canvas pouch",
+   "Magnetic cable clips"
+  ],
+  "suppliers": [
+   "Example Factory",
+   "Hillside Wholesale"
+  ],
+  "shops": [
+   "Shopify",
+   "Corner Market",
+   "Maker Fair"
+  ],
+  "buyers": [
+   "Avery Stone",
+   "Jordan Lake",
+   "Riley Marsh",
+   "Casey Brook",
+   "Morgan Dale",
+   "Quinn Field"
+  ],
+  "places": [
+   "Portland, OR",
+   "Austin, TX",
+   "Madison, WI",
+   "Denver, CO",
+   "Tampa, FL",
+   "Boise, ID"
+  ],
+  "inlets": [
+   "Email",
+   "Freshdesk"
+  ],
+  "asks": [
+   [
+    "I ordered the black tumbler. When will it ship?",
+    "Hello. Your tumbler ships this afternoon. We will send you the tracking number as soon as it is on its way."
+   ],
+   [
+    "The umbrella arrived with a cracked handle. Can I exchange it?",
+    "We are sorry about that. We will send you a new one. Please send us a photo of the damage and we will start the exchange today."
+   ],
+   [
+    "Can the mugs go in the microwave?",
+    "Yes, they are safe in the microwave and the dishwasher."
+   ]
+  ]
  }
 }
